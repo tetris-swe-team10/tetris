@@ -13,7 +13,7 @@
 
 ## 2주차 · P-1~P-4, P-7 감지, P-8~P-10
 
-- [ ] `ConnectionChannel`: Socket/ServerSocket 연결·해제·송수신 스레드
+- [x] `ConnectionChannel`: Socket/ServerSocket 연결·해제·송수신 스레드 — `SocketConnectionChannel`, localhost 테스트 `SocketConnectionChannelTest` (#74)
 - [ ] 랙·끊김 감지, `ConnectionState`·`latencyMs` 제공
 - [ ] P2P 메뉴·서버 IP·클라이언트 IP·접속 진행·최근 IP 저장
 - [ ] 서버만 모드 선택, 양쪽 준비 완료 후 시작
