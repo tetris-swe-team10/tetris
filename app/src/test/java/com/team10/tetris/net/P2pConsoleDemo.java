@@ -3,14 +3,9 @@ package com.team10.tetris.net;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.net.Inet4Address;
-import java.net.NetworkInterface;
-import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -148,15 +143,11 @@ public final class P2pConsoleDemo {
         return Integer.parseInt(args[index]);
     }
 
-    /** 이 PC의 IPv4 주소 목록(루프백·꺼진 장치 제외). */
-    private static List<String> localIpv4Addresses() throws SocketException {
-        List<String> addresses = new ArrayList<>();
-        for (NetworkInterface device : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-            if (!device.isUp() || device.isLoopback() || device.isVirtual()) continue;
-            Collections.list(device.getInetAddresses()).stream()
-                    .filter(Inet4Address.class::isInstance)
-                    .forEach(address -> addresses.add(address.getHostAddress() + " (" + device.getDisplayName() + ")"));
-        }
+    /** 이 PC의 IPv4 주소 목록. 게임 화면과 같은 {@link LocalAddresses}를 쓴다. */
+    private static List<String> localIpv4Addresses() {
+        List<String> addresses = LocalAddresses.ipv4().stream()
+                .map(address -> address.address() + " (" + address.deviceName() + ")")
+                .toList();
         return addresses.isEmpty() ? List.of("확인 실패 - ipconfig로 확인하세요") : addresses;
     }
 
