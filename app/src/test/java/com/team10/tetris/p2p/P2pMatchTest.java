@@ -87,6 +87,32 @@ class P2pMatchTest {
     }
 
     @Test
+    void clearingTwoLinesSendsRealAttackToOpponent() {
+        // 아래 두 줄을 3·4열만 비우고 채운 뒤 O 블록을 떨어뜨리면 2줄이 지워진다 (V-3).
+        com.team10.tetris.game.Board board = new com.team10.tetris.game.Board();
+        for (int r = 18; r < 20; r++) for (int c = 0; c < Board.WIDTH; c++) if (c != 3 && c != 4) board.setCell(r, c, 1);
+        var engine = new com.team10.tetris.game.GameEngine(board,
+                new com.team10.tetris.game.Tetromino(com.team10.tetris.game.TetrominoType.O, 0, 3),
+                com.team10.tetris.game.GameConfig.DEFAULT,
+                () -> new com.team10.tetris.game.Tetromino(com.team10.tetris.game.TetrominoType.O, 0, 3),
+                new com.team10.tetris.game.StandardScoringPolicy());
+        P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, NORMAL, engine);
+        P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, NORMAL);
+        server.install();
+        client.install();
+
+        server.handle(GameCommand.HARD_DROP);
+        assertTrue(client.mySnapshot().pendingAttack().isEmpty(), "줄 삭제 연출이 끝나야 공격이 나감");
+        server.advance(500);
+        assertEquals(2, client.mySnapshot().pendingAttack().size(), "2줄 삭제 → 상대에게 2줄 공격");
+        assertFalse(client.mySnapshot().pendingAttack().rows().get(0).get(3), "막은 블록 자리(3열)는 빈칸");
+
+        client.handle(GameCommand.HARD_DROP);
+        client.advance(P2pMatch.BOARD_SEND_INTERVAL_MS);
+        assertTrue(server.opponentSnapshot().orElseThrow().isGarbage(19, 0), "다음 블록이 놓이면 회색 줄이 올라오고, 상대 화면에도 보임");
+    }
+
+    @Test
     void attackLinesTravelToOpponentEngine() {
         P2pMatch[] m = pair(NORMAL);
         m[0].sendAttack(oneLine());
