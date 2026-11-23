@@ -91,8 +91,15 @@ class P2pLobbyLocalhostTest {
         await(() -> serverGame.started.size() == 1 && clientGame.started.size() == 1, "양쪽 게임 시작");
         assertEquals(List.of(itemHard), clientGame.started);
 
-        run(() -> { serverGame.exit.returnToLobby(); clientGame.exit.returnToLobby(); });
-        await(() -> !server.inGame() && !client.inGame() && !client.myReady() && !server.peerReady(), "대기실 복귀");
+        // 각자 버튼으로 돌아온다(D-012). 클라이언트가 먼저 돌아오면 서버가 올 때까지 준비할 수 없다.
+        run(() -> clientGame.exit.returnToLobby());
+        Thread.sleep(200);
+        assertFalse(onUi(client::canToggleReady), "서버가 아직 게임 화면");
+        run(client::toggleReady);
+        run(() -> serverGame.exit.returnToLobby());
+        await(() -> server.peerInLobby() && client.peerInLobby(), "양쪽 대기실 복귀 확인");
+        assertFalse(onUi(client::myReady));
+        assertFalse(onUi(server::peerReady));
 
         run(client::toggleReady);
         await(server::peerReady, "재경기 준비");

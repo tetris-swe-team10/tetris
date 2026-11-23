@@ -138,7 +138,7 @@ class P2pLobbyScreenTest {
                 stage.setScene(scene);
                 stage.show();
                 flow.start();
-                channel.receiveFromPeer(new LobbyState(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.HARD), true, false));
+                channel.receiveFromPeer(new LobbyState(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.HARD), true, false, true));
                 settle(scene);
 
                 assertTrue(screen.lookupAll(".p2p-chip").isEmpty(), "클라이언트는 선택지 없음");
@@ -214,6 +214,19 @@ class P2pLobbyScreenTest {
                 press(scene, KeyCode.ENTER);
                 assertSame(lobby, scene.getRoot());
                 assertFalse(flow.inGame());
+
+                // 상대가 아직 결과 화면이면 준비 버튼이 잠기고 이유가 보인다.
+                settle(scene);
+                Button ready = (Button) lobby.lookupAll(".p2p-primary-button").iterator().next();
+                assertEquals("상대를 기다리는 중", ready.getText());
+                assertTrue(ready.isDisabled());
+                capture(scene, "waiting-peer");
+
+                channel.receiveFromPeer(new ReadyChanged(false));
+                settle(scene);
+                Button enabled = (Button) lobby.lookupAll(".p2p-primary-button").iterator().next();
+                assertEquals("게임 시작 준비", enabled.getText());
+                assertFalse(enabled.isDisabled());
             } finally {
                 stage.close();
             }

@@ -125,10 +125,14 @@ abstract class P2pScreen extends BorderPane {
 
     // ---- 화면 조각 ----
 
+    /** 제목 묶음. 설명이 비어 있으면 설명 줄을 넣지 않는다. */
     protected final VBox heading(String eyebrow, String title, String description) {
-        Label descriptionLabel = label(description, "p2p-description");
-        descriptionLabel.setWrapText(true);
-        VBox heading = new VBox(label(eyebrow, "p2p-eyebrow"), label(title, "p2p-title"), descriptionLabel);
+        VBox heading = new VBox(label(eyebrow, "p2p-eyebrow"), label(title, "p2p-title"));
+        if (!description.isEmpty()) {
+            Label descriptionLabel = label(description, "p2p-description");
+            descriptionLabel.setWrapText(true);
+            heading.getChildren().add(descriptionLabel);
+        }
         heading.getStyleClass().add("p2p-heading");
         return heading;
     }

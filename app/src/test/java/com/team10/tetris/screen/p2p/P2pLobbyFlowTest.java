@@ -69,7 +69,7 @@ class P2pLobbyFlowTest {
     void serverAnnouncesDefaultSettingsOnStart() {
         P2pLobbyFlow server = lobby(P2pRole.SERVER);
         VersusConfig normal = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
-        assertEquals(new LobbyState(normal, false, false), lastSent());
+        assertEquals(new LobbyState(normal, false, false, true), lastSent());
         assertEquals(normal, server.config());
         assertTrue(server.canChangeSettings());
     }
@@ -85,11 +85,11 @@ class P2pLobbyFlowTest {
 
         server.selectRule(VersusRule.TIME_LIMIT);
         VersusConfig timed = VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.NORMAL);
-        assertEquals(new LobbyState(timed, false, false), lastSent());
+        assertEquals(new LobbyState(timed, false, false, true), lastSent());
         assertFalse(server.myReady());
 
         server.selectDifficulty(Difficulty.HARD);
-        assertEquals(new LobbyState(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.HARD), false, false), lastSent());
+        assertEquals(new LobbyState(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.HARD), false, false, true), lastSent());
         assertTrue(launcher.started.isEmpty());
     }
 
@@ -107,7 +107,7 @@ class P2pLobbyFlowTest {
         P2pLobbyFlow server = lobby(P2pRole.SERVER);
         server.toggleReady();
         assertTrue(launcher.started.isEmpty());
-        assertEquals(new LobbyState(server.config(), true, false), lastSent());
+        assertEquals(new LobbyState(server.config(), true, false, true), lastSent());
 
         channel.receiveFromPeer(new ReadyChanged(true));
         assertEquals(List.of(server.config()), launcher.started);
@@ -130,7 +130,7 @@ class P2pLobbyFlowTest {
     void clientShowsServerStateAndRequestsReady() {
         P2pLobbyFlow client = lobby(P2pRole.CLIENT);
         VersusConfig item = VersusConfig.of(VersusRule.ITEM, Difficulty.EASY);
-        channel.receiveFromPeer(new LobbyState(item, true, false));
+        channel.receiveFromPeer(new LobbyState(item, true, false, true));
         assertEquals(item, client.config());
         assertTrue(client.peerReady());
         assertFalse(client.myReady());
@@ -140,7 +140,7 @@ class P2pLobbyFlowTest {
         assertEquals(new ReadyChanged(true), lastSent());
         assertFalse(client.myReady(), "서버가 상태를 보내기 전까지 그대로");
 
-        channel.receiveFromPeer(new LobbyState(item, true, true));
+        channel.receiveFromPeer(new LobbyState(item, true, true, true));
         assertTrue(client.myReady());
         client.toggleReady();
         assertEquals(new ReadyChanged(false), lastSent());
@@ -181,7 +181,7 @@ class P2pLobbyFlowTest {
         assertFalse(server.inGame());
         assertFalse(server.myReady());
         assertFalse(server.peerReady());
-        assertEquals(new LobbyState(server.config(), false, false), lastSent());
+        assertEquals(new LobbyState(server.config(), false, false, false), lastSent());
 
         channel.receiveFromPeer(new ReadyChanged(true));
         assertTrue(server.peerReady(), "대기실 핸들러가 다시 메시지를 받음");
@@ -198,6 +198,65 @@ class P2pLobbyFlowTest {
 
         launcher.exit.returnToLobby();
         assertEquals(1, channel.sentMessages().size(), "두 번 불려도 한 번만 처리");
+    }
+
+    @Test
+    void clientCannotReadyBeforeServerStateArrives() {
+        P2pLobbyFlow client = lobby(P2pRole.CLIENT);
+        assertFalse(client.peerInLobby());
+        assertFalse(client.canToggleReady());
+        client.toggleReady();
+        assertTrue(channel.sentMessages().isEmpty());
+
+        channel.receiveFromPeer(new LobbyState(client.config(), false, false, true));
+        assertTrue(client.canToggleReady());
+    }
+
+    @Test
+    void clientReturningFirstWaitsUntilServerIsBack() {
+        P2pLobbyFlow client = lobby(P2pRole.CLIENT);
+        VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+        channel.receiveFromPeer(new LobbyState(config, false, false, true));
+        channel.receiveFromPeer(new StartGame(config));
+
+        launcher.exit.returnToLobby();
+        assertEquals(new ReadyChanged(false), lastSent(), "돌아왔음을 알림 (서버가 게임 화면이면 버려질 수 있음)");
+        assertFalse(client.peerInLobby());
+        int sent = channel.sentMessages().size();
+        client.toggleReady();
+        assertEquals(sent, channel.sentMessages().size(), "서버가 돌아오기 전에는 준비 불가");
+
+        // 서버가 돌아와 "클라이언트는 아직 없음" 상태를 보내면, 클라이언트가 다시 알린다.
+        channel.receiveFromPeer(new LobbyState(config, false, false, false));
+        assertTrue(client.peerInLobby());
+        assertEquals(new ReadyChanged(false), lastSent());
+        assertEquals(sent + 1, channel.sentMessages().size());
+
+        channel.receiveFromPeer(new LobbyState(config, false, false, true));
+        assertEquals(sent + 1, channel.sentMessages().size(), "이미 반영됐으면 다시 보내지 않음");
+        client.toggleReady();
+        assertEquals(new ReadyChanged(true), lastSent());
+    }
+
+    @Test
+    void serverReturningFirstWaitsUntilClientIsBack() {
+        P2pLobbyFlow server = lobby(P2pRole.SERVER);
+        server.toggleReady();
+        channel.receiveFromPeer(new ReadyChanged(true));
+
+        launcher.exit.returnToLobby();
+        assertFalse(server.peerInLobby());
+        assertFalse(server.canToggleReady());
+        assertTrue(server.canChangeSettings(), "설정은 미리 바꿀 수 있음");
+        server.toggleReady();
+        assertFalse(server.myReady());
+
+        channel.receiveFromPeer(new ReadyChanged(false));
+        assertTrue(server.peerInLobby());
+        assertEquals(new LobbyState(server.config(), false, false, true), lastSent());
+        server.toggleReady();
+        assertTrue(server.myReady());
+        assertEquals(1, launcher.started.size(), "클라이언트가 준비하기 전에는 시작하지 않음");
     }
 
     @Test
@@ -245,9 +304,9 @@ class P2pLobbyFlowTest {
         FakeConnectionChannel peer = new FakeConnectionChannel();
         List<NetMessage> got = new ArrayList<>();
         peer.setOnMessage(got::add);
-        peer.receiveFromPeer(new LobbyState(config, true, false));
+        peer.receiveFromPeer(new LobbyState(config, true, false, true));
         peer.receiveFromPeer(new ReadyChanged(true));
         peer.receiveFromPeer(new StartGame(config));
-        assertEquals(List.of(new LobbyState(config, true, false), new ReadyChanged(true), new StartGame(config)), got);
+        assertEquals(List.of(new LobbyState(config, true, false, true), new ReadyChanged(true), new StartGame(config)), got);
     }
 }

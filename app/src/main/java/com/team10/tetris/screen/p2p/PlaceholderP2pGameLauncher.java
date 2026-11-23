@@ -57,8 +57,7 @@ public final class PlaceholderP2pGameLauncher implements P2pGameLauncher {
         @Override
         protected List<Node> build() {
             return List.of(
-                    heading("GAME", "게임 화면 준비 중",
-                            "P2P 게임 화면은 C(서현) 작업에서 연결됩니다. 지금은 시작과 대기실 복귀 흐름만 확인할 수 있습니다."),
+                    heading("GAME", "게임 화면 준비 중", ""),
                     card("server-card", "VERSUS", "▶", "", P2pLobbyScreen.describe(config),
                             "두 사람이 같은 방식으로 시작했습니다. 각자 [대기실로]를 누르면 대기실에서 다시 준비할 수 있습니다.", null),
                     footer(primary("대기실로", this::goBack), null));

@@ -53,7 +53,9 @@ public final class P2pLobbyScreen extends P2pScreen {
         boolean server = flow.role() == P2pRole.SERVER;
         VBox settings = server ? serverSettings() : clientSettings();
         VBox players = playersCard(server);
-        readyButton = primary(flow.myReady() ? "준비 취소" : "게임 시작 준비", flow::toggleReady);
+        String readyText = !flow.peerInLobby() ? "상대를 기다리는 중" : flow.myReady() ? "준비 취소" : "게임 시작 준비";
+        readyButton = primary(readyText, flow::toggleReady);
+        readyButton.setDisable(!flow.canToggleReady());
 
         List<Node> nodes = new ArrayList<>();
         nodes.add(heading(server ? "LOBBY · SERVER" : "LOBBY · CLIENT", "대기실", server
@@ -100,14 +102,17 @@ public final class P2pLobbyScreen extends P2pScreen {
 
     private VBox playersCard(boolean server) {
         VBox card = new VBox(label("준비 상태", "p2p-card-overline"),
-                playerRow("나 (" + (server ? "서버" : "클라이언트") + ")", flow.myReady(), true),
-                playerRow("상대 (" + (server ? "클라이언트" : "서버") + ")", flow.peerReady(), false));
+                playerRow("나 (" + (server ? "서버" : "클라이언트") + ")", flow.myReady() ? "준비 완료" : "대기 중",
+                        flow.myReady(), true),
+                playerRow("상대 (" + (server ? "클라이언트" : "서버") + ")",
+                        !flow.peerInLobby() ? "돌아오는 중" :flow.peerReady() ? "준비 완료" : "대기 중",
+                        flow.peerInLobby() && flow.peerReady(), false));
         card.getStyleClass().addAll("p2p-card", "client-card");
         return card;
     }
 
-    private HBox playerRow(String name, boolean ready, boolean first) {
-        Label badge = label(ready ? "준비 완료" : "대기 중", "p2p-badge");
+    private HBox playerRow(String name, String state, boolean ready, boolean first) {
+        Label badge = label(state, "p2p-badge");
         badge.getStyleClass().add(ready ? "ready" : "waiting");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
