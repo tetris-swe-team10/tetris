@@ -74,6 +74,66 @@ class P2pConnectScreenTest {
         return scene.getFocusOwner() instanceof Button button ? button.getText() : String.valueOf(scene.getFocusOwner());
     }
 
+    private static void settle(Scene scene) {
+        for (int i = 0; i < 3; i++) {
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+        }
+    }
+
+    @Test
+    void layoutIsCenteredAndScalesWithWindowSize() throws Exception {
+        try { Platform.startup(() -> Platform.setImplicitExit(false)); } catch (IllegalStateException ready) { }
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                double baseTitle = -1;
+                for (int[] size : new int[][] {{960, 640}, {1920, 1080}, {1280, 720}, {640, 480}, {640, 900}}) {
+                    Stage stage = new Stage();
+                    try {
+                        FakeConnector connector = new FakeConnector();
+                        P2pConnectFlow flow = new P2pConnectFlow(connector);
+                        P2pConnectScreen screen = new P2pConnectScreen(flow, () -> { });
+                        Scene scene = new Scene(screen, size[0], size[1]);
+                        stage.setScene(scene);
+                        stage.show();
+                        settle(scene);
+                        String name = size[0] + "x" + size[1];
+
+                        assertEquals(size[0] < P2pConnectScreen.STACK_BELOW_WIDTH, screen.stacked(), name);
+                        Node content = screen.lookup(".p2p-content");
+                        var box = content.localToScene(content.getBoundsInLocal());
+                        assertEquals(size[0] / 2.0, box.getCenterX(), 12, name + " 가로 가운데");
+                        if (box.getHeight() < size[1]) {
+                            assertEquals(size[1] / 2.0, box.getCenterY(), 12, name + " 세로 가운데");
+                        }
+                        for (Node button : screen.lookupAll(".button")) {
+                            var b = button.localToScene(button.getBoundsInLocal());
+                            assertTrue(b.getMinX() >= 0 && b.getMaxX() <= size[0], name + " 버튼 가로 범위");
+                        }
+                        double title = ((Label) screen.lookup(".p2p-title")).getFont().getSize();
+                        if (size[0] == 960) baseTitle = title;
+                        if (size[0] == 1920) assertTrue(title > baseTitle * 1.3, name + " 큰 창에서 글자 확대");
+                        capture(scene, "choose-" + name);
+
+                        flow.openServer();
+                        settle(scene);
+                        capture(scene, "hosting-" + name);
+                    } finally {
+                        stage.close();
+                    }
+                }
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                done.countDown();
+            }
+        });
+        assertTrue(done.await(60, TimeUnit.SECONDS));
+        if (failure.get() != null) throw new AssertionError(failure.get());
+    }
+
     @Test
     void keyboardWalksThroughConnectScreens() throws Exception {
         try { Platform.startup(() -> Platform.setImplicitExit(false)); } catch (IllegalStateException ready) { }

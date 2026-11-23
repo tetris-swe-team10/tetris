@@ -18,16 +18,20 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
  * P2P 대전 접속 화면: 첫 화면(서버/클라이언트 선택) → 서버 대기 / 클라이언트 접속 → 연결 완료.
  *
  * <p>상태와 동작은 {@link P2pConnectFlow}가 갖고, 이 클래스는 단계별 화면만 그린다.
- * 색·크기는 {@code p2p.css}에만 있고 여기서는 styleClass만 붙인다(임시 테마, 교체 쉬움).
+ * 색·모양은 {@code p2p.css}에만 있고 여기서는 styleClass만 붙인다(임시 테마, 교체 쉬움).
+ * 반응형: 창 크기에 맞춰 기준 글자 크기(1em) 하나만 바꾸고, 내용은 가운데 정렬, 좁은 창에서는 카드를 세로로 쌓는다.
  *
  * <p>키보드: 방향키·WASD 이동, Enter 선택, Esc 뒤로. IP 입력칸에서는 Enter가 접속이다.
  */
@@ -35,11 +39,18 @@ public final class P2pConnectScreen extends BorderPane {
 
     static final String GUIDE = "← → / ↑ ↓ 이동 · Enter 선택 · Esc 뒤로";
 
+    /** 960x640 창에서의 기준 글자 크기(px). p2p.css의 1em이다. */
+    static final double BASE_FONT_PX = 12;
+    /** 이 너비보다 좁으면 카드를 세로로 쌓는다. */
+    static final double STACK_BELOW_WIDTH = 720;
+
     private final P2pConnectFlow flow;
     private final Runnable onExit;
-    private final VBox content = new VBox(22);
+    private final VBox content = new VBox();
+    private final StackPane centered = new StackPane(content);
     private final List<Button> navigation = new ArrayList<>();
     private TextField addressField;
+    private boolean stacked;
 
     public P2pConnectScreen(P2pConnectFlow flow, Runnable onExit) {
         this.flow = Objects.requireNonNull(flow);
@@ -50,9 +61,15 @@ public final class P2pConnectScreen extends BorderPane {
 
         content.getStyleClass().add("p2p-content");
         content.setFillWidth(true);
-        ScrollPane scroll = new ScrollPane(content);
+        content.setMaxHeight(Region.USE_PREF_SIZE);
+        centered.setAlignment(Pos.CENTER);
+        centered.setMinWidth(0);
+        ScrollPane scroll = new ScrollPane(centered);
         scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setMinSize(0, 0);
         scroll.getStyleClass().add("p2p-scroll");
+        scroll.viewportBoundsProperty().addListener((observable, old, bounds) -> applyWindowSize(bounds.getWidth(), bounds.getHeight()));
         setCenter(scroll);
 
         setFocusTraversable(true);
@@ -78,6 +95,31 @@ public final class P2pConnectScreen extends BorderPane {
         return flow.step();
     }
 
+    /** 카드를 세로로 쌓았는지 (테스트용). */
+    boolean stacked() {
+        return stacked;
+    }
+
+    /** 창 크기 비율 (960x640 = 1, 0.9~1.6). */
+    static double scaleFor(double width, double height) {
+        return Math.max(0.9, Math.min(1.6, Math.min(width / 960, height / 640)));
+    }
+
+    /**
+     * 창 크기에 맞춰 기준 글자 크기 하나만 바꾼다. p2p.css가 em 단위라 글자·여백·버튼이 함께 비례한다.
+     * 색·모양은 건드리지 않으므로 테마 교체와 무관하다.
+     */
+    private void applyWindowSize(double width, double height) {
+        if (width <= 0 || height <= 0) return;
+        setStyle(String.format(java.util.Locale.ROOT, "-fx-font-size: %.2fpx;", BASE_FONT_PX * scaleFor(width, height)));
+        centered.setMinHeight(height);
+        boolean narrow = width < STACK_BELOW_WIDTH;
+        if (narrow != stacked) {
+            stacked = narrow;
+            render();
+        }
+    }
+
     private void render() {
         navigation.clear();
         addressField = null;
@@ -98,11 +140,20 @@ public final class P2pConnectScreen extends BorderPane {
                 "내 IP를 화면에 보여 주고 상대의 접속을 기다립니다.", openServer);
         VBox client = card("client-card", "CLIENT", "⇄", "client-accent", "클라이언트로 접속",
                 "서버 화면에 보이는 IP를 입력해 접속합니다.", joinServer);
-        HBox cards = new HBox(16, server, client);
-        HBox.setHgrow(server, Priority.ALWAYS);
-        HBox.setHgrow(client, Priority.ALWAYS);
-        server.setMaxWidth(Double.MAX_VALUE);
-        client.setMaxWidth(Double.MAX_VALUE);
+        // 넓으면 두 카드를 같은 너비로 나란히, 좁으면 세로로 쌓는다.
+        GridPane cards = new GridPane();
+        cards.getStyleClass().add("p2p-cards");
+        int columns = stacked ? 1 : 2;
+        for (int i = 0; i < columns; i++) {
+            ColumnConstraints column = new ColumnConstraints();
+            column.setPercentWidth(100.0 / columns);
+            column.setHgrow(Priority.ALWAYS);
+            cards.getColumnConstraints().add(column);
+        }
+        cards.add(server, 0, 0);
+        cards.add(client, stacked ? 0 : 1, stacked ? 1 : 0);
+        server.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        client.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         List<Node> nodes = new ArrayList<>(heading("P2P VERSUS", "P2P 대전",
                 "같은 와이파이의 두 PC를 연결합니다. 한 사람이 먼저 서버를 열어 주세요."));
@@ -115,7 +166,7 @@ public final class P2pConnectScreen extends BorderPane {
     private List<Node> hostingView() {
         List<LocalAddress> addresses = LocalAddresses.ipv4();
         Label ip = label(addresses.isEmpty() ? "주소 확인 실패" : addresses.get(0).address(), "p2p-ip");
-        VBox info = new VBox(6, label("내 IP 주소", "p2p-card-overline"), ip);
+        VBox info = new VBox(label("내 IP 주소", "p2p-card-overline"), ip);
         if (addresses.isEmpty()) {
             info.getChildren().add(label("명령 프롬프트에서 ipconfig로 IPv4 주소를 확인하세요.", "p2p-ip-extra"));
         } else {
@@ -141,7 +192,7 @@ public final class P2pConnectScreen extends BorderPane {
         addressField.getStyleClass().add("p2p-input");
         addressField.setDisable(connecting);
         addressField.setOnAction(event -> flow.connect(addressField.getText()));
-        VBox input = new VBox(8, label("서버 IP", "p2p-card-overline"), addressField);
+        VBox input = new VBox(label("서버 IP", "p2p-card-overline"), addressField);
         input.getStyleClass().addAll("p2p-card", "client-card");
 
         List<Node> nodes = new ArrayList<>(heading("CLIENT", "서버에 접속",
@@ -172,7 +223,9 @@ public final class P2pConnectScreen extends BorderPane {
     private List<Node> heading(String eyebrow, String title, String description) {
         Label descriptionLabel = label(description, "p2p-description");
         descriptionLabel.setWrapText(true);
-        return List.of(new VBox(6, label(eyebrow, "p2p-eyebrow"), label(title, "p2p-title"), descriptionLabel));
+        VBox heading = new VBox(label(eyebrow, "p2p-eyebrow"), label(title, "p2p-title"), descriptionLabel);
+        heading.getStyleClass().add("p2p-heading");
+        return List.of(heading);
     }
 
     private void addNotice(List<Node> nodes) {
@@ -191,7 +244,8 @@ public final class P2pConnectScreen extends BorderPane {
             badge.getStyleClass().add("error");
             text.getStyleClass().add("error");
         }
-        HBox row = new HBox(10, badge, text);
+        HBox row = new HBox(badge, text);
+        row.getStyleClass().add("p2p-status");
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
     }
@@ -202,7 +256,7 @@ public final class P2pConnectScreen extends BorderPane {
         if (!iconAccent.isEmpty()) iconLabel.getStyleClass().add(iconAccent);
         Label descriptionLabel = label(description, "p2p-card-description");
         descriptionLabel.setWrapText(true);
-        VBox card = new VBox(8, label(overline, "p2p-card-overline"), iconLabel, label(title, "p2p-card-title"),
+        VBox card = new VBox(label(overline, "p2p-card-overline"), iconLabel, label(title, "p2p-card-title"),
                 descriptionLabel);
         if (action != null) {
             Region spacer = new Region();
@@ -218,7 +272,10 @@ public final class P2pConnectScreen extends BorderPane {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         Label guide = label(GUIDE, "p2p-guide");
-        HBox row = right == null ? new HBox(12, left, spacer, guide) : new HBox(12, left, spacer, guide, right);
+        guide.setWrapText(true);
+        guide.setMinWidth(0);
+        HBox row = right == null ? new HBox(left, spacer, guide) : new HBox(left, spacer, guide, right);
+        row.getStyleClass().add("p2p-footer");
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
     }
