@@ -1,5 +1,13 @@
 # 팀 작업 현황과 인수인계
 
+## 2026-11-23 · B Line Coverage 중간 기준선 (#72)
+
+- 기준: `origin/main` `0b1ffc4`. 미커밋 변경 없는 별도 worktree, Windows 11, Gradle toolchain Java 21.
+- 명령: `.\gradlew.bat :app:test :app:uiTest :app:jacocoTestReport --rerun-tasks --offline`. `test` 255건·`uiTest` 33건 통과(실패·건너뜀 0).
+- 전체 LINE **2743/2985 = 91.89%**. 대상은 main 코드 전체이며 GUI도 포함했다(제외 설정 없음). 낮은 곳: `controller` 45.2%(`AppController`), 루트 66.7%, `ui` 87.9%. 패키지별 표는 [#72 댓글](https://github.com/tetris-swe-team10/tetris/issues/72#issuecomment-7093870606)에 있다.
+- **중간 기준선이며 최종 공식 수치가 아니다.** P2P 코드가 아직 없고 `net` 100%는 인터페이스만 있어서 나온 값이다. 새 P2P 코드에는 테스트를 함께 작성하고, 최종 70%는 2주차 통합 후 같은 방법으로 다시 측정한다(6-6).
+- 같은 날 B가 PR #71(대전 화면 공용 렌더러 교체)을 Approve했다. 병합은 작성자에게 맡겼다.
+
 ## 2026-11-17 · PR #59·#64 병합 완료
 
 - 사용자 최종 지시로 보완 커밋 `589fc87`·main 반영 `06c280e`를 push하고 [답글](https://github.com/tetris-swe-team10/tetris/pull/59#issuecomment-6935240709)을 등록했다.
