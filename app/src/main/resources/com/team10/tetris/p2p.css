@@ -103,4 +103,28 @@
 .p2p-secondary-button:hover, .p2p-secondary-button:focused { -fx-background-color: -p2p-control-hover; -fx-border-color: -p2p-accent; }
 .p2p-primary-button:disabled, .p2p-secondary-button:disabled { -fx-opacity: 0.45; }
 
+/* 대기실: 모드·난이도 선택지, 준비 상태 줄 */
+.p2p-chips { -fx-hgap: 0.667em; -fx-vgap: 0.667em; }
+.p2p-chip {
+    -fx-background-color: -p2p-control;
+    -fx-border-color: -p2p-line-strong;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-text-fill: -p2p-text;
+    -fx-font-size: 1.083em;
+    -fx-font-weight: bold;
+    -fx-min-height: 2.769em;
+    -fx-padding: 0.462em 1.231em;
+    -fx-cursor: hand;
+}
+.p2p-chip:hover, .p2p-chip:focused { -fx-border-color: -p2p-accent; }
+.p2p-chip.selected { -fx-background-color: -p2p-accent; -fx-border-color: -p2p-accent; -fx-text-fill: -p2p-on-accent; }
+.p2p-chip.selected:focused { -fx-border-color: -p2p-text; }
+.p2p-setting-value { -fx-text-fill: -p2p-text; -fx-font-size: 1.667em; -fx-font-weight: bold; }
+.p2p-player-row { -fx-spacing: 0.833em; -fx-padding: 0.667em 0; -fx-border-color: -p2p-line transparent transparent transparent; }
+.p2p-player-row.first { -fx-border-color: transparent; }
+.p2p-player-name { -fx-text-fill: -p2p-text; -fx-font-size: 1.167em; }
+.p2p-badge.ready { -fx-text-fill: -p2p-ok; -fx-border-color: -p2p-ok; }
+.p2p-badge.waiting { -fx-text-fill: -p2p-muted; }
+
 .p2p-scroll, .p2p-scroll > .viewport { -fx-background-color: transparent; -fx-padding: 0; -fx-background-insets: 0; }

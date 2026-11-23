@@ -17,9 +17,11 @@
 - [ ] 랙·끊김 감지, `ConnectionState`·`latencyMs` 제공
 - [ ] P2P 메뉴·서버 IP·클라이언트 IP·접속 진행·최근 IP 저장 — 최근 IP를 뺀 접속 화면은 `screen/p2p`에 구현했다(#76). 최근 IP는 남아 있다
   - 임시 디자인: C의 시작·모드 선택 스타일을 따른다. 색·모양은 `p2p.css` 맨 위 변수에만 있어 테마를 교체하기 쉽다
-- [ ] 서버만 모드 선택, 양쪽 준비 완료 후 시작
-- [ ] 대기실 수신 핸들러에서 `P2pGameLauncher.start` 동기 호출
-- [ ] 끊김 오류 → P2P 첫 화면, 게임 종료 후 대기실 재사용
+- [x] 서버만 모드 선택, 양쪽 준비 완료 후 시작 — `P2pLobbyFlow`·`P2pLobbyScreen` (#78)
+- [x] 대기실 수신 핸들러에서 `P2pGameLauncher.start` 동기 호출 — `StartGame` 처리 중 호출, 계약 테스트 `P2pLobbyFlowTest` (#78)
+- [ ] 끊김 오류 → P2P 첫 화면, 게임 종료 후 대기실 재사용 — 대기실 끊김·`Exit` 두 출구는 구현했다(#78). 게임 중 끊김 표시는 C 게임 화면 연결 후 확인
+  - 대기실 메시지: `LobbyState`(서버 기준 상태), `ReadyChanged`(클라이언트 준비 요청), `StartGame`
+  - C 구현 전에는 `PlaceholderP2pGameLauncher`(게임 준비 중 안내 + 대기실로)를 쓴다. C 구현이 들어오면 `AppController.showP2pLobby`에서 교체하고 이 클래스를 지운다
 - [ ] localhost 연결·준비·시작·끊김·재연결 자동 테스트
 - [ ] 최종 커버리지 측정·공유 (70% 공동 책임)
 
