@@ -13,6 +13,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -107,6 +108,15 @@ public final class P2pConnectScreen extends P2pScreen {
         field.setOnAction(event -> flow.connect(field.getText()));
         VBox input = new VBox(label("서버 IP", "p2p-card-overline"), field);
         input.getStyleClass().addAll("p2p-card", "client-card");
+        if (!connecting && !flow.recentHosts().isEmpty()) {
+            // 최근 접속 주소 (P-8). 누르면 바로 그 주소로 접속한다.
+            FlowPane recent = new FlowPane();
+            recent.getStyleClass().add("p2p-chips");
+            for (String recentHost : flow.recentHosts()) {
+                recent.getChildren().add(chip(recentHost, false, () -> flow.connect(recentHost)));
+            }
+            input.getChildren().addAll(label("최근 접속", "p2p-card-overline"), recent);
+        }
 
         List<Node> nodes = new ArrayList<>();
         nodes.add(heading("CLIENT", "서버에 접속",

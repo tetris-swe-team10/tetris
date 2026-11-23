@@ -1,6 +1,7 @@
 package com.team10.tetris.screen.p2p;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
@@ -48,11 +49,26 @@ public final class P2pConnectFlow {
     private ConnectionChannel channel;
     private P2pRole role;
     private String host = "";
+    private final RecentHosts recentHosts;
+    private List<String> recent;
     private Runnable onChange = () -> { };
     private BiConsumer<ConnectionChannel, P2pRole> onConnected = (connected, connectedRole) -> { };
 
+    /** 최근 접속 주소를 저장하지 않는 흐름. */
     public P2pConnectFlow(P2pConnector connector) {
+        this(connector, null);
+    }
+
+    /** @param recentHosts 최근 접속 주소 저장소. null이면 저장하지 않는다. */
+    public P2pConnectFlow(P2pConnector connector, RecentHosts recentHosts) {
         this.connector = Objects.requireNonNull(connector);
+        this.recentHosts = recentHosts;
+        this.recent = recentHosts == null ? List.of() : recentHosts.load();
+    }
+
+    /** 최근 접속한 서버 주소, 최신순. */
+    public List<String> recentHosts() {
+        return recent;
     }
 
     public void setOnChange(Runnable onChange) {
@@ -86,10 +102,11 @@ public final class P2pConnectFlow {
         }
     }
 
-    /** 클라이언트 IP 입력 단계로 간다. */
+    /** 클라이언트 IP 입력 단계로 간다. 입력한 적이 없으면 가장 최근 접속 주소를 미리 채운다. */
     public void chooseClient() {
         closeChannel();
         role = null;
+        if (host.isEmpty() && !recent.isEmpty()) host = recent.get(0);
         moveTo(Step.CLIENT_INPUT, "", false);
     }
 
@@ -205,6 +222,8 @@ public final class P2pConnectFlow {
         switch (state) {
             case CONNECTED -> {
                 if (step == Step.CONNECTED) return;
+                // 접속에 성공한 서버 주소만 최근 목록에 남긴다 (P-8).
+                if (role == P2pRole.CLIENT && recentHosts != null) recent = recentHosts.remember(host);
                 moveTo(Step.CONNECTED, "", false);
                 onConnected.accept(channel, role);
             }

@@ -15,7 +15,8 @@
 
 - [x] `ConnectionChannel`: Socket/ServerSocket 연결·해제·송수신 스레드 — `SocketConnectionChannel`, localhost 테스트 `SocketConnectionChannelTest` (#74)
 - [ ] 랙·끊김 감지, `ConnectionState`·`latencyMs` 제공
-- [ ] P2P 메뉴·서버 IP·클라이언트 IP·접속 진행·최근 IP 저장 — 최근 IP를 뺀 접속 화면은 `screen/p2p`에 구현했다(#76). 최근 IP는 남아 있다
+- [x] P2P 메뉴·서버 IP·클라이언트 IP·접속 진행·최근 IP 저장 — 접속 화면 `screen/p2p`(#76), 최근 IP `RecentHosts`(#80)
+  - 최근 IP: 접속 성공한 서버 주소만 최근 5개 저장(`사용자 홈/.team10-tetris/p2p-recent-hosts.txt`), 입력칸 미리 채움·목록에서 선택 접속, 깨진 파일은 무시
   - 임시 디자인: C의 시작·모드 선택 스타일을 따른다. 색·모양은 `p2p.css` 맨 위 변수에만 있어 테마를 교체하기 쉽다
 - [x] 서버만 모드 선택, 양쪽 준비 완료 후 시작 — `P2pLobbyFlow`·`P2pLobbyScreen` (#78)
 - [x] 대기실 수신 핸들러에서 `P2pGameLauncher.start` 동기 호출 — `StartGame` 처리 중 호출, 계약 테스트 `P2pLobbyFlowTest` (#78)
