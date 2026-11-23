@@ -293,6 +293,21 @@ class P2pLobbyFlowTest {
     }
 
     @Test
+    void lagStateIsShownAndClearedInLobby() {
+        P2pLobbyFlow server = lobby(P2pRole.SERVER);
+        List<String> changes = new ArrayList<>();
+        server.setOnChange(() -> changes.add(server.lagging() ? "lag" : "ok"));
+        assertEquals(0, server.latencyMs());
+
+        channel.changeState(ConnectionState.LAGGING);
+        assertTrue(server.lagging());
+        channel.changeState(ConnectionState.CONNECTED);
+        assertFalse(server.lagging());
+        assertEquals(List.of("lag", "ok"), changes);
+        assertTrue(left.isEmpty(), "랙은 끊김이 아님");
+    }
+
+    @Test
     void describesConfigInOneLine() {
         assertEquals("일반 · Normal", P2pLobbyScreen.describe(VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL)));
         assertEquals("시간제한 120초 · Hard", P2pLobbyScreen.describe(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.HARD)));

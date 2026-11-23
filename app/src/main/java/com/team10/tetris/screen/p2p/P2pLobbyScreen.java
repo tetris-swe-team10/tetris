@@ -9,7 +9,11 @@ import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.net.P2pRole;
 
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.geometry.Pos;
+import javafx.util.Duration;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -28,11 +32,29 @@ public final class P2pLobbyScreen extends P2pScreen {
 
     private final P2pLobbyFlow flow;
     private Button readyButton;
+    private Label latencyLabel;
+    /** 지연 값은 1초마다 글자만 바꾼다(화면 전체를 다시 그리면 포커스가 바뀌므로). */
+    private final Timeline latencyRefresh = new Timeline(new KeyFrame(Duration.seconds(1), event -> refreshLatency()));
 
     public P2pLobbyScreen(P2pLobbyFlow flow) {
         this.flow = Objects.requireNonNull(flow);
         flow.setOnChange(this::render);
         render();
+        latencyRefresh.setCycleCount(Animation.INDEFINITE);
+        sceneProperty().addListener((observable, old, scene) -> {
+            if (scene == null) latencyRefresh.stop();
+            else latencyRefresh.play();
+        });
+    }
+
+    /** "지연 3ms" / 측정 전이면 "지연 측정 중". */
+    static String latencyText(long latencyMs) {
+        return latencyMs < 0 ? "지연 측정 중" : "지연 " + latencyMs + "ms";
+    }
+
+    /** 지연 글자만 최신 값으로 바꾼다. */
+    void refreshLatency() {
+        if (latencyLabel != null) latencyLabel.setText(latencyText(flow.latencyMs()));
     }
 
     /** 대전 방식을 한 줄로: "일반 · Normal" / "시간제한 120초 · Hard". */
@@ -107,6 +129,9 @@ public final class P2pLobbyScreen extends P2pScreen {
                 playerRow("상대 (" + (server ? "클라이언트" : "서버") + ")",
                         !flow.peerInLobby() ? "돌아오는 중" :flow.peerReady() ? "준비 완료" : "대기 중",
                         flow.peerInLobby() && flow.peerReady(), false));
+        latencyLabel = label(latencyText(flow.latencyMs()), "p2p-card-description");
+        card.getChildren().add(latencyLabel);
+        if (flow.lagging()) card.getChildren().add(notice("연결이 느립니다. 네트워크 상태를 확인하세요.", true));
         card.getStyleClass().addAll("p2p-card", "client-card");
         return card;
     }
