@@ -13,14 +13,14 @@
 
 ## 2주차 · P-5, P-6, P-7 표시
 
-- [ ] `P2pGameLauncher` 구현, `start` 반환 전 수신 핸들러 설치
-- [ ] `BoardStateMessage`에 로컬 `GameSnapshot`을 담아 전송
-- [ ] `AttackMessage` → 로컬 `GameEngine.receiveAttack`
-- [ ] 로컬 엔진과 받은 상대 스냅샷을 `BoardRenderer`로 표시
-- [ ] 전송량·주기 조정, LAN 두 PC에서 입력→표시 200ms 이하 실측
-- [ ] 랙 표시, 게임 중 끊김 → 오류 → `returnToP2pStart`
-- [ ] 승패 표시 → `returnToLobby`, 재경기
-- [ ] 직렬화·수신·공격·게임 종료·화면 복귀 관련 자동 테스트
+- [x] `P2pGameLauncher` 구현, `start` 반환 전 수신 핸들러 설치 — B(수연) 구현, PR #85 병합 전 (D-014)
+- [x] `BoardStateMessage`에 로컬 `GameSnapshot`을 담아 전송 — B(수연) 구현, PR #85 병합 전 (D-014)
+- [x] `AttackMessage` → 로컬 `GameEngine.receiveAttack` — B(수연) 구현, PR #85 병합 전 (D-014)
+- [x] 로컬 엔진과 받은 상대 스냅샷을 `BoardRenderer`로 표시 — B(수연) 구현, PR #85 병합 전 (D-014)
+- [ ] 전송량·주기 조정, LAN 두 PC에서 입력→표시 200ms 이하 실측 — 전송 주기(초당 20회)는 B가 정함(#85). 두 PC 실측은 남음
+- [ ] 랙 표시, 게임 중 끊김 → 오류 → `returnToP2pStart` — 끊김 처리는 B 구현(#85). 게임 중 랙 표시는 남음
+- [x] 승패 표시 → `returnToLobby`, 재경기 — B(수연) 구현, PR #85 병합 전 (D-014). 대기실 연결은 #79·#85 병합 후
+- [x] 직렬화·수신·공격·게임 종료·화면 복귀 관련 자동 테스트 — B(수연) 구현, PR #85 병합 전 (D-014)
 - [ ] 1·2차 요구사항·평가장 네트워크 저하 대비 점검
 
 ## 연동 경계
