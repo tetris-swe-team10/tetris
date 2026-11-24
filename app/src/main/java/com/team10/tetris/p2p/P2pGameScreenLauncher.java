@@ -1,0 +1,50 @@
+package com.team10.tetris.p2p;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+
+import com.team10.tetris.game.versus.VersusConfig;
+import com.team10.tetris.input.GameKeyBindings;
+import com.team10.tetris.net.ConnectionChannel;
+import com.team10.tetris.net.P2pGameLauncher;
+import com.team10.tetris.net.P2pRole;
+import com.team10.tetris.ui.BlockPalette;
+import com.team10.tetris.ui.CanvasBoardRenderer;
+
+import javafx.scene.Parent;
+
+/**
+ * 실제 P2P 게임 화면을 띄우는 {@link P2pGameLauncher}.
+ *
+ * <p>계약: {@link #start} 안에서 게임 핸들러를 설치하고 첫 보드 상태를 보낸 뒤 반환한다.
+ * 결과 화면에서 [대기실로]를 누르면 {@link Exit#returnToLobby()}, 연결이 끊겼으면 {@link Exit#returnToP2pStart()}.
+ * 두 사람의 속도가 같도록 낙하 속도 설정은 적용하지 않고 대전 기본값을 쓴다.
+ */
+public final class P2pGameScreenLauncher implements P2pGameLauncher {
+
+    private final Consumer<Parent> showScreen;
+    private final GameKeyBindings keys;
+    private final boolean colorBlind;
+
+    /**
+     * @param showScreen 화면 전환 방법
+     * @param keys       1인 게임 조작 키
+     * @param colorBlind 색맹 모드 팔레트 사용 여부
+     */
+    public P2pGameScreenLauncher(Consumer<Parent> showScreen, GameKeyBindings keys, boolean colorBlind) {
+        this.showScreen = Objects.requireNonNull(showScreen);
+        this.keys = Objects.requireNonNull(keys);
+        this.colorBlind = colorBlind;
+    }
+
+    @Override
+    public void start(ConnectionChannel channel, P2pRole role, VersusConfig config, Exit exit) {
+        P2pMatch match = new P2pMatch(channel, role, config);
+        match.install();
+        CanvasBoardRenderer renderer = new CanvasBoardRenderer();
+        renderer.setPalette(BlockPalette.of(colorBlind));
+        P2pGameView view = new P2pGameView(match, renderer, keys, exit::returnToLobby, exit::returnToP2pStart);
+        showScreen.accept(view);
+        view.requestFocus();
+    }
+}
