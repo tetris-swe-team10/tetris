@@ -64,6 +64,13 @@ public final class P2pConnectFlow {
         this.onConnected = onConnected == null ? (connected, connectedRole) -> { } : onConnected;
     }
 
+    /** 첫 화면에 안내를 띄운다. 대기실·게임에서 돌아왔을 때(끊김 등) 쓴다. */
+    public void showNotice(String message, boolean error) {
+        closeChannel();
+        role = null;
+        moveTo(Step.CHOOSE, message == null ? "" : message, error);
+    }
+
     /** 서버로 열고 상대를 기다린다. */
     public void openServer() {
         closeChannel();

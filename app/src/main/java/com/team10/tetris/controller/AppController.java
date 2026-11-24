@@ -17,9 +17,15 @@ import com.team10.tetris.score.ScoreboardManager;
 import com.team10.tetris.screen.ModeSelectionScreen;
 import com.team10.tetris.screen.StartMenuAction;
 import com.team10.tetris.screen.StartScreen;
+import com.team10.tetris.net.ConnectionChannel;
+import com.team10.tetris.net.P2pGameLauncher;
+import com.team10.tetris.net.P2pRole;
 import com.team10.tetris.screen.p2p.P2pConnectFlow;
 import com.team10.tetris.screen.p2p.P2pConnectScreen;
 import com.team10.tetris.screen.p2p.P2pConnector;
+import com.team10.tetris.screen.p2p.P2pLobbyFlow;
+import com.team10.tetris.screen.p2p.P2pLobbyScreen;
+import com.team10.tetris.screen.p2p.PlaceholderP2pGameLauncher;
 import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.PauseSettingsPane;
@@ -95,11 +101,33 @@ public final class AppController {
         view.requestMenuFocus();
     }
 
-    /** P2P 대전 접속 화면. 연결 후 대기실은 후속 작업에서 {@code setOnConnected}로 넘겨받는다. */
+    /** P2P 대전 접속 화면. 연결되면 대기실로 넘어간다. */
     private void showP2pConnect() {
-        P2pConnectScreen view = new P2pConnectScreen(new P2pConnectFlow(P2pConnector.socket()), this::showStartMenu);
+        showP2pConnect("", false);
+    }
+
+    private void showP2pConnect(String notice, boolean error) {
+        P2pConnectFlow flow = new P2pConnectFlow(P2pConnector.socket());
+        flow.setOnConnected(this::showP2pLobby);
+        if (!notice.isEmpty()) flow.showNotice(notice, error);
+        P2pConnectScreen view = new P2pConnectScreen(flow, this::showStartMenu);
         showScreen(view);
         view.focusDefault();
+    }
+
+    /** P2P 대기실. 게임 화면은 C의 구현이 들어오기 전까지 임시 런처를 쓴다. */
+    private void showP2pLobby(ConnectionChannel channel, P2pRole role) {
+        P2pGameLauncher launcher = new PlaceholderP2pGameLauncher(this::showScreen);
+        P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
+        P2pLobbyScreen view = new P2pLobbyScreen(lobby);
+        lobby.setOnReturnToLobby(() -> {
+            showScreen(view);
+            view.focusDefault();
+        });
+        lobby.setOnLeave(this::showP2pConnect);
+        showScreen(view);
+        view.focusDefault();
+        lobby.start();
     }
 
     private void showVersusSelection() {
