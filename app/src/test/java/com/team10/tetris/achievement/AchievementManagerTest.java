@@ -20,9 +20,9 @@ class AchievementManagerTest {
 
     @Test void scoreThresholdsUnlockOnceEach() {
         AchievementManager m = manager();
-        assertEquals(List.of(), m.recordScore(2_999));
-        assertEquals(List.of(Achievement.SCORE_3000), m.recordScore(3_000));
-        assertEquals(List.of(Achievement.SCORE_10000, Achievement.SCORE_30000), m.recordScore(40_000));
+        assertEquals(List.of(), m.recordScore(999));
+        assertEquals(List.of(Achievement.SCORE_1000), m.recordScore(1_000));
+        assertEquals(List.of(Achievement.SCORE_5000, Achievement.SCORE_20000), m.recordScore(40_000));
         assertEquals(List.of(), m.recordScore(99_999));
     }
 
@@ -61,14 +61,14 @@ class AchievementManagerTest {
 
     @Test void progressSurvivesRestartAndDoesNotUnlockTwice() {
         AchievementManager first = manager();
-        first.recordScore(5_000);
+        first.recordScore(1_500);
         for (int i = 0; i < 3; i++) first.recordVersusResult(win(PlayerSide.PLAYER2));
         AchievementManager second = manager();
-        assertTrue(second.isUnlocked(Achievement.SCORE_3000));
+        assertTrue(second.isUnlocked(Achievement.SCORE_1000));
         assertTrue(second.isUnlocked(Achievement.FIRST_WIN));
         assertEquals(3, second.wins(PlayerSide.PLAYER2));
         assertEquals(3, second.streak(PlayerSide.PLAYER2));
-        assertEquals(List.of(), second.recordScore(5_000));
+        assertEquals(List.of(), second.recordScore(1_500));
         assertEquals(List.of(), second.recordVersusResult(win(PlayerSide.PLAYER2)));
     }
 
@@ -79,7 +79,7 @@ class AchievementManagerTest {
         assertTrue(m.isUnlocked(Achievement.FIRST_WIN));
         assertEquals(0, m.wins(PlayerSide.PLAYER1));
         assertEquals(0, m.streak(PlayerSide.PLAYER1));
-        m.recordScore(3_000);
-        assertTrue(new AchievementManager(file).isUnlocked(Achievement.SCORE_3000));
+        m.recordScore(1_000);
+        assertTrue(new AchievementManager(file).isUnlocked(Achievement.SCORE_1000));
     }
 }
