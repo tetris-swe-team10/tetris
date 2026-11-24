@@ -37,7 +37,7 @@ class DropSpeedSettingsTest {
             GameController controller=new GameController(game);
             controller.advance(game.getDropIntervalMs()-1);assertEquals(0,game.getCurrentBlock().getRow());
             controller.advance(1);assertEquals(1,game.getCurrentBlock().getRow());
-            assertEquals(speed==DropSpeed.FAST?200:100,game.getScore());
+            assertEquals(speed==DropSpeed.FAST?2:1,game.getScore());
             for(int col=0;col<10;col++)game.getBoard().setCell(19,col,1);
             game.hardDrop();assertEquals(GameState.CLEARING,game.getState());
             controller.advance(299);assertEquals(GameState.CLEARING,game.getState());

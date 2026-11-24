@@ -24,25 +24,25 @@ class ScoringDifficultyTest {
         GameEngine automatic = engine(new Board(), new Tetromino(TetrominoType.T, 0, 3), Difficulty.NORMAL);
         GameEngine manual = engine(new Board(), new Tetromino(TetrominoType.T, 0, 3), Difficulty.NORMAL);
         automatic.tick(); manual.moveDown();
-        assertEquals(100, automatic.getScore());
+        assertEquals(1, automatic.getScore());
         assertEquals(automatic.getScore(), manual.getScore());
         manual.moveLeft(); manual.rotateClockwise();
-        assertEquals(100, manual.getScore());
+        assertEquals(1, manual.getScore());
     }
 
     @Test void hardDropCountsOnlySuccessfulDistanceAndLocksOnce() {
         GameEngine game = engine(new Board(), new Tetromino(TetrominoType.O, 0, 3), Difficulty.NORMAL);
         assertEquals(18, game.hardDrop());
-        assertEquals(1800, game.getScore());
+        assertEquals(18, game.getScore());
         assertEquals(1, game.getBoard().getCell(19, 3));
         assertEquals(0, game.getCurrentBlock().getRow());
     }
 
-    @Test void acceleratedDropAddsOneHundredPointsPerCell() {
+    @Test void acceleratedDropAddsOnePointPerCell() {
         GameEngine game = engine(new Board(), new Tetromino(TetrominoType.O, 0, 3), Difficulty.EASY);
         game.increaseSpeed();
         game.tick();
-        assertEquals(200, game.getScore());
+        assertEquals(2, game.getScore());
     }
 
     @Test void pendingRowsRemainUntilAnimationCompletesAndAreScoredOnce() {
@@ -65,12 +65,12 @@ class ScoringDifficultyTest {
         assertEquals(GameState.CLEARING, game.getState());
         game.advanceClear(1);
         assertEquals(GameState.PLAYING, game.getState());
-        assertEquals(2500, game.getScore());
+        assertEquals(300, game.getScore());
         assertEquals(2, game.getTotalClearedLines());
         assertEquals(next, game.getCurrentBlock());
         assertEquals(0, game.getBoard().getCell(19, 0));
         game.advanceClear(1000);
-        assertEquals(2500, game.getScore());
+        assertEquals(300, game.getScore());
     }
 
     @Test void pausePreservesClearPhaseAndRemainingAnimationTime() {
@@ -87,7 +87,7 @@ class ScoringDifficultyTest {
         game.advanceClear(199);
         assertEquals(GameState.CLEARING, game.getState());
         game.advanceClear(1);
-        assertEquals(1000, game.getScore());
+        assertEquals(100, game.getScore());
     }
 
     @Test void difficultyChangesSpeedAtFiveLinesAndKeepsTheMinimum() {
@@ -136,7 +136,7 @@ class ScoringDifficultyTest {
         game.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
         assertEquals(GameState.GAME_OVER, game.getState());
         game.resume(); game.tick(); game.hardDrop();
-        assertEquals(1000, game.getScore());
+        assertEquals(100, game.getScore());
     }
 
     @Test void invalidInitialPlacementStartsAsGameOver() {
@@ -191,12 +191,12 @@ class ScoringDifficultyTest {
         controller.handle(GameCommand.HARD_DROP);
         assertEquals(0, game.getScore());
         controller.resume(); controller.advance(200);
-        assertEquals(1000, game.getScore());
+        assertEquals(100, game.getScore());
         controller.advance(999);
         assertEquals(0, game.getCurrentBlock().getRow());
         controller.advance(1);
         assertEquals(1, game.getCurrentBlock().getRow());
-        assertEquals(1100, game.getScore());
+        assertEquals(101, game.getScore());
     }
 
     @Test void boardRemovalPreservesNonAdjacentRowsAndDeduplicates() {
