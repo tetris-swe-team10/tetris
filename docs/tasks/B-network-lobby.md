@@ -13,7 +13,7 @@
 
 ## 2주차 · P-1~P-4, P-7 감지, P-8~P-10
 
-- [ ] `ConnectionChannel`: Socket/ServerSocket 연결·해제·송수신 스레드
+- [x] `ConnectionChannel`: Socket/ServerSocket 연결·해제·송수신 스레드 — `SocketConnectionChannel`, localhost 테스트 `SocketConnectionChannelTest` (#74)
 - [ ] 랙·끊김 감지, `ConnectionState`·`latencyMs` 제공
 - [ ] P2P 메뉴·서버 IP·클라이언트 IP·접속 진행·최근 IP 저장
 - [ ] 서버만 모드 선택, 양쪽 준비 완료 후 시작
@@ -28,3 +28,7 @@ C는 `ConnectionChannel`을 사용해 게임 중 스냅샷·공격·종료를 �
 콜백은 메시지 순서대로 하나씩 전달한다. `start`가 반환되기 전에 C가 게임 수신 핸들러를 설치한다.
 A 화면도 공용 렌더러를 주입받으므로 기존 `BoardRenderer` 시그니처를 유지한다.
 랙/끊김 기준은 팀 결정 필요 항목이며, 자동화 결과를 실제 LAN 200ms 측정 결과로 쓰지 않는다.
+
+메시지에는 record·enum·`List`·기본 값처럼 실제 채널의 수신 허용 목록(`SocketConnectionChannel.INPUT_FILTER`)을 통과하는 타입만 담는다.
+`java.time` 등 목록에 없는 타입을 담으면 실제 연결이 끊긴다. `FakeConnectionChannel`도 같은 목록을 적용하므로 테스트에서 먼저 실패한다.
+두 PC 수동 확인은 [P2P 연결 확인](../p2p-connection-check.md)의 콘솔 데모로 한다.

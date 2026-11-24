@@ -18,6 +18,10 @@ import java.util.function.Consumer;
  * <p>{@link #receiveFromPeer}는 상대가 보낸 메시지가 도착한 상황을 흉내 낸다. 실제 네트워크처럼
  * 직렬화 후 역직렬화한 사본을 전달하고, JavaFX 스레드처럼 한 번에 하나씩 순서대로 처리한다.
  * 역할 C는 진짜 연결이 준비되기 전에 이 클래스로 게임 중 송수신을 개발·테스트할 수 있다.
+ *
+ * <p>실제 채널과 같은 수신 허용 목록({@link SocketConnectionChannel#INPUT_FILTER})을 적용한다.
+ * 메시지에 허용되지 않은 타입(예: {@code java.time}, {@code java.net})을 담으면 {@code send}와
+ * {@code receiveFromPeer}가 {@link UncheckedIOException}을 던진다. 실제 연결에서는 이 경우 연결이 끊긴다.
  */
 public final class FakeConnectionChannel implements ConnectionChannel {
     private final Deque<NetMessage> inbox = new ArrayDeque<>();
@@ -93,6 +97,7 @@ public final class FakeConnectionChannel implements ConnectionChannel {
                 out.writeObject(message);
             }
             try (ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+                in.setObjectInputFilter(SocketConnectionChannel.INPUT_FILTER);
                 return (NetMessage) in.readObject();
             }
         } catch (IOException e) {
