@@ -172,8 +172,22 @@ public final class P2pLobbyFlow {
         }
     }
 
+    /** 상대와의 연결이 느린지 (왕복 200ms 초과, D-013). */
+    public boolean lagging() {
+        return channel.state() == ConnectionState.LAGGING;
+    }
+
+    /** 마지막으로 잰 왕복 지연(ms). 측정 전이면 -1. */
+    public long latencyMs() {
+        return channel.latencyMs();
+    }
+
     private void onState(ConnectionState state) {
-        if (state != ConnectionState.DISCONNECTED || closed) return;
+        if (closed) return;
+        if (state != ConnectionState.DISCONNECTED) {
+            if (!inGame) onChange.run();
+            return;
+        }
         closed = true;
         channel.close();
         onLeave.accept(CONNECTION_LOST, true);

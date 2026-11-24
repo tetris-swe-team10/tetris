@@ -14,7 +14,10 @@ import java.util.Queue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import javafx.application.Platform;
@@ -45,7 +48,11 @@ import javafx.application.Platform;
  * 받는 쪽은 {@link #INPUT_FILTER}로 우리 패키지와 기본 값·컬렉션 타입만 역직렬화하고, 그 밖의 타입이 오면 연결을 끊는다.
  * 보낸 뒤에 내용이 바뀌지 않는 메시지(record 등)만 보낸다.
  *
- * <p>지연 측정·랙 판정은 아직 없다. {@link #latencyMs()}는 -1을 반환한다.
+ * <p>연결 점검(D-013): 연결 후 {@link #PING_INTERVAL_MS}마다 핑을 보내고 상대는 자동으로 응답한다.
+ * 핑/응답은 채널 안에서만 처리하며 핸들러에는 전달하지 않는다. 왕복 지연은 {@link #latencyMs()}로 제공한다.
+ * 왕복이 {@link #LAG_THRESHOLD_MS}를 넘으면 {@link ConnectionState#LAGGING}, {@link #LAG_RECOVERY_COUNT}번 연속
+ * 기준 이하이면 다시 {@link ConnectionState#CONNECTED}, {@link #NO_RESPONSE_TIMEOUT_MS} 동안 아무것도 받지 못하면
+ * {@link ConnectionState#DISCONNECTED}가 된다. 판정 로직은 {@link ConnectionHealth}에 있다.
  */
 public final class SocketConnectionChannel implements ConnectionChannel {
 
@@ -59,9 +66,21 @@ public final class SocketConnectionChannel implements ConnectionChannel {
     static final ObjectInputFilter INPUT_FILTER = ObjectInputFilter.Config.createFilter(
             "maxdepth=32;maxarray=100000;com.team10.tetris.**;java.lang.*;java.util.*;!*");
 
+    /** 핑 주기 (D-013). */
+    public static final long PING_INTERVAL_MS = 1_000;
+    /** 왕복 지연이 이 값을 넘으면 랙 (D-013, 요구사항 P-5의 200ms). */
+    public static final long LAG_THRESHOLD_MS = 200;
+    /** 랙에서 정상으로 돌아오려면 연속으로 기준 이하여야 하는 횟수 (D-013). */
+    public static final int LAG_RECOVERY_COUNT = 2;
+    /** 이 시간 동안 아무것도 받지 못하면 끊김 (D-013). */
+    public static final long NO_RESPONSE_TIMEOUT_MS = 5_000;
+
     private static final NetMessage STOP_WRITER = new NetMessage() { };
 
     private final Executor uiExecutor;
+    private final ConnectionHealth.Settings healthSettings;
+    private final ConnectionHealth health;
+    private volatile ScheduledExecutorService healthCheck;
     private final Queue<NetMessage> inbox = new ConcurrentLinkedQueue<>();
     private final BlockingQueue<NetMessage> outbox = new LinkedBlockingQueue<>();
     private final Object stateLock = new Object();
@@ -73,8 +92,10 @@ public final class SocketConnectionChannel implements ConnectionChannel {
     private volatile Socket socket;
     private boolean dispatching;
 
-    private SocketConnectionChannel(Executor uiExecutor) {
+    private SocketConnectionChannel(Executor uiExecutor, ConnectionHealth.Settings healthSettings) {
         this.uiExecutor = Objects.requireNonNull(uiExecutor);
+        this.healthSettings = Objects.requireNonNull(healthSettings);
+        this.health = new ConnectionHealth(healthSettings);
     }
 
     /** 서버: {@code port}를 열고 접속을 기다린다. 콜백은 FX 스레드에서 호출한다. */
@@ -89,7 +110,13 @@ public final class SocketConnectionChannel implements ConnectionChannel {
      * @param port 0이면 비어 있는 포트를 자동 선택한다({@link #localPort()}로 확인)
      */
     public static SocketConnectionChannel listen(int port, Executor uiExecutor) throws IOException {
-        SocketConnectionChannel channel = new SocketConnectionChannel(uiExecutor);
+        return listen(port, uiExecutor, ConnectionHealth.Settings.DEFAULT);
+    }
+
+    /** 점검 기준을 바꿔 여는 서버. (테스트용) */
+    static SocketConnectionChannel listen(int port, Executor uiExecutor, ConnectionHealth.Settings healthSettings)
+            throws IOException {
+        SocketConnectionChannel channel = new SocketConnectionChannel(uiExecutor, healthSettings);
         channel.serverSocket = new ServerSocket(port);
         channel.startThread("p2p-accept", channel::acceptAndRead);
         return channel;
@@ -107,9 +134,15 @@ public final class SocketConnectionChannel implements ConnectionChannel {
 
     /** 클라이언트: {@code host:port}에 접속한다. 실패하거나 {@code timeoutMs}를 넘기면 DISCONNECTED가 된다. */
     public static SocketConnectionChannel connect(String host, int port, int timeoutMs, Executor uiExecutor) {
+        return connect(host, port, timeoutMs, uiExecutor, ConnectionHealth.Settings.DEFAULT);
+    }
+
+    /** 점검 기준을 바꿔 접속하는 클라이언트. (테스트용) */
+    static SocketConnectionChannel connect(String host, int port, int timeoutMs, Executor uiExecutor,
+            ConnectionHealth.Settings healthSettings) {
         Objects.requireNonNull(host);
         if (timeoutMs <= 0) throw new IllegalArgumentException("timeoutMs must be positive");
-        SocketConnectionChannel channel = new SocketConnectionChannel(uiExecutor);
+        SocketConnectionChannel channel = new SocketConnectionChannel(uiExecutor, healthSettings);
         channel.startThread("p2p-connect", () -> channel.connectAndRead(host, port, timeoutMs));
         return channel;
     }
@@ -142,14 +175,17 @@ public final class SocketConnectionChannel implements ConnectionChannel {
         return state;
     }
 
+    /** 마지막으로 잰 왕복 지연(ms). 측정 전이면 -1. */
     @Override
     public long latencyMs() {
-        return -1;
+        return health.latencyMs();
     }
 
     @Override
     public void close() {
         changeState(ConnectionState.DISCONNECTED);
+        ScheduledExecutorService check = healthCheck;
+        if (check != null) check.shutdownNow();
         outbox.clear();
         outbox.add(STOP_WRITER);
         closeQuietly(serverSocket);
@@ -199,6 +235,7 @@ public final class SocketConnectionChannel implements ConnectionChannel {
 
             startThread("p2p-send", () -> writeLoop(out));
             changeState(ConnectionState.CONNECTED);
+            startHealthCheck();
             readLoop(in);
         } catch (IOException | ClassNotFoundException | RuntimeException e) {
             // 상대 종료, 통신 오류, 허용되지 않은 타입 모두 연결 종료로 처리한다.
@@ -213,8 +250,53 @@ public final class SocketConnectionChannel implements ConnectionChannel {
             if (!(received instanceof NetMessage message)) {
                 throw new IOException("NetMessage가 아닌 객체를 받았습니다: " + received.getClass().getName());
             }
-            inbox.add(message);
-            uiExecutor.execute(this::drain);
+            long now = System.nanoTime();
+            if (message instanceof ConnectionHealth.Ping ping) {
+                health.received(now);
+                outbox.add(new ConnectionHealth.Pong(ping.sentNanos()));
+            } else if (message instanceof ConnectionHealth.Pong pong) {
+                health.pong(pong.sentNanos(), now);
+                updateLagState();
+            } else {
+                health.received(now);
+                inbox.add(message);
+                uiExecutor.execute(this::drain);
+            }
+        }
+    }
+
+    /** 연결 후 주기적으로 핑을 보내고 랙·무응답을 점검한다. */
+    private void startHealthCheck() {
+        if (state == ConnectionState.DISCONNECTED) return;
+        health.start(System.nanoTime());
+        ScheduledExecutorService check = Executors.newSingleThreadScheduledExecutor(task -> {
+            Thread thread = new Thread(task, "p2p-health");
+            thread.setDaemon(true);
+            return thread;
+        });
+        healthCheck = check;
+        long every = healthSettings.checkEveryMs();
+        check.scheduleAtFixedRate(this::checkHealth, 0, every, TimeUnit.MILLISECONDS);
+        if (state == ConnectionState.DISCONNECTED) check.shutdownNow();
+    }
+
+    private void checkHealth() {
+        if (state == ConnectionState.DISCONNECTED) return;
+        long now = System.nanoTime();
+        if (health.timedOut(now)) {
+            close();
+            return;
+        }
+        Long ping = health.tick(now);
+        if (ping != null) outbox.add(new ConnectionHealth.Ping(ping));
+        updateLagState();
+    }
+
+    private void updateLagState() {
+        if (health.lagging()) {
+            changeState(ConnectionState.LAGGING);
+        } else if (state == ConnectionState.LAGGING) {
+            changeState(ConnectionState.CONNECTED);
         }
     }
 

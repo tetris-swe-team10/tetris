@@ -14,7 +14,8 @@
 ## 2주차 · P-1~P-4, P-7 감지, P-8~P-10
 
 - [x] `ConnectionChannel`: Socket/ServerSocket 연결·해제·송수신 스레드 — `SocketConnectionChannel`, localhost 테스트 `SocketConnectionChannelTest` (#74)
-- [ ] 랙·끊김 감지, `ConnectionState`·`latencyMs` 제공
+- [x] 랙·끊김 감지, `ConnectionState`·`latencyMs` 제공 — 채널 내부 핑/퐁 `ConnectionHealth`, 대기실 지연·랙 표시 (#82, D-013)
+  - C 게임 화면은 `channel.latencyMs()`(측정 전 -1)와 상태 `LAGGING`으로 랙을 표시한다. 무응답 5초면 `DISCONNECTED`가 오므로 기존 끊김 처리(`returnToP2pStart`)를 그대로 쓴다
 - [x] P2P 메뉴·서버 IP·클라이언트 IP·접속 진행·최근 IP 저장 — 접속 화면 `screen/p2p`(#76), 최근 IP `RecentHosts`(#80)
   - 최근 IP: 접속 성공한 서버 주소만 최근 5개 저장(`사용자 홈/.team10-tetris/p2p-recent-hosts.txt`), 입력칸 미리 채움·목록에서 선택 접속, 깨진 파일은 무시
   - 임시 디자인: C의 시작·모드 선택 스타일을 따른다. 색·모양은 `p2p.css` 맨 위 변수에만 있어 테마를 교체하기 쉽다

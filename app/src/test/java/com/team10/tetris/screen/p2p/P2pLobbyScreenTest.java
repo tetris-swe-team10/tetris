@@ -63,6 +63,11 @@ class P2pLobbyScreenTest {
         void run() throws Exception;
     }
 
+    private static java.util.List<String> labelTexts(Node root) {
+        return root.lookupAll(".label").stream()
+                .map(node -> ((javafx.scene.control.Label) node).getText()).toList();
+    }
+
     private static void settle(Scene scene) {
         for (int i = 0; i < 3; i++) {
             scene.getRoot().applyCss();
@@ -144,7 +149,17 @@ class P2pLobbyScreenTest {
                 assertTrue(screen.lookupAll(".p2p-chip").isEmpty(), "클라이언트는 선택지 없음");
                 assertTrue(screen.lookupAll(".p2p-setting-value").stream()
                         .anyMatch(node -> ((javafx.scene.control.Label) node).getText().equals("시간제한 120초 · Hard")));
+                assertTrue(labelTexts(screen).contains("지연 0ms"), "지연 표시");
                 capture(scene, "client");
+
+                // 랙이면 안내가 보이고, 정상으로 돌아오면 사라진다 (D-013).
+                channel.changeState(com.team10.tetris.net.ConnectionState.LAGGING);
+                settle(scene);
+                assertTrue(labelTexts(screen).stream().anyMatch(text -> text.startsWith("연결이 느립니다")));
+                capture(scene, "client-lagging");
+                channel.changeState(com.team10.tetris.net.ConnectionState.CONNECTED);
+                settle(scene);
+                assertFalse(labelTexts(screen).stream().anyMatch(text -> text.startsWith("연결이 느립니다")));
             } finally {
                 stage.close();
             }
