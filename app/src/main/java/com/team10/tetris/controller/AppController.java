@@ -26,6 +26,7 @@ import com.team10.tetris.screen.p2p.P2pConnector;
 import com.team10.tetris.screen.p2p.P2pLobbyFlow;
 import com.team10.tetris.screen.p2p.P2pLobbyScreen;
 import com.team10.tetris.screen.p2p.PlaceholderP2pGameLauncher;
+import com.team10.tetris.screen.p2p.RecentHosts;
 import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.PauseSettingsPane;
@@ -107,7 +108,7 @@ public final class AppController {
     }
 
     private void showP2pConnect(String notice, boolean error) {
-        P2pConnectFlow flow = new P2pConnectFlow(P2pConnector.socket());
+        P2pConnectFlow flow = new P2pConnectFlow(P2pConnector.socket(), new RecentHosts(RecentHosts.defaultFile()));
         flow.setOnConnected(this::showP2pLobby);
         if (!notice.isEmpty()) flow.showNotice(notice, error);
         P2pConnectScreen view = new P2pConnectScreen(flow, this::showStartMenu);
