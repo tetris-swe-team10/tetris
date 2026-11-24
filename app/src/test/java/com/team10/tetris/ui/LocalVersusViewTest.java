@@ -58,6 +58,23 @@ class LocalVersusViewTest {
         }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
         assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
     }
+    @Test void eachPlayerHasAnIndependentHoldKey() throws Exception {
+        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
+        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
+        Platform.runLater(()->{try {
+            var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL));
+            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
+            new Scene(root,960,640); root.applyCss(); root.layout();
+            assertNull(match.snapshot(PlayerSide.PLAYER1).holdBlock());
+            key(root,KeyCode.Q);
+            assertNotNull(match.snapshot(PlayerSide.PLAYER1).holdBlock(),"1P는 Q로 보관");
+            assertNull(match.snapshot(PlayerSide.PLAYER2).holdBlock(),"2P는 영향 없음");
+            key(root,KeyCode.SLASH);
+            assertNotNull(match.snapshot(PlayerSide.PLAYER2).holdBlock(),"2P는 /로 보관");
+            root.redraw();
+        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
+        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
+    }
     private static void key(LocalVersusView view,KeyCode code) {
         view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,"","",code,false,false,false,false));
         view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED,"","",code,false,false,false,false));

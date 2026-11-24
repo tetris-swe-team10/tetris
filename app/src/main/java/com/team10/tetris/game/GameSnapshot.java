@@ -20,7 +20,19 @@ public record GameSnapshot(List<List<Integer>> cells, PieceSnapshot currentBlock
         int totalClearedLines, int dropIntervalMs, List<Integer> clearingRows,
         List<List<TetrominoType>> cellTypes, boolean blackoutActive, boolean rotationLocked,
         List<CellPosition> effectCells, boolean effectFlashVisible,
-        List<List<Boolean>> garbageCells, AttackLines pendingAttack) implements Serializable {
+        List<List<Boolean>> garbageCells, AttackLines pendingAttack,
+        PieceSnapshot holdBlock, boolean holdUsed) implements Serializable {
+    /** 보관 칸 정보가 없는 스냅샷(대전·테스트 호환). */
+    public GameSnapshot(List<List<Integer>> cells, PieceSnapshot currentBlock,
+            PieceSnapshot nextBlock, GameConfig config, GameState state, int score,
+            int totalClearedLines, int dropIntervalMs, List<Integer> clearingRows,
+            List<List<TetrominoType>> cellTypes, boolean blackoutActive, boolean rotationLocked,
+            List<CellPosition> effectCells, boolean effectFlashVisible,
+            List<List<Boolean>> garbageCells, AttackLines pendingAttack) {
+        this(cells, currentBlock, nextBlock, config, state, score, totalClearedLines,
+                dropIntervalMs, clearingRows, cellTypes, blackoutActive, rotationLocked,
+                effectCells, effectFlashVisible, garbageCells, pendingAttack, null, false);
+    }
     /** 대전 정보가 없는 기존 호출용. 회색 칸 없음, 대기 공격 없음. */
     public GameSnapshot(List<List<Integer>> cells, PieceSnapshot currentBlock,
             PieceSnapshot nextBlock, GameConfig config, GameState state, int score,

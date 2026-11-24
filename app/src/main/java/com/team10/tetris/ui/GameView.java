@@ -37,6 +37,7 @@ public class GameView extends BorderPane {
     private GameSnapshot snapshot;
     private final Canvas boardCanvas;
     private final Canvas nextCanvas;
+    private final Canvas holdCanvas;
 
     private final Label scoreLabel = new Label();
     private final Label linesLabel = new Label();
@@ -91,7 +92,8 @@ public class GameView extends BorderPane {
                 Board.WIDTH * CELL_SIZE,
                 Board.HEIGHT * CELL_SIZE);
 
-        nextCanvas = new Canvas(120, 120);
+        nextCanvas = new Canvas(84, 84);
+        holdCanvas = new Canvas(84, 84);
 
         Label modeBadge = sessionBadge(engine.getConfig().mode() + " 모드", "current-mode", "#60A5FA");
         Label difficultyBadge = sessionBadge("난이도 · " + engine.getConfig().difficulty(), "current-difficulty", "#22D3EE");
@@ -105,7 +107,7 @@ public class GameView extends BorderPane {
         HBox.setHgrow(scoreCard, Priority.ALWAYS);
         HBox.setHgrow(linesCard, Priority.ALWAYS);
         scoreCard.setMaxWidth(Double.MAX_VALUE); linesCard.setMaxWidth(Double.MAX_VALUE);
-        VBox previewCard = infoCard("NEXT", new javafx.scene.layout.StackPane(nextCanvas), "#8B5CF6");
+        VBox previewCard = infoCard("NEXT · HOLD", new HBox(8, previewColumn("다음", nextCanvas), previewColumn("보관 (C)", holdCanvas)), "#8B5CF6");
         previewCard.getChildren().add(itemLabel);
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
@@ -281,6 +283,14 @@ public class GameView extends BorderPane {
         return label;
     }
 
+    private static VBox previewColumn(String caption, Canvas canvas) {
+        Label label = new Label(caption);
+        label.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-text-fill: #98A2B3; -fx-font-size: 11px;");
+        VBox column = new VBox(6, label, new javafx.scene.layout.StackPane(canvas));
+        column.setMinWidth(0);
+        return column;
+    }
+
     private static VBox infoCard(String title, javafx.scene.Node value, String accent) {
         Label caption = new Label(title);
         caption.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-text-fill: #F5F7FB; -fx-font-size: 12px; -fx-font-weight: bold;");
@@ -334,6 +344,7 @@ public class GameView extends BorderPane {
         snapshot = controller.snapshot();
         renderer.drawBoard(boardCanvas, snapshot);
         renderer.drawNext(nextCanvas, snapshot);
+        renderer.drawHold(holdCanvas, snapshot);
         penaltyLabel.setText(snapshot.blackoutActive()
                 ? "B 암전 · 현재 블록 착지까지"
                 : snapshot.rotationLocked() ? "K 회전 잠금 · 현재 블록" : "");
@@ -351,6 +362,7 @@ public class GameView extends BorderPane {
         itemLabel.setText(nextItem == null ? "" : nextItem.symbol() + " " + nextItem.description());
         itemLabel.setVisible(nextItem != null);
         itemLabel.setManaged(nextItem != null);
+        holdCanvas.setAccessibleText(snapshot.holdBlock() == null ? "보관한 블록 없음" : "보관한 블록 " + snapshot.holdBlock().type());
         nextCanvas.setAccessibleText(nextItem == null ? "다음 블록 " + snapshot.nextBlock().type()
                 : "다음 블록 " + nextItem.symbol() + " " + nextItem.description());
         var activeItem = snapshot.currentBlock() == null ? null : snapshot.currentBlock().item();

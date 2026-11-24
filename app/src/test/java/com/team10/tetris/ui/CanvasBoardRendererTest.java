@@ -48,6 +48,36 @@ class CanvasBoardRendererTest {
         return image.getPixelReader().getColor((int) (col * cell + cell / 2), (int) (row * cell + cell / 2));
     }
 
+    private static GameSnapshot withHold(GameSnapshot s, PieceSnapshot held, boolean used) {
+        return new GameSnapshot(s.cells(), s.currentBlock(), s.nextBlock(), s.config(), s.state(), s.score(),
+                s.totalClearedLines(), s.dropIntervalMs(), s.clearingRows(), s.cellTypes(), s.blackoutActive(),
+                s.rotationLocked(), s.effectCells(), s.effectFlashVisible(), s.garbageCells(), s.pendingAttack(), held, used);
+    }
+
+    private static double distance(Color a, Color b) {
+        return Math.abs(a.getRed() - b.getRed()) + Math.abs(a.getGreen() - b.getGreen()) + Math.abs(a.getBlue() - b.getBlue());
+    }
+
+    @Test void drawsTheHeldBlockAndDimsItWhileHoldIsUsed() throws Exception {
+        onFx(() -> {
+            CanvasBoardRenderer renderer = new CanvasBoardRenderer();
+            GameSnapshot base = bottomRowSnapshot();
+            PieceSnapshot held = new PieceSnapshot(TetrominoType.O, 0, 3, List.of(List.of(1, 1), List.of(1, 1)));
+            Canvas canvas = new Canvas(100, 100);
+            renderer.drawHold(canvas, base);
+            Color empty = canvas.snapshot(null, null).getPixelReader().getColor(50, 50);
+            assertEquals(CanvasBoardRenderer.PANEL_BACKGROUND, empty, "보관한 블록이 없으면 빈 칸");
+
+            renderer.drawHold(canvas, withHold(base, held, false));
+            Color bright = canvas.snapshot(null, null).getPixelReader().getColor(50, 50);
+            renderer.drawHold(canvas, withHold(base, held, true));
+            Color dim = canvas.snapshot(null, null).getPixelReader().getColor(50, 50);
+            assertNotEquals(CanvasBoardRenderer.PANEL_BACKGROUND, bright, "보관한 블록은 그려진다");
+            assertNotEquals(bright, dim, "이미 보관했으면 흐리게");
+            assertTrue(distance(dim, empty) < distance(bright, empty), "흐린 쪽이 배경에 더 가깝다");
+        });
+    }
+
     @Test void drawsGarbageGrayAndPaletteCellsFromSnapshotOnly() throws Exception {
         onFx(() -> {
             CanvasBoardRenderer renderer = new CanvasBoardRenderer();
