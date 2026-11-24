@@ -95,10 +95,10 @@ class BombFlashTest {
         assertTrue(game.snapshot().effectCells().isEmpty());
         assertEquals(0, game.getScore());
         controller.advance(299); assertEquals(0, game.getScore());
-        controller.advance(1); assertEquals(1000, game.getScore());
+        controller.advance(1); assertEquals(900, game.getScore());
         assertEquals(1, game.getTotalClearedLines());
         game.advanceItemEffect(1000); game.advanceClear(1000);
-        assertEquals(1000, game.getScore());
+        assertEquals(900, game.getScore());
     }
 
     @Test void newPieceReceivesAFreshGravityClockAfterTheEffect() {
@@ -111,7 +111,7 @@ class BombFlashTest {
         assertEquals(0, game.getCurrentBlock().getRow());
         controller.advance(1);
         assertEquals(1, game.getCurrentBlock().getRow());
-        assertEquals(100, game.getScore());
+        assertEquals(1, game.getScore());
     }
 
     @Test void blockedSpawnBecomesGameOverOnlyAfterTheFlashAndRestartHasNoEffect() {

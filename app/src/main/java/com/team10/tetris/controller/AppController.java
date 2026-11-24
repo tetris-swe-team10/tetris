@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import com.team10.tetris.App;
+import com.team10.tetris.achievement.AchievementManager;
 import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameEngine;
@@ -33,6 +34,7 @@ import com.team10.tetris.settings.PauseSettingsPane;
 import com.team10.tetris.settings.SettingsScreen;
 import com.team10.tetris.ui.GameOverView;
 import com.team10.tetris.ui.GameView;
+import com.team10.tetris.ui.AchievementToast;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.LocalVersusView;
 import com.team10.tetris.ui.ScoreboardView;
@@ -58,13 +60,20 @@ public final class AppController {
     private final Stage stage;
     private final GameSettings settings;
     private final ScoreboardManager scoreboardManager;
+    private final AchievementManager achievements;
     private Scene scene;
     private Difficulty lastSelectedDifficulty = Difficulty.NORMAL;
 
     public AppController(Stage stage, GameSettings settings, ScoreboardManager scoreboardManager) {
+        this(stage, settings, scoreboardManager, new AchievementManager());
+    }
+
+    public AppController(Stage stage, GameSettings settings, ScoreboardManager scoreboardManager,
+            AchievementManager achievements) {
         this.stage = Objects.requireNonNull(stage);
         this.settings = Objects.requireNonNull(settings);
         this.scoreboardManager = Objects.requireNonNull(scoreboardManager);
+        this.achievements = Objects.requireNonNull(achievements);
     }
 
     public void start() {
@@ -150,9 +159,11 @@ public final class AppController {
     private void showVersus(VersusConfig config) {
         var renderer = new CanvasBoardRenderer();
         renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
-        showScreen(new LocalVersusView(
+        LocalVersusView view = new LocalVersusView(
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
-                () -> showVersus(config), this::showStartMenu));
+                () -> showVersus(config), this::showStartMenu);
+        view.setOnFinished(result -> AchievementToast.showAll(stage, achievements.recordVersusResult(result)));
+        showScreen(view);
     }
 
     private GameEngine createVersusEngine(VersusConfig config) {
@@ -271,6 +282,7 @@ public final class AppController {
         view.setOnExit(Platform::exit);
         showScreen(view);
         view.showResult(score, clearedLines, config);
+        AchievementToast.showAll(stage, achievements.recordScore(score));
     }
 
     private void showScreen(Parent screen) {

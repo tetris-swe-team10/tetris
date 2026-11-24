@@ -155,6 +155,9 @@ public class GameEngine {
         }
         return true;
     }
+
+    /** 5줄을 지울 때마다 1씩 오르는 레벨(1부터). 낙하 속도 단계와 같다. */
+    public int getLevel() { return 1 + totalClearedLines / LINES_PER_SPEED_UP; }
     public int getLastClearedLines() { return lastClearedLines; }
     public List<Integer> getClearingRows() { return clearingRows; }
 
@@ -362,7 +365,9 @@ public class GameEngine {
             pendingItems += itemProgress / itemLineInterval;
             itemProgress %= itemLineInterval;
         }
-        score += scoring.linePoints(lastClearedLines);
+        int level = previousLevel + 1;
+        score += scoring.linePoints(lastClearedLines, level);
+        if (board.isBlank()) score += scoring.allClearPoints(lastClearedLines, level);
         int currentLevel = totalClearedLines / LINES_PER_SPEED_UP;
         for (int i = previousLevel; i < currentLevel; i++) increaseSpeed();
         clearingRows = List.of();

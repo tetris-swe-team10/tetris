@@ -70,7 +70,7 @@ class SmallBombTest {
         game.advanceClear(1000);
         game.tick(); // 새 블록의 한 칸 이동만 수행
         assertEquals(1, board.getCell(19, 4), "Old bomb must not run again");
-        assertEquals(100, game.getScore());
+        assertEquals(1, game.getScore());
     }
 
     @Test void explosionRunsAfterLockAndBeforeFullRowDetection() {
@@ -101,10 +101,10 @@ class SmallBombTest {
         assertEquals(List.of(19), game.getClearingRows());
         assertEquals(0, board.getCell(17, 3));
         game.advanceClear(300);
-        assertEquals(1000, game.getScore());
+        assertEquals(900, game.getScore());
         assertEquals(1, game.getTotalClearedLines());
         game.advanceClear(300);
-        assertEquals(1000, game.getScore());
+        assertEquals(900, game.getScore());
     }
 
     @Test void pausedAndGameOverInputsCannotTriggerExplosion() {
@@ -192,7 +192,7 @@ class SmallBombTest {
         board.setCell(19, 4, 1);
         GameEngine game = game(board, piece, GameMode.ITEM);
         assertEquals(16, game.hardDrop());
-        assertEquals(1600, game.getScore());
+        assertEquals(16, game.getScore());
         game.advanceItemEffect(SmallBomb.FLASH_DURATION_MS);
         assertEquals(0, board.getCell(19, 4));
         assertEquals(1, board.getCell(17, 3));
