@@ -58,6 +58,22 @@ class LocalVersusViewTest {
         }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
         assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
     }
+    @Test void reportsTheFinishedMatchExactlyOnce() throws Exception {
+        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
+        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
+        Platform.runLater(()->{try {
+            var match=new LocalVersusMatch(new VersusConfig(VersusRule.TIME_LIMIT,Difficulty.NORMAL,1));
+            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
+            var reported=new java.util.ArrayList<VersusResult>();
+            root.setOnFinished(reported::add);
+            root.advanceFrame(500); root.redraw();
+            assertTrue(reported.isEmpty());
+            root.advanceFrame(600); root.redraw(); root.redraw();
+            assertEquals(1,reported.size());
+            assertEquals(VersusResult.Reason.TIME_UP,reported.get(0).reason());
+        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
+        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
+    }
     private static void key(LocalVersusView view,KeyCode code) {
         view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,"","",code,false,false,false,false));
         view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED,"","",code,false,false,false,false));

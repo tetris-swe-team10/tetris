@@ -28,6 +28,8 @@ public final class LocalVersusView extends BorderPane {
     private final Map<KeyCode,Integer> repeatAfterMs = new HashMap<>();
     private VersusKeyBindings keys;
     private boolean paused;
+    private boolean finishedReported;
+    private java.util.function.Consumer<VersusResult> onFinished;
     private final AnimationTimer timer;
 
     public LocalVersusView(VersusMatch match, BoardRenderer renderer, Runnable restart, Runnable menu) {
@@ -93,6 +95,8 @@ public final class LocalVersusView extends BorderPane {
         focusedProperty().addListener((o,oldValue,focused)->{if(!focused) { held.clear(); repeatAfterMs.clear(); }});
         redraw();
     }
+    /** 대전이 끝난 순간 한 번만 결과를 전달한다. 호출하지 않으면 아무 일도 하지 않는다. */
+    public void setOnFinished(java.util.function.Consumer<VersusResult> onFinished) { this.onFinished=onFinished; }
     void advanceFrame(int elapsedMs) {
         match.advance(elapsedMs);
         if(!paused) for(KeyCode code:List.copyOf(held)) {
@@ -140,6 +144,7 @@ public final class LocalVersusView extends BorderPane {
             renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawPendingAttack(pending[i],s.pendingAttack());
             scores[i].setText("점수 "+s.score()+" · 삭제 "+s.totalClearedLines()+"줄");
         }
+        if(onFinished!=null && !finishedReported) match.result().ifPresent(r->{ finishedReported=true; onFinished.accept(r); });
         status.setText(match.result().map(r->r.isDraw()?"무승부":"PLAYER "+(r.winner().ordinal()+1)+" 승리").orElse(
                 paused?"일시정지":match.config().rule().label()+(match.remainingTimeMs()<0?"":" · 남은 시간 "+((match.remainingTimeMs()+999)/1000)+"초")));
     }
