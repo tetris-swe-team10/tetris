@@ -25,7 +25,7 @@ import com.team10.tetris.screen.p2p.P2pConnectScreen;
 import com.team10.tetris.screen.p2p.P2pConnector;
 import com.team10.tetris.screen.p2p.P2pLobbyFlow;
 import com.team10.tetris.screen.p2p.P2pLobbyScreen;
-import com.team10.tetris.screen.p2p.PlaceholderP2pGameLauncher;
+import com.team10.tetris.p2p.P2pGameScreenLauncher;
 import com.team10.tetris.screen.p2p.RecentHosts;
 import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.settings.GameSettings;
@@ -116,9 +116,9 @@ public final class AppController {
         view.focusDefault();
     }
 
-    /** P2P 대기실. 게임 화면은 C의 구현이 들어오기 전까지 임시 런처를 쓴다. */
+    /** P2P 대기실. 시작하면 P2P 게임 화면으로 넘어간다. */
     private void showP2pLobby(ConnectionChannel channel, P2pRole role) {
-        P2pGameLauncher launcher = new PlaceholderP2pGameLauncher(this::showScreen);
+        P2pGameLauncher launcher = new P2pGameScreenLauncher(this::showScreen, settings.getKeyBindings(), settings.isColorBlindMode());
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
         P2pLobbyScreen view = new P2pLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {
