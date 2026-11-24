@@ -77,6 +77,18 @@ class P2pContractTest {
         assertInstanceOf(BoardStateMessage.class, gameReceived.get(0));
     }
 
+    /** 실제 채널이 거부하는 타입은 가짜 채널에서도 바로 실패해야 테스트 단계에서 발견된다. */
+    private record TimedMessage(java.time.LocalDateTime at) implements NetMessage { }
+
+    @Test
+    void fakeChannelRejectsTypesThatRealChannelRejects() {
+        FakeConnectionChannel channel = new FakeConnectionChannel();
+        var message = new TimedMessage(java.time.LocalDateTime.now());
+        assertThrows(java.io.UncheckedIOException.class, () -> channel.send(message));
+        assertThrows(java.io.UncheckedIOException.class, () -> channel.receiveFromPeer(message));
+        assertTrue(channel.sentMessages().isEmpty());
+    }
+
     @Test
     void messagesArrivingWithoutHandlerAreKeptInOrder() {
         FakeConnectionChannel channel = new FakeConnectionChannel();
