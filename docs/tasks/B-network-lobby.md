@@ -15,7 +15,8 @@
 
 - [x] `ConnectionChannel`: Socket/ServerSocket 연결·해제·송수신 스레드 — `SocketConnectionChannel`, localhost 테스트 `SocketConnectionChannelTest` (#74)
 - [ ] 랙·끊김 감지, `ConnectionState`·`latencyMs` 제공
-- [ ] P2P 메뉴·서버 IP·클라이언트 IP·접속 진행·최근 IP 저장
+- [ ] P2P 메뉴·서버 IP·클라이언트 IP·접속 진행·최근 IP 저장 — 최근 IP를 뺀 접속 화면은 `screen/p2p`에 구현했다(#76). 최근 IP는 남아 있다
+  - 임시 디자인: C의 시작·모드 선택 스타일을 따른다. 색·모양은 `p2p.css` 맨 위 변수에만 있어 테마를 교체하기 쉽다
 - [ ] 서버만 모드 선택, 양쪽 준비 완료 후 시작
 - [ ] 대기실 수신 핸들러에서 `P2pGameLauncher.start` 동기 호출
 - [ ] 끊김 오류 → P2P 첫 화면, 게임 종료 후 대기실 재사용

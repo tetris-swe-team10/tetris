@@ -17,6 +17,9 @@ import com.team10.tetris.score.ScoreboardManager;
 import com.team10.tetris.screen.ModeSelectionScreen;
 import com.team10.tetris.screen.StartMenuAction;
 import com.team10.tetris.screen.StartScreen;
+import com.team10.tetris.screen.p2p.P2pConnectFlow;
+import com.team10.tetris.screen.p2p.P2pConnectScreen;
+import com.team10.tetris.screen.p2p.P2pConnector;
 import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.PauseSettingsPane;
@@ -80,6 +83,7 @@ public final class AppController {
         return new StartScreen(Map.of(
                 StartMenuAction.START_GAME, this::showModeSelection,
                 StartMenuAction.LOCAL_VERSUS, this::showVersusSelection,
+                StartMenuAction.P2P_VERSUS, this::showP2pConnect,
                 StartMenuAction.OPEN_SETTINGS, this::showSettingsScreen,
                 StartMenuAction.OPEN_SCOREBOARD, this::showScoreboard,
                 StartMenuAction.EXIT, Platform::exit), MenuKeyBindings.defaults());
@@ -89,6 +93,13 @@ public final class AppController {
         StartScreen view = createStartScreen();
         showScreen(view);
         view.requestMenuFocus();
+    }
+
+    /** P2P 대전 접속 화면. 연결 후 대기실은 후속 작업에서 {@code setOnConnected}로 넘겨받는다. */
+    private void showP2pConnect() {
+        P2pConnectScreen view = new P2pConnectScreen(new P2pConnectFlow(P2pConnector.socket()), this::showStartMenu);
+        showScreen(view);
+        view.focusDefault();
     }
 
     private void showVersusSelection() {
