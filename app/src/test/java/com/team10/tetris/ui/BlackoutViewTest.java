@@ -40,7 +40,7 @@ class BlackoutViewTest {
                 Scene scene=new Scene(view,960,720);
                 view.applyCss(); view.layout();
                 assertTrue(view.lookupAll(".label").stream().anyMatch(n->((Label)n).getText().contains("B 암전 · 고정 후")));
-                Canvas canvas=(Canvas)view.getCenter();
+                Canvas canvas=view.getBoardCanvas();
                 int cell=(int)canvas.getWidth()/Board.WIDTH;
                 Color normal=canvas.snapshot(null,null).getPixelReader().getColor(cell/2,18*cell+cell/2);
                 game.hardDrop(); game.hardDrop(); view.redraw();
@@ -63,7 +63,7 @@ class BlackoutViewTest {
                 board.setCell(18,0,0);
                 game.hardDrop(); view.redraw();
                 WritableImage restored=canvas.snapshot(null,null);
-                assertEquals(Color.web("#060B16"),restored.getPixelReader().getColor(cell/2,18*cell+cell/2));
+                assertEquals(CanvasBoardRenderer.BOARD_BACKGROUND,restored.getPixelReader().getColor(cell/2,18*cell+cell/2));
                 assertNotEquals(background,restored.getPixelReader().getColor(cell/2,19*cell+cell/2));
                 scene.setRoot(new javafx.scene.layout.StackPane());
             } catch(Throwable t) {failure.set(t);} finally {done.countDown();}

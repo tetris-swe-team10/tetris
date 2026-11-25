@@ -150,7 +150,7 @@ class GameFlowTest {
                 assertEquals(GameState.CLEARING, engine.getState());
                 engine.advanceClear(300); view.redraw();
                 assertEquals(900, view.getScore()); // 한 줄 100 + 올 클리어 800
-                assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("900")));
+                assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("000900")));
                 ScoreboardManager manager = new ScoreboardManager(temp.resolve("scores.tsv"));
                 for (int i = 1; i <= 9; i++) {
                     manager.saveAndGetRank("Hard" + i, i * 100, 1, GameMode.NORMAL, Difficulty.HARD);
@@ -240,7 +240,7 @@ class GameFlowTest {
                 assertEquals(1, board.getCell(18, 4), "Wait for the flash before removing cells");
                 assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("BOOM!")));
                 capture(scene, "small-bomb-flash-on");
-                var canvas = assertInstanceOf(javafx.scene.canvas.Canvas.class, view.getCenter());
+                var canvas = view.getBoardCanvas();
                 int bright = boardPixel(canvas, 18, 4);
                 int outside = boardPixel(canvas, 17, 4);
                 GameController animation = new GameController(engine);
