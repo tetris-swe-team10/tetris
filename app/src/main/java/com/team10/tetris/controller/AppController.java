@@ -11,7 +11,10 @@ import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameEngine;
 import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.GameMode;
+import com.team10.tetris.game.versus.AiLevel;
 import com.team10.tetris.game.versus.LocalVersusMatch;
+import com.team10.tetris.game.versus.PlayerSide;
+import com.team10.tetris.game.versus.VersusAi;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.input.MenuKeyBindings;
@@ -156,6 +159,7 @@ public final class AppController {
                 StartMenuAction.START_GAME, this::showModeSelection,
                 StartMenuAction.LOCAL_VERSUS, this::showVersusSelection,
                 StartMenuAction.P2P_VERSUS, this::showP2pConnect,
+                StartMenuAction.AI_VERSUS, this::showAiVersusSelection,
                 StartMenuAction.OPEN_SETTINGS, this::showSettingsScreen,
                 StartMenuAction.OPEN_SHOP, this::showShop,
                 StartMenuAction.OPEN_SCOREBOARD, this::showScoreboard,
@@ -255,6 +259,24 @@ public final class AppController {
         }, this::showStartMenu, settings.getDifficulty());
         showScreen(view);
         view.requestMenuFocus();
+    }
+
+    private void showAiVersusSelection() {
+        var dialog = new ChoiceDialog<>(AiLevel.NORMAL, AiLevel.values());
+        dialog.initOwner(stage); dialog.setTitle("AI 대전"); dialog.setHeaderText("AI 난이도를 선택하세요. 플레이어 1이 사람, 플레이어 2가 AI입니다.");
+        styleDialog(dialog.getDialogPane(), "difficulty-dialog");
+        dialog.showAndWait().ifPresent(this::showAiVersus);
+    }
+
+    private void showAiVersus(AiLevel level) {
+        var config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+        var renderer = new CanvasBoardRenderer();
+        renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
+        var view = new LocalVersusView(
+                new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
+                () -> showAiVersus(level), this::showStartMenu);
+        view.setAi(new VersusAi(PlayerSide.PLAYER2, level, new java.util.Random()));
+        showScreen(view);
     }
 
     private void showVersus(VersusConfig config) {

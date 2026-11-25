@@ -245,4 +245,23 @@ class LocalVersusViewTest {
         view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,"","",code,false,false,false,false));
         view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED,"","",code,false,false,false,false));
     }
+    @Test void aiSideIgnoresKeyboardAndPlaysByItself() throws Exception {
+        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
+        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
+        Platform.runLater(()->{try {
+            var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL));
+            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
+            root.setAi(new com.team10.tetris.game.versus.VersusAi(PlayerSide.PLAYER2,com.team10.tetris.game.versus.AiLevel.HARD,new java.util.Random(1)));
+            new Scene(root,960,640); root.applyCss(); root.layout();
+            key(root,KeyCode.SLASH);
+            assertNull(match.snapshot(PlayerSide.PLAYER2).holdBlock(),"AI 쪽 키보드 입력은 무시");
+            root.advanceFrame(2000);
+            assertTrue(match.snapshot(PlayerSide.PLAYER2).score()>0,"AI가 스스로 블록을 내린다");
+        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
+        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
+    }
+    private static void key(LocalVersusView view,KeyCode code) {
+        view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,"","",code,false,false,false,false));
+        view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED,"","",code,false,false,false,false));
+    }
 }
