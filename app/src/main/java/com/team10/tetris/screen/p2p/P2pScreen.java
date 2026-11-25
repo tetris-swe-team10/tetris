@@ -2,81 +2,67 @@ package com.team10.tetris.screen.p2p;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
+
+import com.team10.tetris.ui.AppFonts;
+import com.team10.tetris.ui.DesignStage;
 
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 
 /**
- * P2P 화면(접속·대기실·임시 게임)이 함께 쓰는 공용 부품: 테마 CSS, 반응형 배치, 키보드 조작, 화면 조각.
+ * P2P 화면(접속·대기실·임시 게임)이 함께 쓰는 공용 부품: 테마 CSS, 시안 좌표 배치, 키보드 조작, 화면 조각.
  *
- * <p>테마: 색·모양은 {@code p2p.css}에만 있고 코드는 styleClass만 붙인다. 테마를 바꿀 때 자바 코드는 고치지 않는다.
+ * <p>V12 Wall Siege D1~D4 시안(960x640)의 좌표를 그대로 쓰고 창 크기에 맞춰 통째로 줄이고 늘린다. 스크롤을 쓰지 않는다.
+ * 하위 화면은 {@link #build()}에서 {@link #at}·{@link #size}로 위치를 정한 노드를 돌려준다.
  *
- * <p>반응형: 모드 선택 화면과 같은 기준(가로 960·세로 700 기준, 0.9~1.5배, 760px 미만이면 세로로 쌓기)을 쓴다.
- * 창 크기에 맞춰 기준 글자 크기(1em) 하나만 바꾸면 em 단위인 CSS가 글자·여백·버튼을 함께 비례시킨다.
- * 내용은 가로·세로 가운데에 놓는다. 시작·모드 선택 화면 코드는 바꾸지 않는다.
+ * <p>테마: 색·모양은 {@code p2p.css}에만 있고 코드는 styleClass만 붙인다.
  *
  * <p>키보드: 방향키·WASD 이동, Enter 선택, Esc 뒤로. 입력칸에서는 타이핑을 방해하지 않는다.
  */
 abstract class P2pScreen extends BorderPane {
 
-    static final String GUIDE = "← → / ↑ ↓ 이동 · Enter 선택 · Esc 뒤로";
+    static final String GUIDE = "← → / ↑ ↓ 이동  ·  Enter 선택  ·  Esc 뒤로";
 
     private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
     private static final java.util.Set<String> DISPLAY_LABELS =
-            java.util.Set.of("p2p-title", "p2p-card-title", "p2p-ip", "p2p-setting-value");
+            java.util.Set.of("p2p-title", "p2p-card-title", "p2p-ip", "p2p-setting-value", "p2p-player-name");
 
-    /** 기준 창에서의 글자 크기(px). p2p.css의 1em이다. */
-    static final double BASE_FONT_PX = 12;
-    /** 이 너비보다 좁으면 카드를 세로로 쌓는다. (모드 선택 화면과 같음) */
-    static final double STACK_BELOW_WIDTH = 760;
-
-    private final VBox content = new VBox();
-    private final StackPane centered = new StackPane(content);
+    private final Pane layer;
     private final List<Button> navigation = new ArrayList<>();
-    private boolean stacked;
 
     P2pScreen() {
-        com.team10.tetris.ui.AppFonts.apply(this);
+        AppFonts.apply(this);
         getStylesheets().add(Objects.requireNonNull(
                 P2pScreen.class.getResource("/com/team10/tetris/p2p.css")).toExternalForm());
         getStyleClass().add("p2p-screen");
 
-        content.getStyleClass().add("p2p-content");
-        content.setFillWidth(true);
-        content.setMaxHeight(Region.USE_PREF_SIZE);
-        centered.setAlignment(Pos.CENTER);
-        centered.setMinWidth(0);
-        ScrollPane scroll = new ScrollPane(centered);
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.setMinSize(0, 0);
-        scroll.getStyleClass().add("p2p-scroll");
-        scroll.viewportBoundsProperty().addListener(
-                (observable, old, bounds) -> applyWindowSize(bounds.getWidth(), bounds.getHeight()));
-        setCenter(scroll);
+        Region wall = new Region();
+        wall.getStyleClass().add("p2p-wall");
+        Region dim = new Region();
+        dim.getStyleClass().add("p2p-dim");
+        DesignStage stage = new DesignStage();
+        stage.fullBleed(wall);
+        stage.fullBleed(dim);
+        layer = stage.layer();
+        setCenter(stage);
 
         setFocusTraversable(true);
         // 버튼이 Enter·방향키를 먼저 소비하지 않도록 캡처 단계에서 처리한다.
         addEventFilter(KeyEvent.KEY_PRESSED, this::handleKey);
     }
 
-    /** 현재 상태로 화면 조각을 만든다. 버튼은 {@link #primary}/{@link #secondary}로 만들어야 키보드 이동에 포함된다. */
+    /** 현재 상태로 화면 조각을 만든다. 버튼은 {@link #primary}/{@link #secondary}/{@link #chip}으로 만들어야 키보드 이동에 포함된다. */
     protected abstract List<Node> build();
 
     /** Esc·뒤로 버튼. */
@@ -90,7 +76,7 @@ abstract class P2pScreen extends BorderPane {
     /** 현재 상태로 다시 그린다. */
     protected final void render() {
         navigation.clear();
-        content.getChildren().setAll(build());
+        layer.getChildren().setAll(build());
         if (getScene() != null) focusDefault();
     }
 
@@ -106,105 +92,51 @@ abstract class P2pScreen extends BorderPane {
                 .ifPresentOrElse(Button::requestFocus, this::requestFocus);
     }
 
-    /** 카드를 세로로 쌓았는지. */
-    boolean stacked() {
-        return stacked;
-    }
+    // ---- 화면 조각 (시안 좌표) ----
 
-    /** 창 크기 비율 (가로 960·세로 700 기준, 0.9~1.5). */
-    static double scaleFor(double width, double height) {
-        return Math.max(0.9, Math.min(1.5, Math.min(width / 960, height / 700)));
-    }
-
-    /** 창 크기에 맞춰 기준 글자 크기 하나만 바꾼다. 색·모양은 건드리지 않는다. */
-    private void applyWindowSize(double width, double height) {
-        if (width <= 0 || height <= 0) return;
-        setStyle(String.format(Locale.ROOT, "-fx-font-size: %.2fpx;", BASE_FONT_PX * scaleFor(width, height)));
-        centered.setMinHeight(height);
-        boolean narrow = width < STACK_BELOW_WIDTH;
-        if (narrow != stacked) {
-            stacked = narrow;
-            render();
-        }
-    }
-
-    // ---- 화면 조각 ----
-
-    /** 제목 묶음. 설명이 비어 있으면 설명 줄을 넣지 않는다. */
-    protected final VBox heading(String eyebrow, String title, String description) {
-        VBox heading = new VBox(label(eyebrow, "p2p-eyebrow"), label(title, "p2p-title"));
+    /** 제목 묶음: 왼쪽 위에 제목·소제목, 오른쪽 위에 설명. */
+    protected final List<Node> heading(String eyebrow, String title, String description) {
+        List<Node> nodes = new ArrayList<>();
+        nodes.add(at(label(title, "p2p-title"), 56, 32));
+        nodes.add(at(label(eyebrow, "p2p-eyebrow"), 58, 84));
         if (!description.isEmpty()) {
-            Label descriptionLabel = label(description, "p2p-description");
-            descriptionLabel.setWrapText(true);
-            heading.getChildren().add(descriptionLabel);
+            Label text = label(description, "p2p-description");
+            text.setWrapText(true);
+            text.setPrefWidth(424);
+            text.setAlignment(Pos.TOP_RIGHT);
+            text.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
+            nodes.add(at(text, 480, 52));
         }
-        heading.getStyleClass().add("p2p-heading");
-        return heading;
+        return nodes;
     }
 
-    protected final Label notice(String message, boolean error) {
-        Label notice = label(message, "p2p-notice");
-        notice.setWrapText(true);
-        if (error) notice.getStyleClass().add("error");
-        return notice;
+    /** 키 안내 한 줄(왼쪽 아래). */
+    protected final Label guide(String text) {
+        return at(label(text, "p2p-guide"), 56, 594);
     }
 
-    protected final HBox status(String badgeText, String message, boolean error) {
-        Label badge = label(badgeText, "p2p-badge");
-        Label text = notice(message, error);
-        if (error) badge.getStyleClass().add("error");
-        HBox row = new HBox(badge, text);
-        row.getStyleClass().add("p2p-status");
-        row.setAlignment(Pos.CENTER_LEFT);
-        return row;
-    }
-
-    protected final VBox card(String kind, String overline, String icon, String iconAccent, String title,
-            String description, Button action) {
-        Label iconLabel = label(icon, "p2p-card-icon");
-        if (!iconAccent.isEmpty()) iconLabel.getStyleClass().add(iconAccent);
-        Label descriptionLabel = label(description, "p2p-card-description");
-        descriptionLabel.setWrapText(true);
-        VBox card = new VBox(label(overline, "p2p-card-overline"), iconLabel, label(title, "p2p-card-title"),
-                descriptionLabel);
-        if (action != null) {
-            Region spacer = new Region();
-            VBox.setVgrow(spacer, Priority.ALWAYS);
-            action.setMaxWidth(Double.MAX_VALUE);
-            card.getChildren().addAll(spacer, action);
+    /** 위쪽 하이라이트 선과 네 모서리 리벳이 있는 어두운 판. */
+    protected static Pane panel(double width, double height) {
+        Pane panel = new Pane();
+        panel.getStyleClass().add("p2p-card");
+        size(panel, width, height);
+        Region highlight = new Region();
+        highlight.getStyleClass().add("p2p-highlight");
+        size(highlight, width - 4, 1);
+        panel.getChildren().add(highlight);
+        for (double[] corner : new double[][] {{8, 8}, {width - 12, 8}, {8, height - 16}, {width - 12, height - 16}}) {
+            Circle rivet = new Circle(corner[0], corner[1], 2, Color.web("#8a6a4a"));
+            rivet.setMouseTransparent(true);
+            panel.getChildren().add(rivet);
         }
-        card.getStyleClass().addAll("p2p-card", kind);
-        return card;
+        return panel;
     }
 
-    /** 넓으면 같은 너비로 나란히, 좁으면 세로로 쌓는다. */
-    protected final GridPane columns(Region... items) {
-        GridPane grid = new GridPane();
-        grid.getStyleClass().add("p2p-cards");
-        int count = stacked ? 1 : items.length;
-        for (int i = 0; i < count; i++) {
-            ColumnConstraints column = new ColumnConstraints();
-            column.setPercentWidth(100.0 / count);
-            column.setHgrow(Priority.ALWAYS);
-            grid.getColumnConstraints().add(column);
-        }
-        for (int i = 0; i < items.length; i++) {
-            items[i].setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-            grid.add(items[i], stacked ? 0 : i, stacked ? i : 0);
-        }
-        return grid;
-    }
-
-    protected final HBox footer(Button left, Button right) {
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label guide = label(GUIDE, "p2p-guide");
-        guide.setWrapText(true);
-        guide.setMinWidth(0);
-        HBox row = right == null ? new HBox(left, spacer, guide) : new HBox(left, spacer, guide, right);
-        row.getStyleClass().add("p2p-footer");
-        row.setAlignment(Pos.CENTER_LEFT);
-        return row;
+    /** 알약 모양 상태 표시. */
+    protected static Label pill(String text, String... extraClasses) {
+        Label pill = label(text, "p2p-badge");
+        pill.getStyleClass().addAll(extraClasses);
+        return pill;
     }
 
     protected final Button primary(String text, Runnable action) {
@@ -215,10 +147,13 @@ abstract class P2pScreen extends BorderPane {
         return button(text, "p2p-secondary-button", action);
     }
 
-    /** 선택지 버튼(모드·난이도). 선택된 것은 selected 클래스로 강조한다. */
+    /** 선택지 버튼(모드·난이도·최근 주소). 선택된 것은 selected 클래스로 강조한다. */
     protected final Button chip(String text, boolean selected, Runnable action) {
-        Button chip = button(text, "p2p-chip", action);
+        Button chip = new Button(text);
+        chip.getStyleClass().add("p2p-chip");
         if (selected) chip.getStyleClass().add("selected");
+        chip.setOnAction(event -> action.run());
+        navigation.add(chip);
         return chip;
     }
 
@@ -226,7 +161,7 @@ abstract class P2pScreen extends BorderPane {
         Button button = new Button(text);
         button.getStyleClass().add(styleClass);
         // fonts.css의 * 규칙이 CSS 파일의 글꼴 지정보다 우선하므로 표시 글꼴은 인라인으로 지정한다.
-        if (!"p2p-chip".equals(styleClass)) button.setStyle(DISPLAY_FONT);
+        button.setStyle(DISPLAY_FONT);
         button.setOnAction(event -> action.run());
         navigation.add(button);
         return button;
@@ -237,6 +172,24 @@ abstract class P2pScreen extends BorderPane {
         label.getStyleClass().add(styleClass);
         if (DISPLAY_LABELS.contains(styleClass)) label.setStyle(DISPLAY_FONT);
         return label;
+    }
+
+    protected static <T extends Node> T at(T node, double x, double y) {
+        node.relocate(x, y);
+        return node;
+    }
+
+    protected static void size(Region region, double width, double height) {
+        region.setMinSize(width, height);
+        region.setPrefSize(width, height);
+        region.setMaxSize(width, height);
+    }
+
+    /** 위치와 크기를 한 번에. */
+    protected static <T extends Region> T place(T region, double x, double y, double width, double height) {
+        size(region, width, height);
+        region.relocate(x, y);
+        return region;
     }
 
     // ---- 키보드 ----
