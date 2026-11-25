@@ -8,6 +8,7 @@ import com.team10.tetris.game.versus.*;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import java.util.List;
 import javafx.scene.input.*;
 import javafx.scene.layout.StackPane;
@@ -106,9 +107,32 @@ class LocalVersusViewTest {
             root.advanceFrame(1100); root.redraw(); root.redraw();
             assertEquals(1,root.lookupAll(".versus-result").size(),"결과 창은 한 번만 뜬다");
             var buttons=root.lookupAll(".versus-result .button").stream().map(n->(Button)n).toList();
-            assertEquals(List.of("다시 하기","메인 메뉴"),buttons.stream().map(Button::getText).toList());
+            assertEquals(List.of("▶ 재시작","메인 메뉴"),buttons.stream().map(Button::getText).toList());
             buttons.get(0).fire(); buttons.get(1).fire();
             assertArrayEquals(new int[]{1,1},clicks);
+        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
+        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
+    }
+    @Test void escapeShowsAndHidesThePausePanelAndTheViewHasNoScroll() throws Exception {
+        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
+        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
+        Platform.runLater(()->{try {
+            var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL));
+            int[] clicks={0,0};
+            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->clicks[0]++,()->clicks[1]++,com.team10.tetris.input.VersusKeyBindings.defaults());
+            new Scene(root,960,640); root.applyCss(); root.layout();
+            assertTrue(root.lookupAll(".scroll-pane").isEmpty(),"대전 화면에 스크롤을 두지 않는다");
+            var pauseTitle=(Label)root.lookup(".versus-pause-title");
+            assertFalse(pauseTitle.getParent().isVisible() && pauseTitle.getParent().getParent().isVisible());
+            key(root,KeyCode.ESCAPE);
+            assertTrue(pauseTitle.getParent().getParent().isVisible(),"ESC로 일시정지 창이 뜬다");
+            var buttons=root.lookupAll(".versus-pause-title").stream().findFirst().map(n->n.getParent().lookupAll(".button")).orElseThrow()
+                    .stream().map(n->(Button)n).toList();
+            assertEquals(List.of("▶ 계속 (ESC)","재시작","메인 메뉴"),buttons.stream().map(Button::getText).toList());
+            buttons.get(1).fire(); buttons.get(2).fire();
+            assertArrayEquals(new int[]{1,1},clicks);
+            buttons.get(0).fire();
+            assertFalse(pauseTitle.getParent().getParent().isVisible(),"계속을 누르면 닫힌다");
         }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
         assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
     }

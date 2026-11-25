@@ -15,6 +15,7 @@ import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.input.VersusKeyBindings;
 import com.team10.tetris.ui.AppFonts;
 import com.team10.tetris.ui.DesignStage;
+import com.team10.tetris.ui.KeyText;
 import com.team10.tetris.ui.LocalVersusView;
 import com.team10.tetris.ui.VersusKeyDialog;
 
@@ -206,7 +207,7 @@ public final class LocalVersusSetupScreen extends BorderPane {
             keyPanel.getChildren().add(name);
             double x = 100;
             for (GameCommand command : KEY_ORDER) {
-                String text = keyText(keys.keyFor(new VersusKeyBindings.Input(side, command)));
+                String text = KeyText.of(keys.keyFor(new VersusKeyBindings.Input(side, command)));
                 double width = text.length() > 1 && !isArrow(text) ? 56 : 30;
                 Label cap = new Label(text);
                 cap.getStyleClass().add("setup-key");
@@ -238,29 +239,6 @@ public final class LocalVersusSetupScreen extends BorderPane {
 
     private static boolean isArrow(String text) {
         return "←→↑↓".contains(text);
-    }
-
-    static String keyText(KeyCode code) {
-        return switch (code) {
-            case LEFT -> "←";
-            case RIGHT -> "→";
-            case UP -> "↑";
-            case DOWN -> "↓";
-            case SPACE -> "Space";
-            case ENTER -> "Enter";
-            case SLASH -> "/";
-            case PERIOD -> ".";
-            case COMMA -> ",";
-            case SEMICOLON -> ";";
-            case QUOTE -> "'";
-            case OPEN_BRACKET -> "[";
-            case CLOSE_BRACKET -> "]";
-            case BACK_SLASH -> "\\";
-            case MINUS -> "-";
-            case EQUALS -> "=";
-            case BACK_QUOTE -> "`";
-            default -> code.getName();
-        };
     }
 
     private void update() {
