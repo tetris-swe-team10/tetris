@@ -7,6 +7,8 @@ import com.team10.tetris.game.*;
 import com.team10.tetris.game.versus.*;
 import javafx.application.Platform;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import java.util.List;
 import javafx.scene.input.*;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.Tag;
@@ -88,6 +90,25 @@ class LocalVersusViewTest {
             root.advanceFrame(600); root.redraw(); root.redraw();
             assertEquals(1,reported.size());
             assertEquals(VersusResult.Reason.TIME_UP,reported.get(0).reason());
+        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
+        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
+    }
+    @Test void showsOneResultPanelWithWorkingButtonsWhenTheMatchEnds() throws Exception {
+        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
+        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
+        Platform.runLater(()->{try {
+            var match=new LocalVersusMatch(new VersusConfig(VersusRule.TIME_LIMIT,Difficulty.NORMAL,1));
+            int[] clicks={0,0};
+            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->clicks[0]++,()->clicks[1]++,com.team10.tetris.input.VersusKeyBindings.defaults());
+            new Scene(root,960,640); root.applyCss(); root.layout();
+            root.redraw();
+            assertTrue(root.lookupAll(".versus-result").isEmpty(),"진행 중에는 결과 창이 없다");
+            root.advanceFrame(1100); root.redraw(); root.redraw();
+            assertEquals(1,root.lookupAll(".versus-result").size(),"결과 창은 한 번만 뜬다");
+            var buttons=root.lookupAll(".versus-result .button").stream().map(n->(Button)n).toList();
+            assertEquals(List.of("다시 하기","메인 메뉴"),buttons.stream().map(Button::getText).toList());
+            buttons.get(0).fire(); buttons.get(1).fire();
+            assertArrayEquals(new int[]{1,1},clicks);
         }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
         assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
     }

@@ -30,6 +30,9 @@ public final class LocalVersusView extends BorderPane {
     private VersusKeyBindings keys;
     private boolean paused;
     private boolean finishedReported;
+    private boolean resultShown;
+    private final StackPane center;
+    private final Runnable restartAction, menuAction;
     private java.util.function.Consumer<VersusResult> onFinished;
     private final AnimationTimer timer;
 
@@ -47,10 +50,12 @@ public final class LocalVersusView extends BorderPane {
             int i=side.ordinal();
             VBox info=new VBox(4,new Label("NEXT"),next[i],new Label("HOLD"),hold[i],new Label("받은 공격"),pending[i]);
             HBox area=new HBox(8,boards[i],info);
-            Label guide=guides[i]; guide.setText(keys.description(side)); guide.setWrapText(true); guide.setMaxWidth(300);
+            Label guide=guides[i]; guide.setText(keys.description(side)); guide.setWrapText(true); guide.setMaxWidth(300); guide.setMinHeight(Region.USE_PREF_SIZE);
             VBox player=new VBox(8,new Label("PLAYER "+(i+1)),scores[i],area,guide); players.getChildren().add(player);
         }
-        ScrollPane scroll=new ScrollPane(players); scroll.setFitToWidth(true); scroll.setFitToHeight(true); setCenter(scroll);
+        ScrollPane scroll=new ScrollPane(players); scroll.setFitToWidth(true); scroll.setFitToHeight(true);
+        center=new StackPane(scroll); setCenter(center);
+        restartAction=restart; menuAction=menu;
         scroll.viewportBoundsProperty().addListener((o,oldBounds,bounds)->{
             double cell=Math.max(8,Math.min(32,Math.min((bounds.getWidth()-240)/20,(bounds.getHeight()-95)/20)));
             for(Canvas board:boards) { board.setWidth(cell*Board.WIDTH); board.setHeight(cell*Board.HEIGHT); }
@@ -139,6 +144,24 @@ public final class LocalVersusView extends BorderPane {
         for(PlayerSide side:PlayerSide.values()) guides[side.ordinal()].setText(keys.description(side));
         held.clear(); requestFocus();
     }
+    /** 대전이 끝나면 가운데에 승패와 점수를 보여 주고 다시 하기 / 메인 메뉴를 고르게 한다. */
+    private void showResult(VersusResult r) {
+        Label title=new Label(r.isDraw()?"무승부":"PLAYER "+(r.winner().ordinal()+1)+" 승리");
+        title.getStyleClass().add("versus-result-title");
+        VBox box=new VBox(10,title);
+        for(PlayerSide side:PlayerSide.values()) {
+            GameSnapshot s=match.snapshot(side);
+            box.getChildren().add(new Label("PLAYER "+(side.ordinal()+1)+"  점수 "+s.score()+" · 삭제 "+s.totalClearedLines()+"줄"));
+        }
+        Button again=new Button("다시 하기"); again.setOnAction(e->restartAction.run());
+        Button back=new Button("메인 메뉴"); back.setOnAction(e->menuAction.run());
+        HBox buttons=new HBox(12,again,back); buttons.setAlignment(Pos.CENTER);
+        box.getChildren().add(buttons);
+        box.setAlignment(Pos.CENTER); box.setMaxSize(Region.USE_PREF_SIZE,Region.USE_PREF_SIZE);
+        box.getStyleClass().add("versus-result");
+        center.getChildren().add(box);
+        again.requestFocus();
+    }
     public void redraw() {
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); GameSnapshot s=match.snapshot(side);
@@ -146,6 +169,7 @@ public final class LocalVersusView extends BorderPane {
             scores[i].setText("점수 "+s.score()+" · 삭제 "+s.totalClearedLines()+"줄");
         }
         if(onFinished!=null && !finishedReported) match.result().ifPresent(r->{ finishedReported=true; onFinished.accept(r); });
+        if(!resultShown) match.result().ifPresent(r->{ resultShown=true; showResult(r); });
         status.setText(match.result().map(r->r.isDraw()?"무승부":"PLAYER "+(r.winner().ordinal()+1)+" 승리").orElse(
                 paused?"일시정지":match.config().rule().label()+(match.remainingTimeMs()<0?"":" · 남은 시간 "+((match.remainingTimeMs()+999)/1000)+"초")));
     }

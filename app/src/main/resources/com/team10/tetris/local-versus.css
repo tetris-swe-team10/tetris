@@ -17,3 +17,13 @@
 .local-versus .button:focused, .local-versus .button:hover {
     -fx-border-color: #22c7e8;
 }
+.local-versus .versus-result {
+    -fx-background-color: #0f1b2e;
+    -fx-border-color: #22c7e8;
+    -fx-padding: 24 32;
+    -fx-alignment: center;
+}
+.local-versus .versus-result-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
