@@ -20,6 +20,21 @@ class SettingsManagerTest {
     }
 
     @Test
+    void screenShakeIsOnByDefaultAndTheChoiceIsSaved() throws IOException {
+        SettingsManager manager = new SettingsManager(settingsFile());
+        assertTrue(manager.loadSettings().screenShake(), "파일이 없으면 켜짐");
+        Files.writeString(settingsFile(), "colorBlindMode=true" + System.lineSeparator(), StandardCharsets.UTF_8);
+        assertTrue(manager.loadSettings().screenShake(), "예전 파일에 값이 없으면 켜짐");
+        GameSettings settings = new GameSettings(manager);
+        settings.setScreenShake(false);
+        settings.save();
+        assertFalse(new SettingsManager(settingsFile()).loadSettings().screenShake());
+        assertFalse(new GameSettings(new SettingsManager(settingsFile())).isScreenShake());
+        settings.resetDefaults();
+        assertTrue(settings.isScreenShake(), "기본값으로 되돌리면 켜짐");
+    }
+
+    @Test
     void colorBlindModeIsOffWhenFileDoesNotExist() {
         SettingsManager manager = new SettingsManager(settingsFile());
 

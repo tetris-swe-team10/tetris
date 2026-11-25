@@ -16,6 +16,7 @@ public final class GameSettings {
     private DropSpeed dropSpeed = DropSpeed.NORMAL;
     private DisplayMode displayMode = DisplayMode.WINDOWED;
     private boolean demoMode;
+    private boolean screenShake = true;
     private boolean loading;
     private int demoItemLines = 1;
     private GameKeyBindings keyBindings = GameKeyBindings.defaults();
@@ -23,7 +24,7 @@ public final class GameSettings {
     public GameKeyBindings getKeyBindings() { return keyBindings; }
     public void setKeyBindings(GameKeyBindings keys) { keyBindings = Objects.requireNonNull(keys); }
     public SettingsData snapshot() {
-        return new SettingsData(isColorBlindMode(), dropSpeed, displayMode, demoMode, demoItemLines, keyBindings);
+        return new SettingsData(isColorBlindMode(), dropSpeed, displayMode, demoMode, demoItemLines, keyBindings, screenShake);
     }
     public void save() throws IOException { settingsManager.saveSettings(snapshot()); }
     public void resetDefaults() throws IOException {
@@ -37,6 +38,7 @@ public final class GameSettings {
             colorBlindMode.set(data.colorBlindMode());
             dropSpeed = data.dropSpeed(); displayMode = data.displayMode();
             demoMode = data.demoMode(); demoItemLines = data.demoItemLines(); keyBindings = data.keyBindings();
+            screenShake = data.screenShake();
         } finally { loading = false; }
     }
     public int getDemoItemLines() { return demoItemLines; }
@@ -84,6 +86,10 @@ public final class GameSettings {
     public void setColorBlindMode(boolean colorBlindMode) {
         this.colorBlindMode.set(colorBlindMode);
     }
+
+    /** 1인 게임에서 블록이 떨어질 때 화면을 위아래로 흔드는 효과. 기본값은 켜짐. */
+    public boolean isScreenShake() { return screenShake; }
+    public void setScreenShake(boolean screenShake) { this.screenShake = screenShake; }
 
     public boolean isDemoMode() {
         return demoMode;

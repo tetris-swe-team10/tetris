@@ -359,7 +359,7 @@ public class GameView extends BorderPane {
     }
 
     private void applyEffects() {
-        boardCanvas.setTranslateY(shake.offsetY());
+        boardCanvas.setTranslateY(gameSettings == null || gameSettings.isScreenShake() ? shake.offsetY() : 0);
         boardCanvas.setEffect(glow.active() ? new javafx.scene.effect.Glow(glow.level()) : null);
     }
 

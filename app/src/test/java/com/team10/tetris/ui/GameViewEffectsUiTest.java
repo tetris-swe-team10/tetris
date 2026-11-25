@@ -49,6 +49,22 @@ class GameViewEffectsUiTest {
         });
     }
 
+    @Test void turningScreenShakeOffKeepsTheBoardStill(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        onFx(() -> {
+            var settings = new com.team10.tetris.settings.GameSettings(
+                    new com.team10.tetris.settings.SettingsManager(dir.resolve("s.properties")));
+            settings.setScreenShake(false);
+            GameEngine engine = new GameEngine(new Board(), new Tetromino(TetrominoType.O, 0, 3));
+            GameView view = new GameView(engine, settings);
+            new Scene(view, 800, 700); view.applyCss(); view.layout();
+            engine.hardDrop();
+            assertFalse(shook(view, 20), "흔들림을 끄면 착지해도 움직이지 않는다");
+            settings.setScreenShake(true);
+            engine.hardDrop();
+            assertTrue(shook(view, 10), "다시 켜면 흔들린다");
+        });
+    }
+
     @Test void clearingLinesGlowsOnceWhenTheyDisappear() throws Exception {
         onFx(() -> {
             Board board = new Board();
