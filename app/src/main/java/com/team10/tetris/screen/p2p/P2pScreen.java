@@ -37,6 +37,10 @@ abstract class P2pScreen extends BorderPane {
 
     static final String GUIDE = "← → / ↑ ↓ 이동 · Enter 선택 · Esc 뒤로";
 
+    private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
+    private static final java.util.Set<String> DISPLAY_LABELS =
+            java.util.Set.of("p2p-title", "p2p-card-title", "p2p-ip", "p2p-setting-value");
+
     /** 기준 창에서의 글자 크기(px). p2p.css의 1em이다. */
     static final double BASE_FONT_PX = 12;
     /** 이 너비보다 좁으면 카드를 세로로 쌓는다. (모드 선택 화면과 같음) */
@@ -48,6 +52,7 @@ abstract class P2pScreen extends BorderPane {
     private boolean stacked;
 
     P2pScreen() {
+        com.team10.tetris.ui.AppFonts.apply(this);
         getStylesheets().add(Objects.requireNonNull(
                 P2pScreen.class.getResource("/com/team10/tetris/p2p.css")).toExternalForm());
         getStyleClass().add("p2p-screen");
@@ -220,6 +225,8 @@ abstract class P2pScreen extends BorderPane {
     private Button button(String text, String styleClass, Runnable action) {
         Button button = new Button(text);
         button.getStyleClass().add(styleClass);
+        // fonts.css의 * 규칙이 CSS 파일의 글꼴 지정보다 우선하므로 표시 글꼴은 인라인으로 지정한다.
+        if (!"p2p-chip".equals(styleClass)) button.setStyle(DISPLAY_FONT);
         button.setOnAction(event -> action.run());
         navigation.add(button);
         return button;
@@ -228,6 +235,7 @@ abstract class P2pScreen extends BorderPane {
     protected static Label label(String text, String styleClass) {
         Label label = new Label(text);
         label.getStyleClass().add(styleClass);
+        if (DISPLAY_LABELS.contains(styleClass)) label.setStyle(DISPLAY_FONT);
         return label;
     }
 
