@@ -30,6 +30,7 @@
 | 작은 폭탄 E / 줄 삭제 L | [small-bomb.md](small-bomb.md), [line-clear-item.md](line-clear-item.md) |
 | 암전 B / 회전 잠금 K / 무게추 W | [blackout.md](blackout.md), [rotation-lock.md](rotation-lock.md), [weight-item.md](weight-item.md) |
 | 폰트·격자 / Windows 패키징 | [fonts.md](fonts.md), [distribution.md](distribution.md) |
+| 도전과제(업적) 알림 | [achievements.md](achievements.md) |
 
 ## 자료를 판단하는 기준
 
