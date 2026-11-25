@@ -117,7 +117,7 @@ class GameFlowTest {
                 assertEquals(0, view.getScore());
                 assertTrue(view.lookupAll(".combo-box").isEmpty(), "No in-game difficulty editing");
                 view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
-                assertEquals(100, view.getScore());
+                assertEquals(1, view.getScore());
                 capture(stage.getScene(), "game-hard");
                 stage.getScene().setRoot(new javafx.scene.layout.Pane()); // stop Timeline
             } finally { stage.close(); }
@@ -154,8 +154,8 @@ class GameFlowTest {
                 if (resultFailure.get() != null) throw new AssertionError(resultFailure.get());
                 assertEquals(GameState.CLEARING, engine.getState());
                 engine.advanceClear(300); view.redraw();
-                assertEquals(1000, view.getScore());
-                assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("1000")));
+                assertEquals(900, view.getScore()); // 한 줄 100 + 올 클리어 800
+                assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("900")));
                 ScoreboardManager manager = new ScoreboardManager(temp.resolve("scores.tsv"));
                 for (int i = 1; i <= 9; i++) {
                     manager.saveAndGetRank("Hard" + i, i * 100, 1, GameMode.NORMAL, Difficulty.HARD);
@@ -171,7 +171,7 @@ class GameFlowTest {
                 result.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.RIGHT, false, false, false, false));
                 result.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
                 assertTrue(mainMenuRequested.get(), "Game-over action buttons should support keyboard navigation");
-                assertEquals(1000, manager.getHighScore(GameMode.NORMAL, Difficulty.HARD));
+                assertEquals(900, manager.getHighScore(GameMode.NORMAL, Difficulty.HARD));
                 assertEquals(10, manager.getRecords(GameMode.NORMAL, Difficulty.HARD).size());
                 assertEquals(0, manager.getHighScore(GameMode.NORMAL, Difficulty.NORMAL));
                 capture(scene, "result-hard");

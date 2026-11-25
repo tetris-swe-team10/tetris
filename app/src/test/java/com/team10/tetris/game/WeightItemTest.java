@@ -108,7 +108,7 @@ class WeightItemTest {
         assertTrue(game.moveDown());
         game.tick();
         assertEquals(2, w.getRow());
-        assertEquals(200, game.getScore());
+        assertEquals(2, game.getScore());
         assertFalse(w.isAnchored());
     }
 
@@ -120,7 +120,7 @@ class WeightItemTest {
         assertNotSame(w, game.getCurrentBlock());
         assertEquals(TetrominoType.O, game.getCurrentBlock().getType());
         assertEquals(0, filled(game.getBoard()), "무게추는 보드에 남지 않는다");
-        assertEquals(100, game.getScore());
+        assertEquals(1, game.getScore());
         assertEquals(0, game.getTotalClearedLines());
         assertEquals(GameState.PLAYING, game.getState());
     }
@@ -132,7 +132,7 @@ class WeightItemTest {
         GameController controller = new GameController(game);
         controller.advance(1000);
         assertEquals(14, w.getRow());
-        assertEquals(100, game.getScore());
+        assertEquals(1, game.getScore());
 
         controller.advance(1000); // 16행에 닿음
         assertTrue(w.isAnchored());
@@ -151,7 +151,7 @@ class WeightItemTest {
         controller.advance(3000); // 17·18·19행 → 바닥 도달 즉시 사라짐
         assertNotSame(w, game.getCurrentBlock());
         assertDrilledThrough(board);
-        assertEquals(100, game.getScore(), "파괴 구간·파괴 칸은 무득점");
+        assertEquals(1, game.getScore(), "파괴 구간·파괴 칸은 무득점");
         assertEquals(0, game.getTotalClearedLines());
         assertEquals(1000, game.getDropIntervalMs());
         assertTrue(game.getClearingRows().isEmpty());
@@ -181,7 +181,7 @@ class WeightItemTest {
         WeightPiece w = piece(0, 3);
         GameEngine game = game(board, w);
         assertEquals(14, game.hardDrop());
-        assertEquals(1400, game.getScore(), "닿기 전 낙하만 득점");
+        assertEquals(14, game.getScore(), "닿기 전 낙하만 득점");
         assertNotSame(w, game.getCurrentBlock());
         assertDrilledThrough(board);
     }

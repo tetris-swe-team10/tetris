@@ -26,6 +26,11 @@ public class Board {
         return row >= 0 && row < HEIGHT && col >= 0 && col < WIDTH;
     }
     public boolean isEmpty(int row, int col) { return cells[row][col] == 0; }
+    /** 보드에 놓인 칸이 하나도 없으면 true. */
+    public boolean isBlank() {
+        for (int[] row : cells) for (int cell : row) if (cell != 0) return false;
+        return true;
+    }
 
     public boolean canPlace(Tetromino block) {
         int[][] shape = block.getShape();
