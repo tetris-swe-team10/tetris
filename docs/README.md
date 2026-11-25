@@ -32,6 +32,7 @@
 | 폰트·격자 / Windows 패키징 | [fonts.md](fonts.md), [distribution.md](distribution.md) |
 | 블록 보관(Hold) | [hold.md](hold.md) |
 | 도전과제(업적) 알림 | [achievements.md](achievements.md) |
+| AI 대전(도전 과제, main 병합 안 함) | [ai-versus.md](ai-versus.md) |
 
 ## 자료를 판단하는 기준
 

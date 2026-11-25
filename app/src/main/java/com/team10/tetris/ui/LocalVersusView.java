@@ -32,6 +32,7 @@ public final class LocalVersusView extends BorderPane {
     private boolean finishedReported;
     private java.util.function.Consumer<VersusResult> onFinished;
     private final AnimationTimer timer;
+    private VersusAi ai;
 
     public LocalVersusView(VersusMatch match, BoardRenderer renderer, Runnable restart, Runnable menu) {
         this(match,renderer,restart,menu,VersusKeyBindings.load(KEY_FILE));
@@ -70,6 +71,7 @@ public final class LocalVersusView extends BorderPane {
             var input=keys.inputFor(e.getCode());
             if(input.isPresent()) {
                 var action=input.get();
+                if(ai!=null && action.player()==ai.side()) { e.consume(); return; }
                 boolean first=held.add(e.getCode());
                 if(first) {
                     match.handle(action.player(),action.command());
@@ -96,10 +98,13 @@ public final class LocalVersusView extends BorderPane {
         focusedProperty().addListener((o,oldValue,focused)->{if(!focused) { held.clear(); repeatAfterMs.clear(); }});
         redraw();
     }
+    /** 한 쪽을 AI가 조작한다. 그 쪽 플레이어의 키보드 입력은 무시한다. */
+    public void setAi(VersusAi ai) { this.ai=ai; }
     /** 대전이 끝난 순간 한 번만 결과를 전달한다. 호출하지 않으면 아무 일도 하지 않는다. */
     public void setOnFinished(java.util.function.Consumer<VersusResult> onFinished) { this.onFinished=onFinished; }
     void advanceFrame(int elapsedMs) {
         match.advance(elapsedMs);
+        if(ai!=null && !paused) ai.update(elapsedMs,match);
         if(!paused) for(KeyCode code:List.copyOf(held)) {
             if(!repeatAfterMs.containsKey(code)) continue;
             int until=repeatAfterMs.get(code)-elapsedMs;
