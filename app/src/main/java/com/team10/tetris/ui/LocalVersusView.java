@@ -73,7 +73,7 @@ public final class LocalVersusView extends BorderPane {
                 boolean first=held.add(e.getCode());
                 if(first) {
                     match.handle(action.player(),action.command());
-                    if(action.command()!=GameCommand.HARD_DROP && action.command()!=GameCommand.ROTATE)
+                    if(action.command()!=GameCommand.HARD_DROP && action.command()!=GameCommand.ROTATE && action.command()!=GameCommand.HOLD)
                         repeatAfterMs.put(e.getCode(),200);
                 }
                 redraw(); e.consume();
