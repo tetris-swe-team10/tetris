@@ -53,7 +53,7 @@ class GameFlowTest {
         if (failure.get() != null) throw new AssertionError(failure.get());
     }
     private Button button(Parent root, String text) {
-        return root.lookupAll(".button").stream().filter(n -> n instanceof Button b && b.getText().equals(text))
+        return root.lookupAll(".button").stream().filter(n -> n instanceof Button b && b.getText().replaceFirst("^▶ ", "").equals(text))
                 .map(n -> (Button)n).findFirst().orElseThrow();
     }
     private void capture(Scene scene, String name) throws Exception {
