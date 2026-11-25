@@ -27,3 +27,15 @@
     -fx-font-size: 28px;
     -fx-font-weight: bold;
 }
+.local-versus.versus-guide {
+    -fx-background-color: #0f1b2e;
+    -fx-border-color: #405470;
+    -fx-border-width: 2;
+}
+.local-versus .versus-guide-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+.local-versus .versus-guide-player {
+    -fx-font-weight: bold;
+}
