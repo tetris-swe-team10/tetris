@@ -16,6 +16,8 @@ class GameKeyBindingsTest {
         assertEquals(GameCommand.ROTATE,keys.commandFor(KeyCode.W).orElseThrow());
         assertEquals(GameCommand.DOWN,keys.commandFor(KeyCode.S).orElseThrow());
         assertEquals(GameCommand.HARD_DROP,keys.commandFor(KeyCode.SPACE).orElseThrow());
+        assertEquals(GameCommand.HOLD,keys.commandFor(KeyCode.C).orElseThrow(),"보관은 C 고정");
+        assertTrue(keys.description().contains("C 보관"));
         assertTrue(keys.commandFor(KeyCode.LEFT).isEmpty());
         assertTrue(MenuKeyBindings.defaults().commandFor(KeyCode.UP).isPresent());
         assertThrows(UnsupportedOperationException.class,()->keys.asMap().put(GameCommand.LEFT,KeyCode.Q));
@@ -23,7 +25,7 @@ class GameKeyBindingsTest {
     @Test void rejectsMissingDuplicateReservedAndModifierKeys() {
         assertThrows(IllegalArgumentException.class,()->new GameKeyBindings(Map.of()));
         for(KeyCode key:new KeyCode[]{KeyCode.RIGHT,KeyCode.ESCAPE,KeyCode.SPACE,KeyCode.DIGIT1,
-                KeyCode.NUMPAD3,KeyCode.DIGIT4,KeyCode.NUMPAD4,KeyCode.DIGIT5,KeyCode.NUMPAD5,KeyCode.SHIFT,KeyCode.CONTROL,KeyCode.TAB,KeyCode.ENTER}) {
+                KeyCode.NUMPAD3,KeyCode.DIGIT4,KeyCode.NUMPAD4,KeyCode.DIGIT5,KeyCode.NUMPAD5,KeyCode.C,KeyCode.SHIFT,KeyCode.CONTROL,KeyCode.TAB,KeyCode.ENTER}) {
             var map=new EnumMap<GameCommand,KeyCode>(GameKeyBindings.defaults().asMap());map.put(GameCommand.LEFT,key);
             assertThrows(IllegalArgumentException.class,()->new GameKeyBindings(map));
         }

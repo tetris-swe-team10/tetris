@@ -20,6 +20,7 @@ public final class LocalVersusView extends BorderPane {
     private final BoardRenderer renderer;
     private final Canvas[] boards = {new Canvas(220,440),new Canvas(220,440)};
     private final Canvas[] next = {new Canvas(100,80),new Canvas(100,80)};
+    private final Canvas[] hold = {new Canvas(100,80),new Canvas(100,80)};
     private final Canvas[] pending = {new Canvas(70,70),new Canvas(70,70)};
     private final Label[] scores = {new Label(),new Label()};
     private final Label[] guides = {new Label(),new Label()};
@@ -44,7 +45,7 @@ public final class LocalVersusView extends BorderPane {
         HBox players=new HBox(24); players.setAlignment(Pos.CENTER);
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal();
-            VBox info=new VBox(4,new Label("NEXT"),next[i],new Label("받은 공격"),pending[i]);
+            VBox info=new VBox(4,new Label("NEXT"),next[i],new Label("HOLD"),hold[i],new Label("받은 공격"),pending[i]);
             HBox area=new HBox(8,boards[i],info);
             Label guide=guides[i]; guide.setText(keys.description(side)); guide.setWrapText(true); guide.setMaxWidth(300);
             VBox player=new VBox(8,new Label("PLAYER "+(i+1)),scores[i],area,guide); players.getChildren().add(player);
@@ -72,7 +73,7 @@ public final class LocalVersusView extends BorderPane {
                 boolean first=held.add(e.getCode());
                 if(first) {
                     match.handle(action.player(),action.command());
-                    if(action.command()!=GameCommand.HARD_DROP && action.command()!=GameCommand.ROTATE)
+                    if(action.command()!=GameCommand.HARD_DROP && action.command()!=GameCommand.ROTATE && action.command()!=GameCommand.HOLD)
                         repeatAfterMs.put(e.getCode(),200);
                 }
                 redraw(); e.consume();
@@ -141,7 +142,7 @@ public final class LocalVersusView extends BorderPane {
     public void redraw() {
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); GameSnapshot s=match.snapshot(side);
-            renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawPendingAttack(pending[i],s.pendingAttack());
+            renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawHold(hold[i],s); renderer.drawPendingAttack(pending[i],s.pendingAttack());
             scores[i].setText("점수 "+s.score()+" · 삭제 "+s.totalClearedLines()+"줄");
         }
         if(onFinished!=null && !finishedReported) match.result().ifPresent(r->{ finishedReported=true; onFinished.accept(r); });

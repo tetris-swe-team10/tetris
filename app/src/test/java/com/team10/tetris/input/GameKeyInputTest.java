@@ -24,6 +24,11 @@ class GameKeyInputTest {
         assertEquals(Optional.of(new Action.Command(GameCommand.LEFT)), resolve(left, false));
     }
 
+    @Test void cKeyIsHoldAndModifiedCKeyIsIgnored() {
+        assertEquals(Optional.of(new Action.Command(GameCommand.HOLD)), resolve(KeyCode.C, false));
+        assertTrue(GameKeyInput.resolve(KeyCode.C, true, defaults, false).isEmpty());
+    }
+
     @Test void usesGivenBindings() {
         GameKeyBindings custom = new GameKeyBindings(Map.of(GameCommand.LEFT, KeyCode.A, GameCommand.RIGHT, KeyCode.D,
                 GameCommand.ROTATE, KeyCode.W, GameCommand.DOWN, KeyCode.S));
