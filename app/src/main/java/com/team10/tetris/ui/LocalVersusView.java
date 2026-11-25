@@ -50,7 +50,7 @@ public final class LocalVersusView extends BorderPane {
             int i=side.ordinal();
             VBox info=new VBox(4,new Label("NEXT"),next[i],new Label("HOLD"),hold[i],new Label("받은 공격"),pending[i]);
             HBox area=new HBox(8,boards[i],info);
-            Label guide=guides[i]; guide.setText(keys.description(side)); guide.setWrapText(true); guide.setMaxWidth(300);
+            Label guide=guides[i]; guide.setText(keys.description(side)); guide.setWrapText(true); guide.setMaxWidth(300); guide.setMinHeight(Region.USE_PREF_SIZE);
             VBox player=new VBox(8,new Label("PLAYER "+(i+1)),scores[i],area,guide); players.getChildren().add(player);
         }
         ScrollPane scroll=new ScrollPane(players); scroll.setFitToWidth(true); scroll.setFitToHeight(true);
@@ -148,8 +148,7 @@ public final class LocalVersusView extends BorderPane {
     private void showResult(VersusResult r) {
         Label title=new Label(r.isDraw()?"무승부":"PLAYER "+(r.winner().ordinal()+1)+" 승리");
         title.getStyleClass().add("versus-result-title");
-        Label reason=new Label(switch(r.reason()) { case TIME_UP->"시간 종료, 점수 비교"; case TOPPED_OUT->"상대가 더 이상 쌓을 수 없음"; case DISCONNECTED->"연결 끊김"; });
-        VBox box=new VBox(10,title,reason);
+        VBox box=new VBox(10,title);
         for(PlayerSide side:PlayerSide.values()) {
             GameSnapshot s=match.snapshot(side);
             box.getChildren().add(new Label("PLAYER "+(side.ordinal()+1)+"  점수 "+s.score()+" · 삭제 "+s.totalClearedLines()+"줄"));
