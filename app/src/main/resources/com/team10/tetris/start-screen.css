@@ -1,9 +1,16 @@
 .start-screen {
     -fx-background-color: #120c0a;
-    -fx-background-image: url("wallsiege/bg-dusk-sky.png"), url("wallsiege/wall-front.png");
-    -fx-background-size: cover, cover;
-    -fx-background-position: center bottom, center bottom;
-    -fx-background-repeat: no-repeat, no-repeat;
+    -fx-background-image: url("wallsiege/bg-dusk-sky.png");
+    -fx-background-size: cover;
+    -fx-background-position: center bottom;
+    -fx-background-repeat: no-repeat;
+}
+/* 성벽은 거인 그림보다 앞에 보여야 해서 배경이 아닌 별도 층으로 둔다. */
+.start-screen .start-wall {
+    -fx-background-image: url("wallsiege/wall-front.png");
+    -fx-background-size: cover;
+    -fx-background-position: center bottom;
+    -fx-background-repeat: no-repeat;
 }
 .start-screen .eyebrow {
     -fx-text-fill: #e0b060;

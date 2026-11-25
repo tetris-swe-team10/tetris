@@ -12,6 +12,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.image.Image;
@@ -20,6 +22,15 @@ import javafx.scene.image.ImageView;
 public final class StartScreen extends BorderPane {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final double DESIGN_WIDTH = 960, DESIGN_HEIGHT = 640;
+
+    /** 시안 크기(960x640)로 고정한 배치용 판. 창에 맞춰 통째로 확대·축소한다. */
+    private static Pane designLayer(javafx.scene.Node... children) {
+        Pane layer = new Pane(children);
+        layer.setPrefSize(DESIGN_WIDTH, DESIGN_HEIGHT);
+        layer.setMinSize(DESIGN_WIDTH, DESIGN_HEIGHT);
+        layer.setMaxSize(DESIGN_WIDTH, DESIGN_HEIGHT);
+        return layer;
+    }
 
     private final Map<StartMenuAction, Runnable> actionHandlers;
     private final MenuKeyBindings keyBindings;
@@ -69,18 +80,34 @@ public final class StartScreen extends BorderPane {
         guide.getStyleClass().add("guide");
         guide.relocate(40, 594);
 
-        Pane design = new Pane(logo, eyebrow, menu, guide);
-        design.setPrefSize(DESIGN_WIDTH, DESIGN_HEIGHT);
-        design.setMinSize(DESIGN_WIDTH, DESIGN_HEIGHT);
-        design.setMaxSize(DESIGN_WIDTH, DESIGN_HEIGHT);
-        Pane stage = new Pane(design) {
+        Pane design = designLayer(logo, eyebrow, menu, guide);
+        // 메인 비주얼: 시안의 슬롯(402,0 · 600x524) 안에 14.62도 기울인 그림. 성벽 뒤, 로고·메뉴 앞쪽 아래에 둔다.
+        ImageView visual = new ImageView(new Image(Objects.requireNonNull(
+                StartScreen.class.getResource("/com/team10/tetris/wallsiege/menu-visual.png")).toExternalForm()));
+        visual.setFitWidth(908.888); visual.setFitHeight(510.918);
+        visual.relocate(-123 + 1008.429 / 2 - 908.888 / 2, -176 + 723.814 / 2 - 510.918 / 2);
+        visual.setRotate(14.62);
+        Pane slot = new Pane(visual);
+        slot.setPrefSize(600, 524);
+        slot.setMinSize(600, 524); slot.setMaxSize(600, 524);
+        slot.setClip(new Rectangle(600, 524));
+        slot.relocate(402, 0);
+        Pane art = designLayer(slot);
+        art.setMouseTransparent(true);
+        Region wall = new Region();
+        wall.getStyleClass().add("start-wall");
+        wall.setMouseTransparent(true);
+        Pane stage = new Pane(art, wall, design) {
             @Override protected void layoutChildren() {
                 double scale = Math.max(.1, Math.min(getWidth() / DESIGN_WIDTH, getHeight() / DESIGN_HEIGHT));
-                design.resize(DESIGN_WIDTH, DESIGN_HEIGHT);
-                design.setScaleX(scale); design.setScaleY(scale);
-                // 크기 조절은 중심 기준이라 왼쪽 위 모서리가 맞도록 옮긴다.
-                design.setLayoutX(-DESIGN_WIDTH * (1 - scale) / 2);
-                design.setLayoutY(-DESIGN_HEIGHT * (1 - scale) / 2);
+                wall.resizeRelocate(0, 0, getWidth(), getHeight());
+                for (Pane layer : new Pane[] {art, design}) {
+                    layer.resize(DESIGN_WIDTH, DESIGN_HEIGHT);
+                    layer.setScaleX(scale); layer.setScaleY(scale);
+                    // 크기 조절은 중심 기준이라 왼쪽 위 모서리가 맞도록 옮긴다.
+                    layer.setLayoutX(-DESIGN_WIDTH * (1 - scale) / 2);
+                    layer.setLayoutY(-DESIGN_HEIGHT * (1 - scale) / 2);
+                }
             }
         };
         stage.setMinSize(0, 0);
