@@ -1,0 +1,108 @@
+package com.team10.tetris.ui;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import javax.imageio.ImageIO;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import com.team10.tetris.game.Difficulty;
+import com.team10.tetris.game.versus.VersusConfig;
+import com.team10.tetris.game.versus.VersusRule;
+import com.team10.tetris.screen.LocalVersusSetupScreen;
+
+import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.StackPane;
+
+@Tag("ui")
+class LocalVersusSetupScreenTest {
+    private static void fx(Runnable task) throws Exception {
+        try { Platform.startup(() -> Platform.setImplicitExit(false)); } catch (IllegalStateException ready) { }
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> { try { task.run(); } catch (Throwable t) { failure.set(t); } finally { done.countDown(); } });
+        assertTrue(done.await(30, TimeUnit.SECONDS));
+        if (failure.get() != null) throw new AssertionError(failure.get());
+    }
+
+    private static void press(Node node, KeyCode code) {
+        node.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+    }
+
+    private static void capture(Scene scene, String name) {
+        var image = scene.snapshot(null);
+        BufferedImage png = new BufferedImage((int) image.getWidth(), (int) image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < png.getHeight(); y++)
+            for (int x = 0; x < png.getWidth(); x++) png.setRGB(x, y, image.getPixelReader().getArgb(x, y));
+        try {
+            Path out = Path.of("build/ui-smoke/" + name + ".png");
+            Files.createDirectories(out.getParent());
+            ImageIO.write(png, "png", out.toFile());
+        } catch (java.io.IOException error) { throw new AssertionError(error); }
+    }
+
+    @Test void fitsEverySizeWithoutScrollAndShowsBothPlayersKeys() throws Exception {
+        fx(() -> {
+            var root = new LocalVersusSetupScreen(config -> { }, () -> { }, Difficulty.NORMAL);
+            for (int[] size : new int[][] {{960, 720}, {640, 900}, {1920, 1080}, {640, 480}}) {
+                Scene scene = new Scene(root, size[0], size[1]);
+                root.applyCss(); root.layout(); root.applyCss(); root.layout();
+                assertTrue(root.lookupAll(".scroll-pane").isEmpty());
+                for (var node : root.lookupAll(".setup-start, .setup-secondary, .setup-chip")) {
+                    var bounds = node.localToScene(node.getBoundsInLocal());
+                    assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= size[0] + 1, node + " x " + bounds);
+                    assertTrue(bounds.getMinY() >= 0 && bounds.getMaxY() <= size[1] + 1, node + " y " + bounds);
+                }
+                capture(scene, "versus-setup-" + size[0] + "x" + size[1]);
+                scene.setRoot(new StackPane());
+            }
+            Scene scene = new Scene(root, 960, 720);
+            root.applyCss(); root.layout();
+            var keyTexts = root.lookupAll(".setup-key").stream().map(n -> ((Label) n).getText()).toList();
+            assertEquals(12, keyTexts.size(), "두 사람 × 6개 키");
+            assertTrue(keyTexts.containsAll(java.util.List.of("A", "D", "W", "S", "Space", "Q", "←", "→", "↑", "↓", "Enter", "/")), keyTexts.toString());
+            scene.setRoot(new StackPane());
+        });
+    }
+
+    @Test void keysAndClicksChooseRuleAndDifficultyBeforeStarting() throws Exception {
+        fx(() -> {
+            AtomicReference<VersusConfig> started = new AtomicReference<>();
+            AtomicInteger back = new AtomicInteger();
+            var root = new LocalVersusSetupScreen(started::set, back::incrementAndGet, Difficulty.NORMAL);
+            Scene scene = new Scene(root, 960, 720);
+            root.applyCss(); root.layout();
+            assertEquals(VersusRule.NORMAL, root.selectedRule());
+            press(root, KeyCode.ENTER);
+            assertEquals(VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL), started.get());
+            press(root, KeyCode.RIGHT);
+            press(root, KeyCode.DOWN);
+            press(root, KeyCode.ENTER);
+            assertEquals(VersusConfig.of(VersusRule.ITEM, Difficulty.HARD), started.get());
+            press(root, KeyCode.RIGHT);
+            press(root, KeyCode.ENTER);
+            assertEquals(VersusRule.TIME_LIMIT, started.get().rule());
+            assertEquals(VersusConfig.DEFAULT_TIME_LIMIT_SECONDS, started.get().timeLimitSeconds());
+            root.lookupAll(".setup-chip").stream().map(n -> (Button) n).filter(b -> b.getText().contains("EASY")).findFirst().orElseThrow().fire();
+            assertEquals(Difficulty.EASY, root.selectedDifficulty());
+            press(root, KeyCode.ESCAPE);
+            assertEquals(1, back.get());
+            scene.setRoot(new StackPane());
+        });
+    }
+}

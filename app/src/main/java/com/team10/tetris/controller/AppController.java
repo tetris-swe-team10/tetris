@@ -14,8 +14,8 @@ import com.team10.tetris.game.versus.LocalVersusMatch;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.input.MenuKeyBindings;
-import com.team10.tetris.input.VersusKeyBindings;
 import com.team10.tetris.score.ScoreboardManager;
+import com.team10.tetris.screen.LocalVersusSetupScreen;
 import com.team10.tetris.screen.ModeSelectionScreen;
 import com.team10.tetris.screen.StartMenuAction;
 import com.team10.tetris.screen.StartScreen;
@@ -38,8 +38,6 @@ import com.team10.tetris.ui.GameView;
 import com.team10.tetris.ui.AchievementToast;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.LocalVersusView;
-import com.team10.tetris.ui.VersusKeyDialog;
-import com.team10.tetris.ui.VersusKeyGuidePanel;
 import com.team10.tetris.ui.ScoreboardView;
 import com.team10.tetris.ui.CanvasBoardRenderer;
 
@@ -52,12 +50,8 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.DialogPane;
-import javafx.scene.effect.GaussianBlur;
-import javafx.scene.input.KeyCode;
 import javafx.scene.layout.StackPane;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
-import javafx.stage.StageStyle;
 
 /** 화면 전환과 사용자 흐름을 담당하는 애플리케이션 컨트롤러. */
 public final class AppController {
@@ -147,44 +141,14 @@ public final class AppController {
         lobby.start();
     }
 
-    /** 같은 PC 대전: 조작키 안내 창을 먼저 보여 주고, 시작하면 모드·난이도를 고른다. */
+    /** 같은 PC 대전 설정 화면(모드·난이도·2인 키). 시작하면 바로 대전이 열린다. */
     private void showVersusSelection() {
-        Parent background = scene.getRoot();
-        VersusKeyBindings keys = VersusKeyBindings.load(LocalVersusView.KEY_FILE);
-        VersusKeyGuidePanel panel = new VersusKeyGuidePanel(keys);
-        Stage guide = new Stage(StageStyle.UNDECORATED);
-        guide.initOwner(stage);
-        guide.initModality(Modality.WINDOW_MODAL);
-        guide.setScene(new Scene(panel));
-        background.setEffect(new GaussianBlur(14));
-        guide.setOnHidden(e -> background.setEffect(null));
-        guide.setOnShown(e -> {
-            guide.setX(stage.getX() + (stage.getWidth() - guide.getWidth()) / 2);
-            guide.setY(stage.getY() + (stage.getHeight() - guide.getHeight()) / 2);
-        });
-        panel.setOnConfigure(() -> VersusKeyDialog.show(guide, VersusKeyBindings.load(LocalVersusView.KEY_FILE), LocalVersusView.KEY_FILE)
-                .ifPresent(panel::setKeys));
-        panel.setOnCancel(guide::close);
-        panel.setOnStart(() -> { guide.close(); chooseVersusRule(); });
-        panel.setOnKeyPressed(e -> { if (e.getCode() == KeyCode.ESCAPE) guide.close(); });
-        guide.show();
-        panel.startButton().requestFocus();
-    }
-
-    private void chooseVersusRule() {
-        var rules = VersusRule.values();
-        var dialog = new ChoiceDialog<>(rules[0], rules);
-        dialog.initOwner(stage); dialog.setTitle("같은 PC 대전"); dialog.setHeaderText("대전 모드를 선택하세요.");
-        styleDialog(dialog.getDialogPane(), "difficulty-dialog");
-        dialog.showAndWait().ifPresent(rule -> {
-            var difficulty = new ChoiceDialog<>(lastSelectedDifficulty, Difficulty.values());
-            difficulty.initOwner(stage); difficulty.setTitle("대전 난이도"); difficulty.setHeaderText("두 플레이어에게 같은 난이도를 적용합니다.");
-            styleDialog(difficulty.getDialogPane(), "difficulty-dialog");
-            difficulty.showAndWait().ifPresent(selected -> {
-                lastSelectedDifficulty = selected;
-                showVersus(VersusConfig.of(rule, selected));
-            });
-        });
+        LocalVersusSetupScreen view = new LocalVersusSetupScreen(config -> {
+            lastSelectedDifficulty = config.difficulty();
+            showVersus(config);
+        }, this::showStartMenu, lastSelectedDifficulty);
+        showScreen(view);
+        view.requestMenuFocus();
     }
 
     private void showVersus(VersusConfig config) {
