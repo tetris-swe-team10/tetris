@@ -12,6 +12,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
+import com.team10.tetris.ui.DesignStage;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.paint.Color;
@@ -21,16 +22,6 @@ import javafx.scene.image.ImageView;
 
 public final class StartScreen extends BorderPane {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
-    private static final double DESIGN_WIDTH = 960, DESIGN_HEIGHT = 640;
-
-    /** 시안 크기(960x640)로 고정한 배치용 판. 창에 맞춰 통째로 확대·축소한다. */
-    private static Pane designLayer(javafx.scene.Node... children) {
-        Pane layer = new Pane(children);
-        layer.setPrefSize(DESIGN_WIDTH, DESIGN_HEIGHT);
-        layer.setMinSize(DESIGN_WIDTH, DESIGN_HEIGHT);
-        layer.setMaxSize(DESIGN_WIDTH, DESIGN_HEIGHT);
-        return layer;
-    }
 
     private final Map<StartMenuAction, Runnable> actionHandlers;
     private final MenuKeyBindings keyBindings;
@@ -80,7 +71,6 @@ public final class StartScreen extends BorderPane {
         guide.getStyleClass().add("guide");
         guide.relocate(40, 594);
 
-        Pane design = designLayer(logo, eyebrow, menu, guide);
         // 메인 비주얼: 시안의 슬롯(402,0 · 600x524) 안에 14.62도 기울인 그림. 성벽 뒤, 로고·메뉴 앞쪽 아래에 둔다.
         ImageView visual = new ImageView(new Image(Objects.requireNonNull(
                 StartScreen.class.getResource("/com/team10/tetris/wallsiege/menu-visual.png")).toExternalForm()));
@@ -92,25 +82,13 @@ public final class StartScreen extends BorderPane {
         slot.setMinSize(600, 524); slot.setMaxSize(600, 524);
         slot.setClip(new Rectangle(600, 524));
         slot.relocate(402, 0);
-        Pane art = designLayer(slot);
-        art.setMouseTransparent(true);
         Region wall = new Region();
         wall.getStyleClass().add("start-wall");
-        wall.setMouseTransparent(true);
-        Pane stage = new Pane(art, wall, design) {
-            @Override protected void layoutChildren() {
-                double scale = Math.max(.1, Math.min(getWidth() / DESIGN_WIDTH, getHeight() / DESIGN_HEIGHT));
-                wall.resizeRelocate(0, 0, getWidth(), getHeight());
-                for (Pane layer : new Pane[] {art, design}) {
-                    layer.resize(DESIGN_WIDTH, DESIGN_HEIGHT);
-                    layer.setScaleX(scale); layer.setScaleY(scale);
-                    // 크기 조절은 중심 기준이라 왼쪽 위 모서리가 맞도록 옮긴다.
-                    layer.setLayoutX(-DESIGN_WIDTH * (1 - scale) / 2);
-                    layer.setLayoutY(-DESIGN_HEIGHT * (1 - scale) / 2);
-                }
-            }
-        };
-        stage.setMinSize(0, 0);
+        DesignStage stage = new DesignStage();
+        Pane art = stage.layer(slot);
+        art.setMouseTransparent(true);
+        stage.fullBleed(wall);
+        stage.layer(logo, eyebrow, menu, guide);
         setCenter(stage);
 
         setFocusTraversable(true);

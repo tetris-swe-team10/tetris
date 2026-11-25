@@ -176,23 +176,12 @@ public final class AppController {
 
     private void showModeSelection() {
         ModeSelectionScreen view = new ModeSelectionScreen(
-                this::chooseDifficulty, this::showScoreboard, this::showStartMenu);
+                (mode, difficulty) -> {
+                    lastSelectedDifficulty = difficulty;
+                    showScreen(createGameView(new GameConfig(mode, difficulty)));
+                }, this::showScoreboard, this::showStartMenu, lastSelectedDifficulty);
         showScreen(view);
         view.requestMenuFocus();
-    }
-
-    private void chooseDifficulty(GameMode mode) {
-        ChoiceDialog<Difficulty> dialog = new ChoiceDialog<>(lastSelectedDifficulty, Difficulty.values());
-        dialog.initOwner(scene.getWindow());
-        dialog.setTitle("게임 난이도 선택");
-        dialog.setHeaderText(mode + " 모드의 난이도를 선택하세요.");
-        dialog.setContentText("난이도");
-        styleDialog(dialog.getDialogPane(), "difficulty-dialog");
-        ((Button) dialog.getDialogPane().lookupButton(ButtonType.OK)).setText("게임 시작");
-        dialog.showAndWait().ifPresent(difficulty -> {
-            lastSelectedDifficulty = difficulty;
-            showScreen(createGameView(new GameConfig(mode, difficulty)));
-        });
     }
 
     private GameView createGameView(GameConfig config) {

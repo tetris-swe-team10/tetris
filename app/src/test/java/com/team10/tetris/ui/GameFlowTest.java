@@ -94,23 +94,18 @@ class GameFlowTest {
         });
     }
 
-    @Test void startMenuRequiresDifficultySelectionAndCancelKeepsMenu() throws Exception {
+    @Test void startMenuLeadsToModeScreenWhereDifficultyIsChosenBeforeStarting() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();
             try {
                 new App().start(stage);
                 stage.getScene().getRoot().applyCss();
-                AtomicReference<Throwable> nestedFailure = new AtomicReference<>();
                 button(stage.getScene().getRoot(), "게임 시작").fire();
-                assertInstanceOf(ModeSelectionScreen.class, stage.getScene().getRoot());
+                ModeSelectionScreen modes = assertInstanceOf(ModeSelectionScreen.class, stage.getScene().getRoot());
                 capture(stage.getScene(), "mode-selection");
-                chooseDialog(Difficulty.HARD, true, nestedFailure);
-                button(stage.getScene().getRoot(), "일반 모드 시작").fire();
-                assertNull(nestedFailure.get());
-                assertInstanceOf(ModeSelectionScreen.class, stage.getScene().getRoot());
-                chooseDialog(Difficulty.HARD, false, nestedFailure);
+                modes.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
+                assertEquals(Difficulty.HARD, modes.selectedDifficulty());
                 button(stage.getScene().getRoot(), "아이템 모드 시작").fire();
-                assertNull(nestedFailure.get());
                 GameView view = assertInstanceOf(GameView.class, stage.getScene().getRoot());
                 assertEquals(GameMode.ITEM, view.getEngine().getConfig().mode());
                 assertEquals(Difficulty.HARD, view.getEngine().getConfig().difficulty());
