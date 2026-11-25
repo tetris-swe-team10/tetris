@@ -129,6 +129,45 @@ class P2pGameViewTest {
         });
     }
 
+    @Test
+    void clipPlaysBeforeTheResultForAWinOrLossButNotForADisconnect() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                server.install();
+                client.install();
+                int[] played = {0};
+                Runnable[] pending = {null};
+                com.team10.tetris.ui.FinishClip clip = new com.team10.tetris.ui.FinishClip() {
+                    final javafx.scene.layout.StackPane view = new javafx.scene.layout.StackPane();
+                    public javafx.scene.layout.Region view() { return view; }
+                    public void play(Runnable done) { played[0]++; pending[0] = done; }
+                    public boolean playing() { return pending[0] != null; }
+                    public void skip() { Runnable d = pending[0]; pending[0] = null; if (d != null) d.run(); }
+                };
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+                view.setFinishClip(clip);
+                Scene scene = new Scene(view, 960, 640);
+                stage.setScene(scene);
+                stage.show();
+
+                topOut(client);
+                server.advance(P2pMatch.TOP_OUT_GRACE_MS);
+                view.redraw();
+                assertEquals(1, played[0], "패배하면 결과 창 전에 영상");
+                assertFalse(labels(view).contains("패배"), "영상이 끝나기 전에는 결과 창이 없다");
+                clip.skip();
+                assertTrue(labels(view).contains("패배"), "건너뛰면 결과 창");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
     private static int peerViewOfMyColumn(P2pMatch peer) {
         return peer.opponentSnapshot().orElseThrow().currentBlock().col();
     }
