@@ -172,24 +172,18 @@ class GameFlowTest {
                 capture(scene, "result-hard");
                 ScoreboardView records = new ScoreboardView(manager);
                 scene.setRoot(records); records.applyCss(); records.layout();
-                @SuppressWarnings("unchecked")
-                ComboBox<GameMode> modeFilter = (ComboBox<GameMode>) records.lookupAll(".combo-box").stream()
-                        .map(node -> (ComboBox<?>) node)
-                        .filter(choice -> choice.getValue() instanceof GameMode)
-                        .findFirst().orElseThrow();
-                @SuppressWarnings("unchecked")
-                ComboBox<Difficulty> difficultyFilter = (ComboBox<Difficulty>) records.lookupAll(".combo-box").stream()
-                        .map(node -> (ComboBox<?>) node)
-                        .filter(choice -> choice.getValue() instanceof Difficulty)
-                        .findFirst().orElseThrow();
-                records.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.RIGHT, false, false, false, false));
-                assertEquals(GameMode.ITEM, modeFilter.getValue());
-                records.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.LEFT, false, false, false, false));
-                assertEquals(GameMode.NORMAL, modeFilter.getValue());
+                assertTrue(records.lookupAll(".scroll-pane").isEmpty(), "스코어보드에 스크롤을 두지 않는다");
+                assertEquals(GameMode.NORMAL, records.selectedMode());
+                assertEquals(Difficulty.NORMAL, records.selectedDifficulty());
                 records.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
+                assertEquals(GameMode.ITEM, records.selectedMode());
+                records.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.UP, false, false, false, false));
+                assertEquals(GameMode.NORMAL, records.selectedMode());
                 records.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.RIGHT, false, false, false, false));
-                assertEquals(Difficulty.HARD, difficultyFilter.getValue());
+                assertEquals(Difficulty.HARD, records.selectedDifficulty());
+                records.applyCss(); records.layout();
                 assertTrue(records.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("HardPlayer")));
+                assertEquals(10, records.lookupAll(".scoreboard-rank").size(), "기록 10개가 모두 보인다");
                 capture(scene, "scoreboard-hard");
             } finally { stage.close(); }
         });
