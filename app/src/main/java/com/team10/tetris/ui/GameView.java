@@ -51,6 +51,9 @@ public class GameView extends BorderPane {
     private final Button settingsButton = new Button("설정");
 
     private final GameLoop gameLoop;
+    private final ScreenShake shake = new ScreenShake();
+    private final GlowPulse glow = new GlowPulse();
+    private int seenLandings = -1, seenCleared = -1;
 
     private boolean settingsOpen = false;
     private GameSettings gameSettings;
@@ -221,9 +224,12 @@ public class GameView extends BorderPane {
                 };
     }
 
-    private void updateGame(int elapsed) {
+    void updateGame(int elapsed) {
+        shake.advance(elapsed);
+        glow.advance(elapsed);
         controller.advance(elapsed);
         redraw();
+        applyEffects();
         checkGameOver();
     }
 
@@ -340,8 +346,26 @@ public class GameView extends BorderPane {
         infoPanel.resizeRelocate(left + bw + gap, Math.max(pad, (h - bh) / 2), panelWidth, bh);
     }
 
+    /** 블록이 내려앉으면 약하게, 줄이 지워질 블록이면 크게 위아래로 흔들고, 줄이 사라지면 한 번 빛낸다. */
+    private void detectEffects() {
+        int landings = engine.getLandingCount(), cleared = engine.getTotalClearedLines();
+        if (seenLandings >= 0 && landings != seenLandings) {
+            if (snapshot.clearingRows().isEmpty()) shake.start(ScreenShake.LAND_PX, ScreenShake.LAND_MS);
+            else shake.start(ScreenShake.CLEAR_PX, ScreenShake.CLEAR_MS);
+        }
+        if (seenCleared >= 0 && cleared > seenCleared) glow.start();
+        seenLandings = landings;
+        seenCleared = cleared;
+    }
+
+    private void applyEffects() {
+        boardCanvas.setTranslateY(shake.offsetY());
+        boardCanvas.setEffect(glow.active() ? new javafx.scene.effect.Glow(glow.level()) : null);
+    }
+
     public void redraw() {
         snapshot = controller.snapshot();
+        detectEffects();
         renderer.drawBoard(boardCanvas, snapshot);
         renderer.drawNext(nextCanvas, snapshot);
         renderer.drawHold(holdCanvas, snapshot);
