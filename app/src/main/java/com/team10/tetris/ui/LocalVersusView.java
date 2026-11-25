@@ -23,7 +23,6 @@ public final class LocalVersusView extends BorderPane {
     private final Canvas[] hold = {new Canvas(100,80),new Canvas(100,80)};
     private final Canvas[] pending = {new Canvas(70,70),new Canvas(70,70)};
     private final Label[] scores = {new Label(),new Label()};
-    private final Label[] guides = {new Label(),new Label()};
     private final Label status = new Label();
     private final Set<KeyCode> held = new HashSet<>();
     private final Map<KeyCode,Integer> repeatAfterMs = new HashMap<>();
@@ -50,14 +49,13 @@ public final class LocalVersusView extends BorderPane {
             int i=side.ordinal();
             VBox info=new VBox(4,new Label("NEXT"),next[i],new Label("HOLD"),hold[i],new Label("받은 공격"),pending[i]);
             HBox area=new HBox(8,boards[i],info);
-            Label guide=guides[i]; guide.setText(keys.description(side)); guide.setWrapText(true); guide.setMaxWidth(300); guide.setMinHeight(Region.USE_PREF_SIZE);
-            VBox player=new VBox(8,new Label("PLAYER "+(i+1)),scores[i],area,guide); players.getChildren().add(player);
+            VBox player=new VBox(8,new Label("PLAYER "+(i+1)),scores[i],area); players.getChildren().add(player);
         }
-        ScrollPane scroll=new ScrollPane(players); scroll.setFitToWidth(true); scroll.setFitToHeight(true);
-        center=new StackPane(scroll); setCenter(center);
+        center=new StackPane(players); setCenter(center);
         restartAction=restart; menuAction=menu;
-        scroll.viewportBoundsProperty().addListener((o,oldBounds,bounds)->{
-            double cell=Math.max(8,Math.min(32,Math.min((bounds.getWidth()-240)/20,(bounds.getHeight()-95)/20)));
+        // 스크롤 없이 창 크기에 맞춰 칸 크기를 줄이고 늘린다.
+        center.layoutBoundsProperty().addListener((o,oldBounds,bounds)->{
+            double cell=Math.max(8,Math.min(32,Math.min((bounds.getWidth()-240)/20,(bounds.getHeight()-70)/20)));
             for(Canvas board:boards) { board.setWidth(cell*Board.WIDTH); board.setHeight(cell*Board.HEIGHT); }
             redraw();
         });
@@ -121,27 +119,7 @@ public final class LocalVersusView extends BorderPane {
     }
     private void configureKeys() {
         if(!paused && match.result().isEmpty()) togglePause();
-        Dialog<Void> dialog=new Dialog<>(); dialog.initOwner(getScene().getWindow()); dialog.setTitle("2인 키 설정");
-        VBox rows=new VBox(6); Label error=new Label("변경 버튼을 누른 뒤 새 키를 입력하세요. ESC는 일시정지용입니다."); rows.getChildren().add(error);
-        final VersusKeyBindings[] draft={keys};
-        for(PlayerSide p:PlayerSide.values()) for(GameCommand c:GameCommand.values()) {
-            var input=new VersusKeyBindings.Input(p,c); Button button=new Button(draft[0].keyFor(input).getName());
-            button.setOnAction(e->{
-                button.setText("키 입력…"); button.setOnKeyPressed(event->{
-                    event.consume();
-                    try { draft[0]=draft[0].with(input,event.getCode()); button.setText(event.getCode().getName()); button.setOnKeyPressed(null); error.setText(""); }
-                    catch(IllegalArgumentException ex) { error.setText(ex.getMessage()); }
-                }); button.requestFocus();
-            });
-            rows.getChildren().add(new HBox(8,new Label((p.ordinal()+1)+"P "+VersusKeyBindings.label(c)),button));
-        }
-        dialog.getDialogPane().setContent(rows); dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
-        dialog.getDialogPane().lookupButton(ButtonType.OK).addEventFilter(javafx.event.ActionEvent.ACTION,e->{
-            try { draft[0].save(KEY_FILE); keys=draft[0]; }
-            catch(java.io.IOException ex) { error.setText("저장 실패: "+ex.getMessage()); e.consume(); }
-        });
-        dialog.showAndWait();
-        for(PlayerSide side:PlayerSide.values()) guides[side.ordinal()].setText(keys.description(side));
+        VersusKeyDialog.show(getScene().getWindow(),keys,KEY_FILE).ifPresent(changed->keys=changed);
         held.clear(); requestFocus();
     }
     /** 대전이 끝나면 가운데에 승패와 점수를 보여 주고 다시 하기 / 메인 메뉴를 고르게 한다. */
