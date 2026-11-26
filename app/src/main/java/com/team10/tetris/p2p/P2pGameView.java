@@ -72,6 +72,8 @@ public final class P2pGameView extends BorderPane {
     private final Set<KeyCode> held = new HashSet<>();
     private final Map<KeyCode, Integer> repeatAfterMs = new HashMap<>();
     private final AnimationTimer timer;
+    private java.util.function.Consumer<P2pMatch.Outcome> onOutcome = outcome -> { };
+    private boolean outcomeReported;
     private boolean overlayShown;
     private DesignStage designStage;
     private FinishClip finishClip;
@@ -219,6 +221,11 @@ public final class P2pGameView extends BorderPane {
         return at(panel, 420, 80);
     }
 
+    /** 승패가 정해진 순간 한 번만 결과를 전달한다(도전과제 기록용). */
+    public void setOnOutcome(java.util.function.Consumer<P2pMatch.Outcome> onOutcome) {
+        this.onOutcome = Objects.requireNonNull(onOutcome);
+    }
+
     private Pane sidePanel(String title, Canvas canvas, double x, double y) {
         Pane panel = panel(100, 150);
         Label caption = at(new Label(title), 12, 10);
@@ -348,6 +355,10 @@ public final class P2pGameView extends BorderPane {
         drawClock();
         drawLatency();
         Optional<P2pMatch.Outcome> outcome = match.outcome();
+        if (outcome.isPresent() && !outcomeReported) {
+            outcomeReported = true;
+            onOutcome.accept(outcome.get());
+        }
         if (outcome.isPresent() && !overlayShown) {
             overlayShown = true;
             P2pMatch.Outcome value = outcome.get();
