@@ -130,6 +130,36 @@ class P2pGameViewTest {
     }
 
     @Test
+    void myBoardShowsTheTSpinBackToBackAndComboBanner() throws Exception {
+        onFx(() -> {
+            LinkedFakeChannels link = new LinkedFakeChannels();
+            VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+            com.team10.tetris.game.GameEngine engine = P2pMatch.engineFor(config);
+            P2pMatch match = new P2pMatch(link.server(), P2pRole.SERVER, config, engine);
+            match.install();
+            P2pGameView view = new P2pGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+            Scene scene = new Scene(view, 960, 640);
+            view.applyCss();
+            view.layout();
+            view.redraw();
+            Label banner = (Label) view.lookup(".clear-banner");
+            assertEquals(0, banner.getOpacity(), "처음에는 보이지 않는다");
+            for (int round = 0; round < 2; round++) {
+                for (int row = 16; row < com.team10.tetris.game.Board.HEIGHT; row++)
+                    for (int col = 0; col < com.team10.tetris.game.Board.WIDTH - 1; col++) engine.getBoard().setCell(row, col, 1);
+                engine.setCurrentBlock(new com.team10.tetris.game.Tetromino(com.team10.tetris.game.TetrominoType.I, 12, 9));
+                engine.rotateClockwise();
+                engine.hardDrop();
+                engine.advanceClear(com.team10.tetris.game.GameEngine.LINE_CLEAR_DURATION_MS);
+            }
+            view.redraw();
+            assertEquals("TETRIS\nBACK-TO-BACK\n1 COMBO", banner.getText());
+            assertEquals(1, banner.getOpacity(), 0.001);
+            capture(scene, "clear-banner");
+        });
+    }
+
+    @Test
     void clipPlaysBeforeTheResultForALoss() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();

@@ -56,6 +56,7 @@ public final class P2pGameView extends BorderPane {
     private final Runnable onBackToLobby;
     private final Runnable onLeaveAfterDisconnect;
     private final Canvas[] boards = {new Canvas(240, 480), new Canvas(160, 320)};
+    private final com.team10.tetris.ui.ClearBanner clearBanner = new com.team10.tetris.ui.ClearBanner(130, 190, 240);
     private final Canvas next = new Canvas(84, 84);
     private final Canvas hold = new Canvas(84, 84);
     private final Region[] gaugeFill = {new Region(), new Region()};
@@ -134,7 +135,7 @@ public final class P2pGameView extends BorderPane {
         Label note = new Label("내 화면은 내 엔진, 상대 화면은 받은 스냅샷을 그립니다.");
         note.getStyleClass().add("p2p-note");
         at(note, 640, 480);
-        nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], waitingOpponent,
+        nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], clearBanner, waitingOpponent,
                 nextPanel, holdPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
                 lagWarning, controls, note));
 
@@ -340,6 +341,7 @@ public final class P2pGameView extends BorderPane {
     /** 현재 상태로 다시 그린다. */
     public void redraw() {
         GameSnapshot mine = match.mySnapshot();
+        clearBanner.update(match.myClearBannerSeq(), match.myClearBanner());
         renderer.drawBoard(boards[0], mine);
         renderer.drawNext(next, mine);
         renderer.drawHold(hold, mine);

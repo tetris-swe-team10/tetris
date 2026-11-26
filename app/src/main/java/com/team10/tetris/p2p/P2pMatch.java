@@ -142,6 +142,10 @@ public final class P2pMatch {
         return engine.snapshot();
     }
 
+    /** 시연용 T-스핀·백투백·콤보 알림(내 보드). 상대 것은 전송하지 않으므로 알 수 없다. */
+    public String myClearBanner() { return engine.getClearBanner(); }
+    public int myClearBannerSeq() { return engine.getClearBannerSeq(); }
+
     /** 상대의 최신 보드. 아직 받지 못했으면 empty. */
     public Optional<GameSnapshot> opponentSnapshot() {
         return Optional.ofNullable(opponent);

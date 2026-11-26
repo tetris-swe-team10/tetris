@@ -6,11 +6,11 @@ import javafx.scene.control.Label;
 import javafx.util.Duration;
 
 /** 시연용 현대 규칙(T-스핀·백투백·콤보) 표시. 새 알림이 오면 보드 위에 잠깐 띄우고 서서히 사라진다. */
-final class ClearBanner extends Label {
+public final class ClearBanner extends Label {
     private final FadeTransition fade = new FadeTransition(Duration.millis(900), this);
     private int seenSeq;
 
-    ClearBanner(double x, double y, double width) {
+    public ClearBanner(double x, double y, double width) {
         setMouseTransparent(true);
         setOpacity(0);
         setWrapText(true);
@@ -27,7 +27,7 @@ final class ClearBanner extends Label {
     }
 
     /** seq가 바뀌고 글이 있으면 새로 보여 준다. 같은 seq면 아무것도 하지 않는다. */
-    void update(int seq, String text) {
+    public void update(int seq, String text) {
         if (seq == seenSeq) return;
         seenSeq = seq;
         if (text == null || text.isEmpty()) return;
