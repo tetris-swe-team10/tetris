@@ -26,9 +26,9 @@ public final class CanvasBoardRenderer implements BoardRenderer {
     private static final double OUTLINE_WIDTH = 1.5;
     private static final int PREVIEW_CELLS = 5;
 
-    static final Color BOARD_BACKGROUND = Color.web("#060B16");
+    static final Color BOARD_BACKGROUND = Color.web("#120C0A");
     static final Color BLACKOUT_BACKGROUND = Color.web("#010205");
-    static final Color PANEL_BACKGROUND = Color.web("#0B1320");
+    static final Color PANEL_BACKGROUND = Color.web("#1A1411");
 
     /** 상대에게 받은 공격 줄의 회색 칸(V-5). 팔레트와 관계없이 같은 회색이다. */
     static final BlockStyle GARBAGE = BlockStyle.plain(Color.web("#6B7280"));
@@ -71,7 +71,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
             gc.arc(cx, cy, 2 * cell, 2 * cell, 0, 360);
             gc.closePath();
             gc.clip();
-            gc.setFill(Color.web("#101D30"));
+            gc.setFill(Color.web("#1E1612"));
             gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
         }
         // 고정된 블록 (받은 공격 줄은 회색)
@@ -119,7 +119,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         }
 
         // 어두운 화면에서도 셀 경계를 구분할 수 있도록 밝기를 확보한다.
-        gc.setStroke(Color.web("#344155"));
+        gc.setStroke(Color.web("#3A2E26"));
 
         for (int row = 0; row < Board.HEIGHT; row++) {
             for (int col = 0; col < Board.WIDTH; col++) {

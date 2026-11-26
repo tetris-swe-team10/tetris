@@ -31,6 +31,7 @@ public class GameView extends BorderPane {
 
     private static final int CELL_SIZE = 28;
     private static final int TIMER_STEP_MS = 50;
+    private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
 
     private final GameEngine engine;
     private final GameController controller;
@@ -47,7 +48,10 @@ public class GameView extends BorderPane {
     private final Label itemLabel = new Label();
 
     private final Button resultButton = new Button("결과 보기");
-    private VBox infoPanel;
+    private final Label difficultyLabel = new Label();
+    private final Label modeLabel = new Label();
+    private final javafx.scene.layout.Pane speedGauge = new javafx.scene.layout.Pane();
+    private final Region speedFill = new Region();
     private final Button settingsButton = new Button("설정");
 
     private final GameLoop gameLoop;
@@ -95,45 +99,101 @@ public class GameView extends BorderPane {
         nextCanvas = new Canvas(84, 84);
         holdCanvas = new Canvas(84, 84);
 
-        Label modeBadge = sessionBadge(engine.getConfig().mode() + " 모드", "current-mode", "#60A5FA");
-        Label difficultyBadge = sessionBadge("난이도 · " + engine.getConfig().difficulty(), "current-difficulty", "#22D3EE");
-        javafx.scene.layout.FlowPane session = new javafx.scene.layout.FlowPane(8, 8, modeBadge, difficultyBadge);
-        session.setId("current-session");
-        session.setMinWidth(0);
-
-        VBox scoreCard = infoCard("SCORE", scoreLabel, "#3B82F6");
-        VBox linesCard = infoCard("LINES", linesLabel, "#21BED7");
-        HBox counters = new HBox(16, scoreCard, linesCard);
-        HBox.setHgrow(scoreCard, Priority.ALWAYS);
-        HBox.setHgrow(linesCard, Priority.ALWAYS);
-        scoreCard.setMaxWidth(Double.MAX_VALUE); linesCard.setMaxWidth(Double.MAX_VALUE);
-        VBox previewCard = infoCard("NEXT · HOLD", new HBox(8, previewColumn("다음", nextCanvas), previewColumn("보관 (C)", holdCanvas)), "#8B5CF6");
-        previewCard.getChildren().add(itemLabel);
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
-        HBox actions = new HBox(16, resultButton, settingsButton);
-        for (Button button : new Button[]{resultButton, settingsButton}) {
-            button.setMaxWidth(Double.MAX_VALUE);
-            button.setFocusTraversable(false);
-            HBox.setHgrow(button, Priority.ALWAYS);
-            button.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-background-color: #111827; -fx-text-fill: #F5F7FB; "
-                    + "-fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6; "
-                    + "-fx-font-weight: bold; -fx-padding: 12 16;");
+        // V12 Wall Siege B4(몰입형 미니멀): 960x640 시안 좌표대로 배치하고 창 크기에 맞춰 통째로 줄이고 늘린다. 스크롤 없음.
+        getStyleClass().add("game-screen");
+        getStylesheets().add(java.util.Objects.requireNonNull(
+                GameView.class.getResource("/com/team10/tetris/game-screen.css")).toExternalForm());
+        Label scoreCaption = caption("SCORE", 80, 40, true);
+        scoreLabel.getStyleClass().add("game-score");
+        scoreLabel.setStyle(DISPLAY_FONT);
+        placeRight(scoreLabel, 80, 56, 220);
+        Label linesCaption = caption("LINES", 80, 128, true);
+        linesLabel.getStyleClass().add("game-lines");
+        linesLabel.setStyle(DISPLAY_FONT);
+        placeRight(linesLabel, 80, 144, 220);
+        difficultyLabel.setId("current-difficulty");
+        difficultyLabel.getStyleClass().add("game-difficulty");
+        placeRight(difficultyLabel, 80, 198, 220);
+        modeLabel.setId("current-mode");
+        modeLabel.getStyleClass().add("game-mode");
+        modeLabel.relocate(660, 300);
+        speedGauge.getStyleClass().add("game-gauge");
+        speedGauge.setPrefSize(14, 330);
+        speedGauge.setMinSize(14, 330);
+        speedGauge.setMaxSize(14, 330);
+        speedGauge.relocate(286, 250);
+        speedFill.getStyleClass().add("game-gauge-fill");
+        speedFill.relocate(0.5, 0.5);
+        speedGauge.getChildren().add(speedFill);
+        for (int tick = 1; tick <= 9; tick++) {
+            Region mark = new Region();
+            mark.getStyleClass().add("game-gauge-tick");
+            mark.setPrefSize(10, 1);
+            mark.setMinSize(10, 1);
+            mark.setMaxSize(10, 1);
+            mark.relocate(0.5, 330 * tick / 10.0 - 1);
+            speedGauge.getChildren().add(mark);
         }
-        infoPanel = new VBox(16, session, counters, previewCard, penaltyLabel, demoLabel, statusLabel, spacer, actions);
-        infoPanel.setMinWidth(0);
-        infoPanel.setPadding(new Insets(0));
+        Label speedCaption = caption("속도", 230, 560, false);
+        speedCaption.setPrefWidth(48);
+        speedCaption.setAlignment(javafx.geometry.Pos.TOP_RIGHT);
+        Region frame = new Region();
+        frame.getStyleClass().add("game-board-frame");
+        frame.setPrefSize(300, 580);
+        frame.setMinSize(300, 580);
+        frame.setMaxSize(300, 580);
+        frame.relocate(330, 20);
+        frame.setMouseTransparent(true);
+        boardCanvas.relocate(336, 26);
+        Label nextCaption = caption("NEXT", 660, 40, false);
+        nextCanvas.relocate(660, 64);
+        Label holdCaption = caption("HOLD", 660, 160, false);
+        holdCanvas.relocate(660, 184);
         itemLabel.setId("next-item-description");
         itemLabel.setWrapText(true);
-        itemLabel.setMaxWidth(Double.MAX_VALUE);
-        itemLabel.setStyle("-fx-text-fill: #98A2B3;");
-        for (Label label : new Label[]{penaltyLabel, statusLabel}) {
-            label.setWrapText(true); label.setStyle("-fx-text-fill: #E8EEF2;");
+        itemLabel.setPrefWidth(250);
+        itemLabel.getStyleClass().add("game-note");
+        itemLabel.relocate(660, 276);
+        for (Label label : new Label[] {penaltyLabel, statusLabel, demoLabel}) {
+            label.setWrapText(true);
+            label.setPrefWidth(250);
+            label.getStyleClass().add("game-note");
         }
-        setCenter(boardCanvas);
-        setRight(infoPanel);
-        setPadding(new Insets(32));
-        setStyle("-fx-font-family: 'Noto Sans KR'; -fx-background-color: #030712; -fx-border-color: transparent transparent transparent #7C3AED; -fx-border-width: 0 0 0 5;");
+        statusLabel.relocate(660, 332);
+        penaltyLabel.relocate(660, 360);
+        demoLabel.relocate(660, 384);
+        for (Button button : new Button[] {resultButton, settingsButton}) {
+            button.setFocusTraversable(false);
+            button.getStyleClass().add("game-button");
+            button.setStyle(DISPLAY_FONT);
+            button.setPrefSize(118, 36);
+            button.setMinSize(118, 36);
+            button.setMaxSize(118, 36);
+        }
+        resultButton.relocate(660, 470);
+        settingsButton.relocate(790, 470);
+        Label hint = new Label("ESC 설정 · 일시정지\nC 보관");
+        hint.getStyleClass().add("game-hint");
+        hint.relocate(660, 534);
+
+        Region sky = new Region();
+        sky.getStyleClass().add("game-sky");
+        sky.setEffect(new javafx.scene.effect.GaussianBlur(5));
+        sky.setCache(true);
+        Region wall = new Region();
+        wall.getStyleClass().add("game-wall");
+        wall.setEffect(new javafx.scene.effect.GaussianBlur(5));
+        wall.setCache(true);
+        Region dim = new Region();
+        dim.getStyleClass().add("game-dim");
+        DesignStage designStage = new DesignStage();
+        designStage.fullBleed(sky);
+        designStage.fullBleed(wall);
+        designStage.fullBleed(dim);
+        designStage.layer(frame, boardCanvas, scoreCaption, scoreLabel, linesCaption, linesLabel, difficultyLabel,
+                speedGauge, speedCaption, nextCaption, nextCanvas, holdCaption, holdCanvas, itemLabel, modeLabel,
+                statusLabel, penaltyLabel, demoLabel, resultButton, settingsButton, hint);
+        setCenter(designStage);
         resultButton.setOnAction(event -> showCurrentResult());
 
         settingsButton.setFocusTraversable(false);
@@ -273,37 +333,21 @@ public class GameView extends BorderPane {
         onGameOver.run();
     }
 
-    private static Label sessionBadge(String text, String id, String color) {
+    private static Label caption(String text, double x, double y, boolean right) {
         Label label = new Label(text);
-        label.setId(id);
-        label.setAccessibleText(text);
-        label.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-font-size: 12px; -fx-font-weight: bold; "
-                + "-fx-text-fill: " + color + "; -fx-background-color: #111827; "
-                + "-fx-border-color: #334155; -fx-background-radius: 14; -fx-border-radius: 14; -fx-padding: 6 10;");
+        label.getStyleClass().add("game-caption");
+        if (right) placeRight(label, x, y, 220);
+        else label.relocate(x, y);
         return label;
     }
 
-    private static VBox previewColumn(String caption, Canvas canvas) {
-        Label label = new Label(caption);
-        label.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-text-fill: #98A2B3; -fx-font-size: 11px;");
-        VBox column = new VBox(6, label, new javafx.scene.layout.StackPane(canvas));
-        column.setMinWidth(0);
-        return column;
-    }
-
-    private static VBox infoCard(String title, javafx.scene.Node value, String accent) {
-        Label caption = new Label(title);
-        caption.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-text-fill: #F5F7FB; -fx-font-size: 12px; -fx-font-weight: bold;");
-        if (value instanceof Label label) {
-            label.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-text-fill: #F5F7FB; -fx-font-size: 28px; -fx-font-weight: bold;");
-        }
-        VBox card = new VBox(16, caption, value);
-        card.setMinWidth(0);
-        card.setPadding(new Insets(18));
-        card.setStyle("-fx-background-color: #0B1320; -fx-background-radius: 6; "
-                + "-fx-border-color: #202B3B #202B3B #202B3B " + accent
-                + "; -fx-border-width: 1 1 1 3; -fx-border-radius: 6;");
-        return card;
+    /** 오른쪽 끝을 x+width에 맞춰 글자를 오른쪽 정렬한다. */
+    private static void placeRight(Label label, double x, double y, double width) {
+        label.setPrefWidth(width);
+        label.setMinWidth(width);
+        label.setMaxWidth(width);
+        label.setAlignment(javafx.geometry.Pos.TOP_RIGHT);
+        label.relocate(x, y);
     }
 
     private void showCurrentResult() {
@@ -321,24 +365,8 @@ public class GameView extends BorderPane {
         redraw(); requestFocus();
     }
 
-    @Override protected void layoutChildren() {
-        super.layoutChildren();
-        if (infoPanel == null) return;
-        double w = getWidth(), h = getHeight();
-        double pad = Math.max(16, Math.min(w * .03, 40));
-        double gap = Math.max(20, Math.min(w * .025, 36));
-        double available = Math.max(0, w - 2 * pad - gap);
-        // 보드는 높이를 최대한 활용하고, 정보 영역은 보조 패널 폭으로 제한한다.
-        double panelWidth = Math.min(300, Math.max(220, available * .32));
-        double scale = Math.max(.2, Math.min((h - 2 * pad) / (Board.HEIGHT * CELL_SIZE),
-                Math.max(0, available - panelWidth) / (Board.WIDTH * CELL_SIZE)));
-        double bw = Board.WIDTH * CELL_SIZE * scale, bh = Board.HEIGHT * CELL_SIZE * scale;
-        double left = (w - bw - gap - panelWidth) / 2;
-        boardCanvas.setScaleX(scale); boardCanvas.setScaleY(scale);
-        boardCanvas.relocate(left + (bw - boardCanvas.getWidth()) / 2,
-                (h - bh) / 2 + (bh - boardCanvas.getHeight()) / 2);
-        infoPanel.resizeRelocate(left + bw + gap, Math.max(pad, (h - bh) / 2), panelWidth, bh);
-    }
+    /** 보드를 그리는 캔버스. 테스트와 연출이 보드 그림을 읽을 때 쓴다. */
+    public Canvas getBoardCanvas() { return boardCanvas; }
 
     public void redraw() {
         snapshot = controller.snapshot();
@@ -350,14 +378,20 @@ public class GameView extends BorderPane {
                 : snapshot.rotationLocked() ? "K 회전 잠금 · 현재 블록" : "");
 
         demoLabel.setWrapText(true);
-        demoLabel.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-text-fill: #98A2B3; -fx-font-size: 12px;");
         demoLabel.setVisible(engine.isItemDemoEnabled());
         demoLabel.setManaged(engine.isItemDemoEnabled());
         demoLabel.setText("데모 · 1 폭탄 / 2 암전 / 3 회전 잠금 / 4 무게추 / 5 줄 삭제\n새 NEXT에 지급 · 벌칙 중에는 해제 후 지급"
                 + (engine.demoRequestedSymbol().isEmpty() ? "" : "\n예약: " + engine.demoRequestedSymbol()));
-        scoreLabel.setText(String.valueOf(snapshot.score()));
-        linesLabel.setText(
-                String.valueOf(snapshot.totalClearedLines()));
+        scoreLabel.setText(String.format("%06d", snapshot.score()));
+        String speedName = gameSettings == null ? "보통" : gameSettings.getDropSpeed().label();
+        difficultyLabel.setText(engine.getConfig().difficulty().toString().toUpperCase() + " · " + speedName + " 속도");
+        modeLabel.setText(engine.getConfig().mode() + " 모드");
+        double progress = 1.0 - (double) (snapshot.dropIntervalMs() - 200) / (GameEngine.INITIAL_DROP_INTERVAL_MS - 200);
+        speedFill.setPrefSize(10, 327 * Math.max(0.03, Math.min(1.0, progress)));
+        speedFill.setMinSize(10, 327 * Math.max(0.03, Math.min(1.0, progress)));
+        speedFill.setMaxSize(10, 327 * Math.max(0.03, Math.min(1.0, progress)));
+        speedFill.relocate(0.5, 0.5 + 327 - speedFill.getPrefHeight());
+        linesLabel.setText(String.format("%02d", snapshot.totalClearedLines()));
         var nextItem = snapshot.nextBlock().item();
         itemLabel.setText(nextItem == null ? "" : nextItem.symbol() + " " + nextItem.description());
         itemLabel.setVisible(nextItem != null);

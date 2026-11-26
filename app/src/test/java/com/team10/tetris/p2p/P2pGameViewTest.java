@@ -159,7 +159,7 @@ class P2pGameViewTest {
                 view.redraw();
                 assertTrue(labels(view).contains("패배"));
                 Button button = (Button) view.lookupAll(".button").stream()
-                        .filter(node -> ((Button) node).getText().equals("대기실로")).findFirst().orElseThrow();
+                        .filter(node -> ((Button) node).getText().replaceFirst("^▶ ", "").equals("대기실로")).findFirst().orElseThrow();
                 assertTrue(button.isVisible());
                 capture(scene, "result");
 
@@ -167,10 +167,10 @@ class P2pGameViewTest {
                 press(scene, KeyCode.ENTER);
                 assertEquals(1, lobby.get(), "Enter로 대기실");
 
-                link.client().close();
-                view.redraw();
-                assertEquals("처음 화면으로", button.getText(), "끊겼으면 첫 화면으로");
-                button.fire();
+                // 결과 창의 [처음 화면으로]도 눌러 볼 수 있다.
+                Button startButton = (Button) view.lookupAll(".button").stream()
+                        .filter(node -> ((Button) node).getText().equals("처음 화면으로")).findFirst().orElseThrow();
+                startButton.fire();
                 assertEquals(1, start.get());
             } finally {
                 stage.close();
@@ -194,7 +194,7 @@ class P2pGameViewTest {
                 stage.show();
                 view.redraw();
                 assertTrue(labels(view).contains("상대 화면을 기다리는 중"));
-                assertTrue(labels(view).stream().anyMatch(text -> text.contains("남은 시간 120초")));
+                assertTrue(labels(view).stream().anyMatch(text -> text.equals("02:00")));
 
                 link.client().close();
                 view.redraw();

@@ -1,0 +1,53 @@
+/* V12 Wall Siege B4 · 1인 게임(몰입형 미니멀) */
+.game-screen { -fx-background-color: #120c0a; }
+.game-screen .game-sky {
+    -fx-background-image: url("wallsiege/bg-dusk-sky.png");
+    -fx-background-size: cover;
+    -fx-background-position: center bottom;
+    -fx-background-repeat: no-repeat;
+}
+.game-screen .game-wall {
+    -fx-background-image: url("wallsiege/wall-front.png");
+    -fx-background-size: cover;
+    -fx-background-position: center bottom;
+    -fx-background-repeat: no-repeat;
+}
+.game-screen .game-dim { -fx-background-color: rgba(18, 12, 10, 0.86); }
+.game-board-frame {
+    -fx-background-color: transparent;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 4;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.6), 16, 0, 0, 8);
+}
+.game-caption { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
+.game-score { -fx-text-fill: #f2e6d0; -fx-font-size: 44px; }
+.game-lines { -fx-text-fill: #f2e6d0; -fx-font-size: 32px; }
+.game-difficulty { -fx-text-fill: #b8a890; -fx-font-size: 13px; -fx-font-weight: bold; }
+.game-mode {
+    -fx-text-fill: #b8a890;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+.game-note { -fx-text-fill: #b8a890; -fx-font-size: 13px; }
+.game-hint { -fx-text-fill: #b8a890; -fx-font-size: 13px; -fx-font-weight: bold; }
+.game-gauge {
+    -fx-background-color: #0e0a08;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 2;
+}
+.game-gauge-fill { -fx-background-color: #c2723a; }
+.game-gauge-tick { -fx-background-color: rgba(14, 10, 8, 0.8); }
+.game-button {
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 2;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 15px;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.game-button:hover { -fx-border-color: #e0b060; }
+.game-button:disabled { -fx-opacity: 0.45; }
