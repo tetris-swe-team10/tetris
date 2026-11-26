@@ -78,6 +78,19 @@ public final class ModernBonus {
         return bonus;
     }
 
+    /** 화면에 띄울 글. 일반 삭제이고 백투백·콤보도 없으면 빈 글. 콤보는 화면에 보이는 수(연속 횟수 - 1)로 적는다. */
+    public static String banner(int lines, Spin spin, boolean backToBack, int comboCount) {
+        if (lines <= 0) return "";
+        String[] names = {"", "SINGLE", "DOUBLE", "TRIPLE"};
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        if (spin == Spin.FULL) parts.add("T-SPIN " + names[Math.min(lines, 3)]);
+        else if (spin == Spin.MINI) parts.add("T-SPIN MINI " + names[Math.min(lines, 3)]);
+        else if (lines >= 4) parts.add("TETRIS");
+        if (backToBack) parts.add("BACK-TO-BACK");
+        if (comboCount - 1 >= 1) parts.add((comboCount - 1) + " COMBO");
+        return String.join("\n", parts);
+    }
+
     /** 콤보 보너스(참고 글 표). combo는 화면에 보이는 콤보 수, 즉 연속 삭제 횟수 - 1이다. */
     static int comboAttack(int combo) {
         if (combo <= 0) return 0;

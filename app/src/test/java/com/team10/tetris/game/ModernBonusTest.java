@@ -50,6 +50,26 @@ class ModernBonusTest {
             assertEquals(expected[combo], ModernBonus.comboAttack(combo), "콤보 " + combo);
     }
 
+    @Test void bannerNamesSpinsTetrisBackToBackAndDisplayedCombo() {
+        assertEquals("", ModernBonus.banner(0, Spin.FULL, true, 3));
+        assertEquals("", ModernBonus.banner(2, Spin.NONE, false, 1), "일반 삭제는 글이 없다");
+        assertEquals("TETRIS", ModernBonus.banner(4, Spin.NONE, false, 1));
+        assertEquals("T-SPIN DOUBLE", ModernBonus.banner(2, Spin.FULL, false, 1));
+        assertEquals("T-SPIN MINI SINGLE\nBACK-TO-BACK\n2 COMBO", ModernBonus.banner(1, Spin.MINI, true, 3));
+        assertEquals("1 COMBO", ModernBonus.banner(1, Spin.NONE, false, 2), "화면 콤보는 연속 횟수 - 1");
+    }
+
+    @Test void engineRaisesANewBannerOnlyForNoteworthyClears() {
+        GameEngine engine = new GameEngine(GameConfig.DEFAULT);
+        assertEquals(0, engine.getClearBannerSeq());
+        tetris(engine);
+        assertEquals(1, engine.getClearBannerSeq());
+        assertEquals("TETRIS", engine.getClearBanner());
+        tetris(engine);
+        assertEquals(2, engine.getClearBannerSeq());
+        assertEquals("TETRIS\nBACK-TO-BACK\n1 COMBO", engine.getClearBanner());
+    }
+
     @Test void backToBackOnlyForTetrisAndSpinClears() {
         assertTrue(ModernBonus.isDifficult(4, Spin.NONE));
         assertTrue(ModernBonus.isDifficult(1, Spin.MINI));

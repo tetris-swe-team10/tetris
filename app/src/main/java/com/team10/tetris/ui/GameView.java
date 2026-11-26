@@ -43,6 +43,7 @@ public class GameView extends BorderPane {
     private final Label scoreLabel = new Label();
     private final Label linesLabel = new Label();
     private final Label statusLabel = new Label();
+    private final ClearBanner clearBanner = new ClearBanner(330, 170, 300);
     private final Label penaltyLabel = new Label();
     private final Label demoLabel = new Label();
     private final Label itemLabel = new Label();
@@ -195,7 +196,7 @@ public class GameView extends BorderPane {
         designStage.fullBleed(dim);
         designStage.layer(frame, boardCanvas, scoreCaption, scoreLabel, linesCaption, linesLabel, difficultyLabel,
                 speedGauge, speedCaption, nextCaption, nextCanvas, holdCaption, holdCanvas, itemLabel, modeLabel,
-                statusLabel, penaltyLabel, demoLabel, resultButton, settingsButton, hint);
+                statusLabel, penaltyLabel, demoLabel, resultButton, settingsButton, hint, clearBanner);
         setCenter(designStage);
         resultButton.setOnAction(event -> showCurrentResult());
 
@@ -394,6 +395,7 @@ public class GameView extends BorderPane {
     public void redraw() {
         snapshot = controller.snapshot();
         detectEffects();
+        clearBanner.update(engine.getClearBannerSeq(), engine.getClearBanner());
         renderer.drawBoard(boardCanvas, snapshot);
         renderer.drawNext(nextCanvas, snapshot);
         renderer.drawHold(holdCanvas, snapshot);

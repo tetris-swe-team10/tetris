@@ -95,6 +95,8 @@ public class GameEngine {
     private int bonusLines, bonusCombo;
     private ModernBonus.Spin bonusSpin = ModernBonus.Spin.NONE;
     private boolean bonusBackToBack;
+    private String clearBanner = "";
+    private int clearBannerSeq;
 
     /**
      * 실제 게임이 쓰는 생성자. 시연용 현대 규칙(Normal 7-bag, 벽 킥, 인피니티)을 켠다.
@@ -352,6 +354,8 @@ public class GameEngine {
                 bonusBackToBack = difficult && backToBack;
                 attackCount = ModernBonus.attackLines(lines, spin, bonusBackToBack, comboCount);
                 backToBack = difficult;
+                String banner = ModernBonus.banner(lines, spin, bonusBackToBack, comboCount);
+                if (!banner.isEmpty()) { clearBanner = banner; clearBannerSeq++; }
             }
         }
         pendingSpin = ModernBonus.Spin.NONE;
@@ -445,6 +449,9 @@ public class GameEngine {
         return blocked;
     }
     public boolean isModernRules() { return modernRules; }
+    /** 마지막으로 보여 줄 T-스핀·백투백·콤보 글. 새 알림이 생길 때마다 seq가 1씩 늘어난다. */
+    public String getClearBanner() { return clearBanner; }
+    public int getClearBannerSeq() { return clearBannerSeq; }
 
     /** 회전이 막히면 제자리 → 좌우 1·2칸 → 위 1칸(바닥 킥) 순으로 밀어 넣어 본다. 모두 막히면 회전하지 않는다. */
     private static final int[][] KICKS = {{0, 0}, {0, -1}, {0, 1}, {0, -2}, {0, 2}, {-1, 0}, {-1, -1}, {-1, 1}};
