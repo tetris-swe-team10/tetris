@@ -187,6 +187,7 @@ class P2pGameViewTest {
                 AtomicInteger start = new AtomicInteger();
                 P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
                         lobby::incrementAndGet, start::incrementAndGet);
+                view.setFinishClip(null);
                 Scene scene = new Scene(view, 960, 640);
                 stage.setScene(scene);
                 stage.show();
@@ -228,6 +229,7 @@ class P2pGameViewTest {
                 server.install();
                 P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
                         () -> { }, () -> { });
+                view.setFinishClip(null);
                 Scene scene = new Scene(view, 960, 640);
                 stage.setScene(scene);
                 stage.show();
@@ -259,6 +261,7 @@ class P2pGameViewTest {
                     client.install();
                     P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
                             () -> { }, () -> { });
+                    view.setFinishClip(null);
                     Scene scene = new Scene(view, size[0], size[1]);
                     stage.setScene(scene);
                     stage.show();

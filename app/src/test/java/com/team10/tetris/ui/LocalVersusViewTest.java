@@ -23,6 +23,7 @@ class LocalVersusViewTest {
         Platform.runLater(()->{try {
             var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL));
             var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
+            root.setFinishClip(null);
             Scene scene=new Scene(root,960,640); root.applyCss(); root.layout();
             int first=match.snapshot(PlayerSide.PLAYER1).currentBlock().col();
             int second=match.snapshot(PlayerSide.PLAYER2).currentBlock().col();
@@ -67,6 +68,7 @@ class LocalVersusViewTest {
         Platform.runLater(()->{try {
             var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL));
             var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
+            root.setFinishClip(null);
             new Scene(root,960,640); root.applyCss(); root.layout();
             assertNull(match.snapshot(PlayerSide.PLAYER1).holdBlock());
             key(root,KeyCode.Q);
@@ -84,6 +86,7 @@ class LocalVersusViewTest {
         Platform.runLater(()->{try {
             var match=new LocalVersusMatch(new VersusConfig(VersusRule.TIME_LIMIT,Difficulty.NORMAL,1));
             var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
+            root.setFinishClip(null);
             var reported=new java.util.ArrayList<VersusResult>();
             root.setOnFinished(reported::add);
             root.advanceFrame(500); root.redraw();
@@ -101,6 +104,7 @@ class LocalVersusViewTest {
             var match=new LocalVersusMatch(new VersusConfig(VersusRule.TIME_LIMIT,Difficulty.NORMAL,1));
             int[] clicks={0,0};
             var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->clicks[0]++,()->clicks[1]++,com.team10.tetris.input.VersusKeyBindings.defaults());
+            root.setFinishClip(null);
             new Scene(root,960,640); root.applyCss(); root.layout();
             root.redraw();
             assertTrue(root.lookupAll(".versus-result").isEmpty(),"진행 중에는 결과 창이 없다");
@@ -120,6 +124,7 @@ class LocalVersusViewTest {
             var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL));
             int[] clicks={0,0};
             var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->clicks[0]++,()->clicks[1]++,com.team10.tetris.input.VersusKeyBindings.defaults());
+            root.setFinishClip(null);
             new Scene(root,960,640); root.applyCss(); root.layout();
             assertTrue(root.lookupAll(".scroll-pane").isEmpty(),"대전 화면에 스크롤을 두지 않는다");
             var pauseTitle=(Label)root.lookup(".versus-pause-title");

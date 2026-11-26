@@ -7,6 +7,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
 import javafx.animation.PauseTransition;
+import javafx.animation.Timeline;
+import javafx.animation.KeyFrame;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.media.Media;
@@ -16,18 +18,30 @@ import javafx.util.Duration;
 
 /**
  * 리소스 {@value #RESOURCE}의 영상(mp4: H.264 영상 + AAC 소리)을 소리와 함께 한 번 재생한다.
- * 파일이 없으면 재생기를 만들지 않고, 재생에 실패하면 영상 없이 바로 {@code onDone}을 불러 게임 흐름이 막히지 않는다.
+ * 파일이 없으면 재생기를 만들지 않고, 재생에 실패하거나 멈추면 영상 없이 바로 {@code onDone}을 불러 게임 흐름이 막히지 않는다.
+ *
+ * <p>같은 {@link MediaPlayer}를 앱이 켜져 있는 동안 계속 재사용한다. 판마다 새로 만들고 {@code dispose}하면
+ * 두 번째 재생부터 중간에 멈추는 일이 있어서다. 재생 위치가 1.5초 넘게 움직이지 않으면 멈춘 것으로 보고 바로 결과 창으로 넘어간다.
  */
 public final class MediaFinishClip implements FinishClip {
     public static final String RESOURCE = "/com/team10/tetris/clips/versus-finish.mp4";
-    /** 영상이 멈추거나 끝 신호가 오지 않을 때를 위한 최대 재생 시간. */
+    /** 영상 길이를 알기 전에 쓰는 최대 재생 시간. 길이를 알면 길이 + 1초를 쓴다. */
     static final Duration MAX_DURATION = Duration.seconds(12);
+    private static final Duration STALL_LIMIT = Duration.millis(1500);
+    private static final Duration START_GRACE = Duration.seconds(4);
+
+    private static MediaPlayer sharedPlayer;
+    private static Path sharedFile;
 
     private final StackPane view = new StackPane();
     private final MediaView mediaView = new MediaView();
     private MediaPlayer player;
     private Runnable onDone;
     private PauseTransition timeout;
+    private Timeline watchdog;
+    private Duration lastTime = Duration.ZERO;
+    private long lastProgressNanos;
+    private long startedNanos;
 
     private MediaFinishClip() {
         view.setStyle("-fx-background-color: black;");
@@ -52,36 +66,101 @@ public final class MediaFinishClip implements FinishClip {
         if (onDone != null) return;
         onDone = done;
         try {
-            // JavaFX Media는 jar 안의 파일을 직접 읽지 못해 임시 파일로 꺼내서 재생한다.
-            Path file = Files.createTempFile("team10-finish-", ".mp4");
-            file.toFile().deleteOnExit();
-            try (InputStream in = MediaFinishClip.class.getResourceAsStream(RESOURCE)) {
-                Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
-            }
-            player = new MediaPlayer(new Media(file.toUri().toString()));
+            player = sharedPlayer();
             mediaView.setMediaPlayer(player);
             player.setOnEndOfMedia(this::finish);
             player.setOnError(this::finish);
-            player.setAutoPlay(true);
+            player.setOnHalted(this::finish);
+            player.seek(Duration.ZERO);
             view.setVisible(true);
-            timeout = new PauseTransition(MAX_DURATION);
-            timeout.setOnFinished(event -> finish());
-            timeout.play();
+            player.play();
+            startWatching();
         } catch (IOException | RuntimeException failure) {
+            discardSharedPlayer();
             finish();
         }
     }
 
     @Override public void skip() { finish(); }
 
+    /** 한 번 만든 재생기를 다시 쓴다. 상태가 나빠졌으면 새로 만든다. */
+    private static MediaPlayer sharedPlayer() throws IOException {
+        if (sharedPlayer != null) {
+            var status = sharedPlayer.getStatus();
+            if (status == MediaPlayer.Status.HALTED || status == MediaPlayer.Status.STALLED
+                    || status == MediaPlayer.Status.DISPOSED || status == MediaPlayer.Status.UNKNOWN) {
+                discardSharedPlayer();
+            }
+        }
+        if (sharedPlayer == null) {
+            if (sharedFile == null || !Files.exists(sharedFile)) {
+                // JavaFX Media는 jar 안의 파일을 직접 읽지 못해 임시 파일로 한 번만 꺼낸다.
+                sharedFile = Files.createTempFile("team10-finish-", ".mp4");
+                sharedFile.toFile().deleteOnExit();
+                try (InputStream in = MediaFinishClip.class.getResourceAsStream(RESOURCE)) {
+                    Files.copy(in, sharedFile, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+            sharedPlayer = new MediaPlayer(new Media(sharedFile.toUri().toString()));
+        }
+        return sharedPlayer;
+    }
+
+    private static void discardSharedPlayer() {
+        if (sharedPlayer != null) {
+            try { sharedPlayer.dispose(); } catch (RuntimeException ignored) { }
+            sharedPlayer = null;
+        }
+    }
+
+    private void startWatching() {
+        startedNanos = System.nanoTime();
+        lastProgressNanos = startedNanos;
+        lastTime = Duration.ZERO;
+        timeout = new PauseTransition(MAX_DURATION);
+        timeout.setOnFinished(event -> finish());
+        timeout.play();
+        watchdog = new Timeline(new KeyFrame(Duration.millis(250), event -> checkProgress()));
+        watchdog.setCycleCount(Timeline.INDEFINITE);
+        watchdog.play();
+    }
+
+    private void checkProgress() {
+        if (player == null) return;
+        Duration total = player.getTotalDuration();
+        if (total != null && !total.isUnknown() && total.lessThan(MAX_DURATION)) {
+            timeout.stop();
+            timeout.setDuration(total.add(Duration.seconds(1)));
+            timeout.playFromStart();
+        }
+        long now = System.nanoTime();
+        Duration current = player.getCurrentTime();
+        if (current.greaterThan(lastTime.add(Duration.millis(30)))) {
+            lastTime = current;
+            lastProgressNanos = now;
+            return;
+        }
+        double sinceProgressMs = (now - lastProgressNanos) / 1_000_000.0;
+        double sinceStartMs = (now - startedNanos) / 1_000_000.0;
+        boolean started = lastTime.greaterThan(Duration.ZERO);
+        if (started ? sinceProgressMs > STALL_LIMIT.toMillis() : sinceStartMs > START_GRACE.toMillis()) {
+            // 멈췄다. 이 재생기는 믿지 않고 다음 재생 때 새로 만든다.
+            discardSharedPlayer();
+            finish();
+        }
+    }
+
     private void finish() {
         Runnable done = onDone;
         if (done == null) return;
         onDone = null;
         if (timeout != null) timeout.stop();
+        if (watchdog != null) watchdog.stop();
         if (player != null) {
-            player.stop();
-            player.dispose();
+            try { player.pause(); } catch (RuntimeException ignored) { }
+            player.setOnEndOfMedia(null);
+            player.setOnError(null);
+            player.setOnHalted(null);
             player = null;
         }
         mediaView.setMediaPlayer(null);
