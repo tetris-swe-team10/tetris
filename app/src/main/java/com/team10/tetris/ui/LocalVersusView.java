@@ -120,7 +120,7 @@ public final class LocalVersusView extends BorderPane {
         stage.fullBleed(overlayDim);
         stage.layer(pauseOverlay,resultOverlay);
         designStage=stage;
-        setFinishClip(GifFinishClip.loadIfPresent());
+        setFinishClip(MediaFinishClip.loadIfPresent());
         setCenter(stage);
 
         setFocusTraversable(true);

@@ -20,7 +20,7 @@ import com.team10.tetris.ui.AppFonts;
 import com.team10.tetris.ui.BoardRenderer;
 import com.team10.tetris.ui.DesignStage;
 import com.team10.tetris.ui.FinishClip;
-import com.team10.tetris.ui.GifFinishClip;
+import com.team10.tetris.ui.MediaFinishClip;
 import com.team10.tetris.ui.KeyText;
 
 import javafx.animation.AnimationTimer;
@@ -158,7 +158,7 @@ public final class P2pGameView extends BorderPane {
         stage.fullBleed(overlayDim);
         stage.layer(overlay);
         designStage = stage;
-        setFinishClip(GifFinishClip.loadIfPresent());
+        setFinishClip(MediaFinishClip.loadIfPresent());
         setCenter(stage);
 
         setFocusTraversable(true);
