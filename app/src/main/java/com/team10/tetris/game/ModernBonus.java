@@ -7,7 +7,10 @@ public final class ModernBonus {
     private static final int[] SPIN_POINTS = {0, 800, 1200, 1600};
     private static final int[] MINI_POINTS = {0, 200, 400};
     private static final int COMBO_POINTS = 50;
-    private static final int MAX_COMBO_ATTACK = 5;
+    /** 참고 글 공격량 표: 싱글·더블·트리플·테트리스. */
+    private static final int[] LINE_ATTACK = {0, 0, 1, 2, 4};
+    private static final int T_SPIN_ATTACK_PER_LINE = 2;
+    private static final int BACK_TO_BACK_ATTACK = 1;
 
     private ModernBonus() { }
 
@@ -75,15 +78,24 @@ public final class ModernBonus {
         return bonus;
     }
 
+    /** 콤보 보너스(참고 글 표). combo는 화면에 보이는 콤보 수, 즉 연속 삭제 횟수 - 1이다. */
+    static int comboAttack(int combo) {
+        if (combo <= 0) return 0;
+        if (combo <= 2) return 1;
+        if (combo <= 4) return 2;
+        if (combo <= 6) return 3;
+        if (combo <= 9) return 4;
+        return 5;
+    }
+
     /**
-     * 대전 공격 줄 수. 기본은 main과 같은 규칙(2줄 이상이면 지운 줄 수만큼)이고, T-스핀(정식)은 지운 줄 × 2,
-     * 미니는 기본과 같다. 공격이 생기는 백투백은 +1, 콤보는 (연속 횟수 - 1)을 더한다(최대 5).
+     * 대전 공격 줄 수(참고 글 표). 싱글·더블·트리플·테트리스 = 0·1·2·4, 정식 T-스핀은 지운 줄 × 2(미니는 일반과 같음),
+     * 백투백 +1, 콤보는 comboAttack(연속 삭제 횟수 - 1). 올 클리어 보너스는 글에 정확한 값이 없어 넣지 않았다.
      */
     public static int attackLines(int lines, Spin spin, boolean backToBack, int comboCount) {
         if (lines <= 0) return 0;
-        int attack = spin == Spin.FULL ? lines * 2 : (lines >= 2 ? lines : 0);
-        if (backToBack && attack > 0) attack++;
-        attack += Math.min(MAX_COMBO_ATTACK, Math.max(0, comboCount - 1));
-        return attack;
+        int attack = spin == Spin.FULL ? lines * T_SPIN_ATTACK_PER_LINE : LINE_ATTACK[Math.min(lines, 4)];
+        if (backToBack) attack += BACK_TO_BACK_ATTACK;
+        return attack + comboAttack(comboCount - 1);
     }
 }
