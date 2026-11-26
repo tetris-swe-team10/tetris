@@ -58,6 +58,8 @@ public final class P2pGameView extends BorderPane {
     private final Set<KeyCode> held = new HashSet<>();
     private final Map<KeyCode, Integer> repeatAfterMs = new HashMap<>();
     private final AnimationTimer timer;
+    private java.util.function.Consumer<P2pMatch.Outcome> onOutcome = outcome -> { };
+    private boolean outcomeReported;
 
     public P2pGameView(P2pMatch match, BoardRenderer renderer, GameKeyBindings keys,
             Runnable onBackToLobby, Runnable onLeaveAfterDisconnect) {
@@ -138,6 +140,11 @@ public final class P2pGameView extends BorderPane {
         return new VBox(8, new Label(title), scores[index], area);
     }
 
+    /** 승패가 정해진 순간 한 번만 결과를 전달한다(도전과제 기록용). */
+    public void setOnOutcome(java.util.function.Consumer<P2pMatch.Outcome> onOutcome) {
+        this.onOutcome = Objects.requireNonNull(onOutcome);
+    }
+
     /** 결과 화면에서 버튼을 누르거나 Enter. 끊겼으면 첫 화면, 아니면 대기실. */
     private void leave() {
         if (match.result().isEmpty()) return;
@@ -197,6 +204,10 @@ public final class P2pGameView extends BorderPane {
         match.opponentSnapshot().ifPresentOrElse(snapshot -> draw(1, snapshot), this::drawWaitingOpponent);
         status.setText(statusText());
         Optional<P2pMatch.Outcome> outcome = match.outcome();
+        if (outcome.isPresent() && !outcomeReported) {
+            outcomeReported = true;
+            onOutcome.accept(outcome.get());
+        }
         resultBox.setVisible(outcome.isPresent());
         resultBox.setManaged(outcome.isPresent());
         outcome.ifPresent(value -> {
