@@ -1,0 +1,54 @@
+package com.team10.tetris.ui;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import javafx.scene.Node;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
+
+/**
+ * Figma 시안(960x640) 좌표 그대로 배치한 화면을 창 크기에 맞춰 통째로 확대·축소한다. 스크롤을 쓰지 않는다.
+ * 층은 추가한 순서대로 쌓인다. {@link #layer}는 시안 크기로 함께 확대·축소되고,
+ * {@link #fullBleed}는 창 전체를 덮는 배경(성벽·어둡게 가림 등)이다.
+ */
+public final class DesignStage extends Pane {
+    public static final double WIDTH = 960, HEIGHT = 640;
+    private final List<Pane> layers = new ArrayList<>();
+    private final List<Region> fullBleeds = new ArrayList<>();
+
+    public DesignStage() {
+        setMinSize(0, 0);
+    }
+
+    /** 시안 좌표(왼쪽 위 기준)로 배치할 층을 만들어 맨 위에 쌓는다. */
+    public Pane layer(Node... children) {
+        Pane layer = new Pane(children);
+        layer.setPrefSize(WIDTH, HEIGHT);
+        layer.setMinSize(WIDTH, HEIGHT);
+        layer.setMaxSize(WIDTH, HEIGHT);
+        layers.add(layer);
+        getChildren().add(layer);
+        return layer;
+    }
+
+    /** 창 전체를 덮는 층. 마우스 입력은 아래로 통과시킨다. */
+    public void fullBleed(Region region) {
+        region.setMouseTransparent(true);
+        fullBleeds.add(region);
+        getChildren().add(region);
+    }
+
+    @Override protected void layoutChildren() {
+        double scale = Math.max(.1, Math.min(getWidth() / WIDTH, getHeight() / HEIGHT));
+        for (Region region : fullBleeds) region.resizeRelocate(0, 0, getWidth(), getHeight());
+        for (Pane layer : layers) {
+            layer.resize(WIDTH, HEIGHT);
+            layer.setScaleX(scale);
+            layer.setScaleY(scale);
+            // 크기 조절은 중심 기준이라 왼쪽 위 모서리가 맞도록 옮긴다.
+            layer.setLayoutX(-WIDTH * (1 - scale) / 2);
+            layer.setLayoutY(-HEIGHT * (1 - scale) / 2);
+        }
+    }
+}

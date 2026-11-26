@@ -85,6 +85,7 @@ public class GameEngine {
     private int dropIntervalMs = INITIAL_DROP_INTERVAL_MS;
     private int totalClearedLines;
     private int lastClearedLines;
+    private int landingCount;
 
     public GameEngine(GameConfig config) {
         this(new Board(), null, config,
@@ -159,6 +160,8 @@ public class GameEngine {
     /** 5줄을 지울 때마다 1씩 오르는 레벨(1부터). 낙하 속도 단계와 같다. */
     public int getLevel() { return 1 + totalClearedLines / LINES_PER_SPEED_UP; }
     public int getLastClearedLines() { return lastClearedLines; }
+    /** 블록이 바닥·쌓인 블록에 닿아 굳은 횟수. 화면 연출이 착지 순간을 알아채는 데 쓴다. */
+    public int getLandingCount() { return landingCount; }
     public List<Integer> getClearingRows() { return clearingRows; }
 
     // ---- 대전(3차) 인터페이스: 구현은 역할 A ----
@@ -272,11 +275,13 @@ public class GameEngine {
     }
     /** 바닥 도달: 보드에 남기지 않고 다음 블록으로 넘어간다. 생성 자리가 막히면 게임 오버. */
     private void finishWeight() {
+        landingCount++;
         naturalAttackEligible = false;
         lastClearedLines = 0;
         resolveLockedBoard(Set.of());
     }
     private void resolveLanding() {
+        landingCount++;
         naturalAttackEligible = currentBlock.getItem() == null
                 || currentBlock.getItem().item() instanceof Blackout
                 || currentBlock.getItem().item() instanceof RotationLock;

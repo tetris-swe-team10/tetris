@@ -70,6 +70,10 @@ class SettingsInteractionTest {
             Node plus=root.lookup("#demo-item-lines-more");
             assertFalse(visible(plus));
             key(root,KeyCode.DOWN);key(root,KeyCode.ENTER);
+            assertFalse(settings.isScreenShake());
+            key(root,KeyCode.ENTER);
+            assertTrue(settings.isScreenShake());
+            key(root,KeyCode.DOWN);key(root,KeyCode.ENTER);
             assertTrue(settings.isDemoMode());assertTrue(visible(plus));
             key(root,KeyCode.DOWN);key(root,KeyCode.DOWN);key(root,KeyCode.ENTER);
             assertEquals(2,settings.getDemoItemLines());
