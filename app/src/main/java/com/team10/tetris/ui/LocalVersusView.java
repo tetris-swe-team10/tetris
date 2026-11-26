@@ -2,7 +2,6 @@ package com.team10.tetris.ui;
 
 import java.nio.file.Path;
 import java.util.*;
-import java.util.function.Consumer;
 
 import com.team10.tetris.game.*;
 import com.team10.tetris.game.versus.*;
@@ -52,9 +51,7 @@ public final class LocalVersusView extends BorderPane {
     private final Runnable restartAction, menuAction;
     private VersusKeyBindings keys;
     private boolean paused;
-    private boolean finishedReported;
     private boolean resultShown;
-    private Consumer<VersusResult> onFinished;
     private final AnimationTimer timer;
 
     public LocalVersusView(VersusMatch match, BoardRenderer renderer, Runnable restart, Runnable menu) {
@@ -155,8 +152,6 @@ public final class LocalVersusView extends BorderPane {
         redraw();
     }
 
-    /** 대전이 끝난 순간 한 번만 결과를 전달한다. 호출하지 않으면 아무 일도 하지 않는다. */
-    public void setOnFinished(Consumer<VersusResult> onFinished) { this.onFinished=onFinished; }
 
     void advanceFrame(int elapsedMs) {
         match.advance(elapsedMs);
@@ -332,7 +327,6 @@ public final class LocalVersusView extends BorderPane {
         long remaining=match.remainingTimeMs();
         if(remaining<0) { clockCaption.setText("시간 제한 없음"); clock.setText("--:--"); }
         else { long seconds=(remaining+999)/1000; clockCaption.setText("남은 시간"); clock.setText(String.format("%02d:%02d",seconds/60,seconds%60)); }
-        if(onFinished!=null && !finishedReported) match.result().ifPresent(r->{ finishedReported=true; onFinished.accept(r); });
         if(!resultShown) match.result().ifPresent(r->{ resultShown=true; showResult(r); });
     }
 }
