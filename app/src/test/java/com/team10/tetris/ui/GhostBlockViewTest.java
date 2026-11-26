@@ -48,7 +48,7 @@ class GhostBlockViewTest {
             try {
                 for (int width : new int[]{960, 640}) {
                     view.resize(width, 720); view.applyCss(); view.layout(); view.redraw();
-                    Canvas canvas = (Canvas) view.getCenter();
+                    Canvas canvas = view.getBoardCanvas();
                     WritableImage image = canvas.snapshot(null, null);
                     Color background = pixel(image, 12.5, 1.5);
                     // O는 18행의 받침 위인 16행에 착지한다.
@@ -72,11 +72,11 @@ class GhostBlockViewTest {
                 view.resize(960, 720); view.layout(); view.redraw();
                 capture(scene, "ghost-block");
                 game.moveLeft(); game.moveLeft(); view.redraw();
-                WritableImage moved = ((Canvas)view.getCenter()).snapshot(null, null);
+                WritableImage moved = (view.getBoardCanvas()).snapshot(null, null);
                 assertEquals(pixel(moved, 12.5, 8.5), pixel(moved, 16.5, 3.5));
                 assertNotEquals(pixel(moved, 12.5, 8.5), pixel(moved, 18.5, 1.5));
                 game.pause(); view.redraw();
-                WritableImage paused = ((Canvas)view.getCenter()).snapshot(null,null);
+                WritableImage paused = (view.getBoardCanvas()).snapshot(null,null);
                 assertEquals(pixel(moved,18.5,1.5), pixel(paused,18.5,1.5));
                 game.resume();
                 game.setCurrentBlock(new Tetromino(TetrominoType.T, 3, 3));
@@ -98,7 +98,7 @@ class GhostBlockViewTest {
             Scene scene = new Scene(view, 960, 720);
             try {
                 view.applyCss(); view.layout(); view.redraw();
-                WritableImage hidden = ((Canvas)view.getCenter()).snapshot(null,null);
+                WritableImage hidden = (view.getBoardCanvas()).snapshot(null,null);
                 assertEquals(Color.web("#010205"), pixel(hidden,18.5,3.5));
                 assertEquals(Color.web("#010205"), pixel(hidden,8.2,3 + 2.0/28));
                 game.hardDrop(); view.redraw();

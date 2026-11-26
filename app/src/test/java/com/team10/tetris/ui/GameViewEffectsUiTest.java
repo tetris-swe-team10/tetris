@@ -32,7 +32,7 @@ class GameViewEffectsUiTest {
 
     private static boolean shook(GameView view, int frames) {
         boolean moved = false;
-        for (int i = 0; i < frames; i++) { view.updateGame(10); moved |= ((Canvas) view.getCenter()).getTranslateY() != 0; }
+        for (int i = 0; i < frames; i++) { view.updateGame(10); moved |= (view.getBoardCanvas()).getTranslateY() != 0; }
         return moved;
     }
 
@@ -45,7 +45,7 @@ class GameViewEffectsUiTest {
             engine.hardDrop();
             assertTrue(shook(view, 10), "착지하면 흔들린다");
             shook(view, 40);
-            assertEquals(0, ((Canvas) view.getCenter()).getTranslateY(), "곧 멈춘다");
+            assertEquals(0, (view.getBoardCanvas()).getTranslateY(), "곧 멈춘다");
         });
     }
 
@@ -73,7 +73,7 @@ class GameViewEffectsUiTest {
             GameEngine engine = new GameEngine(board, new Tetromino(TetrominoType.O, 0, 0));
             GameView view = new GameView(engine);
             new Scene(view, 800, 700); view.applyCss(); view.layout();
-            Canvas canvas = (Canvas) view.getCenter();
+            Canvas canvas = view.getBoardCanvas();
             engine.hardDrop();
             view.updateGame(10);
             assertNull(canvas.getEffect(), "삭제 연출 중에는 아직 빛나지 않는다");

@@ -129,6 +129,78 @@ class P2pGameViewTest {
         });
     }
 
+    @Test
+    void clipPlaysBeforeTheResultForALoss() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                server.install();
+                client.install();
+                int[] played = {0};
+                Runnable[] pending = {null};
+                com.team10.tetris.ui.FinishClip clip = new com.team10.tetris.ui.FinishClip() {
+                    final javafx.scene.layout.StackPane view = new javafx.scene.layout.StackPane();
+                    public javafx.scene.layout.Region view() { return view; }
+                    public void play(Runnable done) { played[0]++; pending[0] = done; }
+                    public boolean playing() { return pending[0] != null; }
+                    public void skip() { Runnable d = pending[0]; pending[0] = null; if (d != null) d.run(); }
+                };
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+                view.setFinishClip(clip);
+                Scene scene = new Scene(view, 960, 640);
+                stage.setScene(scene);
+                stage.show();
+
+                topOut(client);
+                server.advance(P2pMatch.TOP_OUT_GRACE_MS);
+                view.redraw();
+                assertEquals(1, played[0], "패배하면 결과 창 전에 영상");
+                assertFalse(labels(view).contains("패배"), "영상이 끝나기 전에는 결과 창이 없다");
+                clip.skip();
+                assertTrue(labels(view).contains("패배"), "건너뛰면 결과 창");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void noClipPlaysWhenTheConnectionDrops() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                new P2pMatch(link.server(), P2pRole.SERVER, config).install();
+                client.install();
+                int[] played = {0};
+                com.team10.tetris.ui.FinishClip clip = new com.team10.tetris.ui.FinishClip() {
+                    final javafx.scene.layout.StackPane view = new javafx.scene.layout.StackPane();
+                    public javafx.scene.layout.Region view() { return view; }
+                    public void play(Runnable done) { played[0]++; }
+                    public boolean playing() { return false; }
+                    public void skip() { }
+                };
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+                view.setFinishClip(clip);
+                Scene scene = new Scene(view, 960, 640);
+                stage.setScene(scene);
+                stage.show();
+                link.client().close();
+                view.redraw();
+                assertEquals(0, played[0], "연결이 끊겨도 영상은 재생하지 않는다");
+                assertTrue(labels(view).contains("상대와의 연결이 끊겼습니다."));
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
     private static int peerViewOfMyColumn(P2pMatch peer) {
         return peer.opponentSnapshot().orElseThrow().currentBlock().col();
     }
@@ -148,6 +220,7 @@ class P2pGameViewTest {
                 AtomicInteger start = new AtomicInteger();
                 P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
                         lobby::incrementAndGet, start::incrementAndGet);
+                view.setFinishClip(null);
                 Scene scene = new Scene(view, 960, 640);
                 stage.setScene(scene);
                 stage.show();
@@ -159,7 +232,7 @@ class P2pGameViewTest {
                 view.redraw();
                 assertTrue(labels(view).contains("패배"));
                 Button button = (Button) view.lookupAll(".button").stream()
-                        .filter(node -> ((Button) node).getText().equals("대기실로")).findFirst().orElseThrow();
+                        .filter(node -> ((Button) node).getText().replaceFirst("^▶ ", "").equals("대기실로")).findFirst().orElseThrow();
                 assertTrue(button.isVisible());
                 capture(scene, "result");
 
@@ -167,10 +240,10 @@ class P2pGameViewTest {
                 press(scene, KeyCode.ENTER);
                 assertEquals(1, lobby.get(), "Enter로 대기실");
 
-                link.client().close();
-                view.redraw();
-                assertEquals("처음 화면으로", button.getText(), "끊겼으면 첫 화면으로");
-                button.fire();
+                // 결과 창의 [처음 화면으로]도 눌러 볼 수 있다.
+                Button startButton = (Button) view.lookupAll(".button").stream()
+                        .filter(node -> ((Button) node).getText().equals("처음 화면으로")).findFirst().orElseThrow();
+                startButton.fire();
                 assertEquals(1, start.get());
             } finally {
                 stage.close();
@@ -189,12 +262,13 @@ class P2pGameViewTest {
                 server.install();
                 P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
                         () -> { }, () -> { });
+                view.setFinishClip(null);
                 Scene scene = new Scene(view, 960, 640);
                 stage.setScene(scene);
                 stage.show();
                 view.redraw();
                 assertTrue(labels(view).contains("상대 화면을 기다리는 중"));
-                assertTrue(labels(view).stream().anyMatch(text -> text.contains("남은 시간 120초")));
+                assertTrue(labels(view).stream().anyMatch(text -> text.equals("02:00")));
 
                 link.client().close();
                 view.redraw();
@@ -220,6 +294,7 @@ class P2pGameViewTest {
                     client.install();
                     P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
                             () -> { }, () -> { });
+                    view.setFinishClip(null);
                     Scene scene = new Scene(view, size[0], size[1]);
                     stage.setScene(scene);
                     stage.show();
