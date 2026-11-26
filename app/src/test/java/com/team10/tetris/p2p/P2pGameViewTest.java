@@ -130,7 +130,7 @@ class P2pGameViewTest {
     }
 
     @Test
-    void clipPlaysBeforeTheResultForAWinOrLossButNotForADisconnect() throws Exception {
+    void clipPlaysBeforeTheResultForALoss() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();
             try {
@@ -162,6 +162,39 @@ class P2pGameViewTest {
                 assertFalse(labels(view).contains("패배"), "영상이 끝나기 전에는 결과 창이 없다");
                 clip.skip();
                 assertTrue(labels(view).contains("패배"), "건너뛰면 결과 창");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void noClipPlaysWhenTheConnectionDrops() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                new P2pMatch(link.server(), P2pRole.SERVER, config).install();
+                client.install();
+                int[] played = {0};
+                com.team10.tetris.ui.FinishClip clip = new com.team10.tetris.ui.FinishClip() {
+                    final javafx.scene.layout.StackPane view = new javafx.scene.layout.StackPane();
+                    public javafx.scene.layout.Region view() { return view; }
+                    public void play(Runnable done) { played[0]++; }
+                    public boolean playing() { return false; }
+                    public void skip() { }
+                };
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+                view.setFinishClip(clip);
+                Scene scene = new Scene(view, 960, 640);
+                stage.setScene(scene);
+                stage.show();
+                link.client().close();
+                view.redraw();
+                assertEquals(0, played[0], "연결이 끊겨도 영상은 재생하지 않는다");
+                assertTrue(labels(view).contains("상대와의 연결이 끊겼습니다."));
             } finally {
                 stage.close();
             }
