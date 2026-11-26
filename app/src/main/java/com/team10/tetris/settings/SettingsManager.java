@@ -73,7 +73,8 @@ public class SettingsManager {
         return new SettingsData(Boolean.parseBoolean(properties.getProperty(COLOR_BLIND_MODE_KEY, "false").trim()),
                 readEnum(properties, "dropSpeed", DropSpeed.NORMAL),
                 readEnum(properties, "displayMode", DisplayMode.WINDOWED),
-                Boolean.parseBoolean(properties.getProperty("demoMode", "false").trim()), lines, keys);
+                Boolean.parseBoolean(properties.getProperty("demoMode", "false").trim()), lines, keys,
+                Boolean.parseBoolean(properties.getProperty("screenShake", "true").trim()));
     }
 
     private static <E extends Enum<E>> E readEnum(Properties properties, String name, E fallback) {
@@ -89,6 +90,7 @@ public class SettingsManager {
         properties.setProperty("dropSpeed", data.dropSpeed().name());
         properties.setProperty("displayMode", data.displayMode().name());
         properties.setProperty("demoMode", Boolean.toString(data.demoMode()));
+        properties.setProperty("screenShake", Boolean.toString(data.screenShake()));
         properties.setProperty("demoItemLines", Integer.toString(data.demoItemLines()));
         for (GameCommand action : GameKeyBindings.ACTIONS)
             properties.setProperty("key." + action.name(), data.keyBindings().keyFor(action).name());

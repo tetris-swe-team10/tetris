@@ -30,3 +30,6 @@ replay_pid*
 
 # Ignore Gradle build output directory
 build
+
+# IDE가 만드는 빌드 산출물
+app/bin/

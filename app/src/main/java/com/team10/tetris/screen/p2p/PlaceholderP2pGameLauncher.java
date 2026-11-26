@@ -56,11 +56,17 @@ public final class PlaceholderP2pGameLauncher implements P2pGameLauncher {
 
         @Override
         protected List<Node> build() {
-            return List.of(
-                    heading("GAME", "게임 화면 준비 중", ""),
-                    card("server-card", "VERSUS", "▶", "", P2pLobbyScreen.describe(config),
-                            "두 사람이 같은 방식으로 시작했습니다. 각자 [대기실로]를 누르면 대기실에서 다시 준비할 수 있습니다.", null),
-                    footer(primary("대기실로", this::goBack), null));
+            java.util.List<Node> nodes = new java.util.ArrayList<>(heading("GAME", "게임 화면 준비 중", ""));
+            javafx.scene.layout.Pane card = at(panel(560, 200), 56, 124);
+            card.getChildren().add(at(label(P2pLobbyScreen.describe(config), "p2p-card-title"), 26, 30));
+            javafx.scene.control.Label text = at(label("두 사람이 같은 방식으로 시작했습니다. 각자 [대기실로]를 누르면 대기실에서 다시 준비할 수 있습니다.",
+                    "p2p-card-description"), 26, 90);
+            text.setWrapText(true);
+            text.setPrefWidth(508);
+            card.getChildren().add(text);
+            nodes.add(card);
+            nodes.add(place(primary("대기실로", this::goBack), 56, 360, 260, 48));
+            return nodes;
         }
 
         @Override

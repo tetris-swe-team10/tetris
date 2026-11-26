@@ -6,8 +6,8 @@ public enum StartMenuAction {
     LOCAL_VERSUS("같은 PC 대전"),
     P2P_VERSUS("P2P 대전"),
     AI_VERSUS("AI 대전"),
-    OPEN_SETTINGS("설정"),
     OPEN_SCOREBOARD("스코어보드"),
+    OPEN_SETTINGS("설정"),
     EXIT("게임 종료");
 
     private final String label;

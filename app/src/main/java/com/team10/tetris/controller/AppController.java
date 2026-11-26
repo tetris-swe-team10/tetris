@@ -18,6 +18,7 @@ import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.input.MenuKeyBindings;
 import com.team10.tetris.score.ScoreboardManager;
+import com.team10.tetris.screen.LocalVersusSetupScreen;
 import com.team10.tetris.screen.ModeSelectionScreen;
 import com.team10.tetris.screen.StartMenuAction;
 import com.team10.tetris.screen.StartScreen;
@@ -144,20 +145,14 @@ public final class AppController {
         lobby.start();
     }
 
+    /** 같은 PC 대전 설정 화면(모드·난이도·2인 키). 시작하면 바로 대전이 열린다. */
     private void showVersusSelection() {
-        var rules = VersusRule.values();
-        var dialog = new ChoiceDialog<>(rules[0], rules);
-        dialog.initOwner(stage); dialog.setTitle("같은 PC 대전"); dialog.setHeaderText("대전 모드를 선택하세요.");
-        styleDialog(dialog.getDialogPane(), "difficulty-dialog");
-        dialog.showAndWait().ifPresent(rule -> {
-            var difficulty = new ChoiceDialog<>(lastSelectedDifficulty, Difficulty.values());
-            difficulty.initOwner(stage); difficulty.setTitle("대전 난이도"); difficulty.setHeaderText("두 플레이어에게 같은 난이도를 적용합니다.");
-            styleDialog(difficulty.getDialogPane(), "difficulty-dialog");
-            difficulty.showAndWait().ifPresent(selected -> {
-                lastSelectedDifficulty = selected;
-                showVersus(VersusConfig.of(rule, selected));
-            });
-        });
+        LocalVersusSetupScreen view = new LocalVersusSetupScreen(config -> {
+            lastSelectedDifficulty = config.difficulty();
+            showVersus(config);
+        }, this::showStartMenu, lastSelectedDifficulty);
+        showScreen(view);
+        view.requestMenuFocus();
     }
 
     private void showAiVersusSelection() {
@@ -198,23 +193,12 @@ public final class AppController {
 
     private void showModeSelection() {
         ModeSelectionScreen view = new ModeSelectionScreen(
-                this::chooseDifficulty, this::showScoreboard, this::showStartMenu);
+                (mode, difficulty) -> {
+                    lastSelectedDifficulty = difficulty;
+                    showScreen(createGameView(new GameConfig(mode, difficulty)));
+                }, this::showScoreboard, this::showStartMenu, lastSelectedDifficulty);
         showScreen(view);
         view.requestMenuFocus();
-    }
-
-    private void chooseDifficulty(GameMode mode) {
-        ChoiceDialog<Difficulty> dialog = new ChoiceDialog<>(lastSelectedDifficulty, Difficulty.values());
-        dialog.initOwner(scene.getWindow());
-        dialog.setTitle("게임 난이도 선택");
-        dialog.setHeaderText(mode + " 모드의 난이도를 선택하세요.");
-        dialog.setContentText("난이도");
-        styleDialog(dialog.getDialogPane(), "difficulty-dialog");
-        ((Button) dialog.getDialogPane().lookupButton(ButtonType.OK)).setText("게임 시작");
-        dialog.showAndWait().ifPresent(difficulty -> {
-            lastSelectedDifficulty = difficulty;
-            showScreen(createGameView(new GameConfig(mode, difficulty)));
-        });
     }
 
     private GameView createGameView(GameConfig config) {

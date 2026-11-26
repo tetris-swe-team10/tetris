@@ -8,17 +8,17 @@ import com.team10.tetris.input.MenuCommand;
 import com.team10.tetris.input.MenuKeyBindings;
 
 import javafx.css.PseudoClass;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.VBox;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.HBox;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
+import com.team10.tetris.ui.DesignStage;
+import javafx.scene.layout.Region;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 
 public final class StartScreen extends BorderPane {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
@@ -37,70 +37,59 @@ public final class StartScreen extends BorderPane {
         this.keyBindings = Objects.requireNonNull(keyBindings);
 
         getStyleClass().add("start-screen");
-        Label brand = new Label("TETRIS");
-        brand.getStyleClass().add("start-brand");
-        HBox header = new HBox(brand);
-        header.setAlignment(Pos.CENTER_LEFT);
-        header.setPadding(new Insets(16, 28, 16, 28));
-        header.getStyleClass().add("start-header");
-        setTop(header);
-
+        // 부모 스타일시트(fonts.css의 *)가 장면 스타일시트보다 우선하므로, 표시 글꼴 규칙이 이기도록 같은 단계에 붙인다.
+        getStylesheets().add(Objects.requireNonNull(
+                StartScreen.class.getResource("/com/team10/tetris/start-screen.css")).toExternalForm());
+        // V12 Wall Siege A1: 960x640 시안 좌표대로 배치하고 창 크기에 맞춰 통째로 줄이고 늘린다.
+        ImageView logo = new ImageView(new Image(Objects.requireNonNull(
+                StartScreen.class.getResource("/com/team10/tetris/wallsiege/logo-tetris.png")).toExternalForm()));
+        logo.setFitWidth(374); logo.setFitHeight(104);
+        logo.relocate(28, 22);
         Label eyebrow = new Label("SEOULTECH / SOFTWARE ENGINEERING");
         eyebrow.getStyleClass().add("eyebrow");
+        eyebrow.relocate(40, 126);
 
-        Label title = new Label("TETRIS");
-        title.getStyleClass().add("title");
-
-        VBox heading = new VBox(8, eyebrow, title);
-
-        menuButtons = menuActions.stream()
-                .map(this::createMenuButton)
-                .toList();
-
-        VBox menu = new VBox(12);
+        menuButtons = menuActions.stream().map(this::createMenuButton).toList();
+        Pane menu = new Pane();
         menu.getStyleClass().add("menu");
-        menu.setMaxWidth(Double.MAX_VALUE);
+        double menuHeight = 14 + 58 * menuButtons.size(); // 시안은 버튼 6개일 때 372
+        menu.setPrefSize(284, menuHeight);
         menu.getChildren().addAll(menuButtons);
+        for (int i = 0; i < menuButtons.size(); i++) {
+            Button button = menuButtons.get(i);
+            button.setMinSize(260, 48); button.setPrefSize(260, 48); button.setMaxSize(260, 48);
+            button.relocate(10, 12 + 58 * i);
+        }
+        // 모서리 리벳 4개 (시안: 4px 원, #8a6a4a). JavaFX는 SVG 이미지를 읽지 못해 원으로 그린다.
+        for (double[] corner : new double[][] {{8, 8}, {272, 8}, {8, menuHeight - 12}, {272, menuHeight - 12}}) {
+            Circle rivet = new Circle(corner[0], corner[1], 2, Color.web("#8a6a4a"));
+            rivet.setMouseTransparent(true);
+            menu.getChildren().add(rivet);
+        }
+        menu.relocate(28, 172);
 
-        Label guide = new Label("게임 시작, 같은 PC 대전, P2P 대전 중에서 선택합니다.\n↑ ↓ / W S 이동 · Enter / Space 선택");
-        guide.setWrapText(true);
+        Label guide = new Label("↑ ↓ / W S 이동  ·  Enter / Space 선택");
         guide.getStyleClass().add("guide");
+        guide.relocate(40, 594);
 
-        VBox content = new VBox(34, heading, menu, guide);
-        content.setAlignment(Pos.CENTER_LEFT);
-        Canvas artwork = new Canvas();
-        artwork.setMouseTransparent(true);
-        Pane stage = new Pane(content, artwork) {
-            @Override protected void layoutChildren() {
-                double w = getWidth(), h = getHeight();
-                boolean portrait = w < 720 || h > w * 1.15;
-                double pad = Math.max(20, Math.min(w * .085, 120));
-                double usable = Math.max(0, w - 2 * pad);
-                double scale = Math.max(.72, Math.min(1.6, Math.min(w / 960, h / 620)));
-                title.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-font-size: " + (64 * scale) + "px;");
-                eyebrow.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-font-size: " + (11 * scale) + "px;");
-                guide.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-font-size: " + (11 * scale) + "px;");
-                menu.setSpacing(10 * scale);
-                content.setSpacing(28 * scale);
-                for (Button button : menuButtons) {
-                    button.setStyle("-fx-font-family: 'Noto Sans KR'; -fx-font-size: " + (14 * scale) + "px; -fx-min-height: "
-                            + (44 * scale) + "px; -fx-padding: " + (10 * scale) + "px 16px;");
-                }
-                double textWidth = portrait ? usable : usable * .44;
-                double contentHeight = content.prefHeight(textWidth);
-                double artSize = portrait
-                        ? Math.max(0, Math.min(usable * .72, h - contentHeight - 64))
-                        : Math.min(usable * .45, h * .72);
-                double top = portrait ? Math.max(20, (h - contentHeight - artSize - 24) / 2)
-                        : Math.max(20, (h - contentHeight) / 2);
-                content.resizeRelocate(pad, top, textWidth, contentHeight);
-                artwork.setWidth(artSize); artwork.setHeight(artSize);
-                artwork.relocate(portrait ? (w - artSize) / 2 : w - pad - artSize,
-                        portrait ? top + contentHeight + 24 : (h - artSize) / 2);
-                drawArtwork(artwork);
-            }
-        };
-        stage.setMinSize(0, 0);
+        // 메인 비주얼: 시안의 슬롯(402,0 · 600x524) 안에 14.62도 기울인 그림. 성벽 뒤, 로고·메뉴 앞쪽 아래에 둔다.
+        ImageView visual = new ImageView(new Image(Objects.requireNonNull(
+                StartScreen.class.getResource("/com/team10/tetris/wallsiege/menu-visual.png")).toExternalForm()));
+        visual.setFitWidth(908.888); visual.setFitHeight(510.918);
+        visual.relocate(-123 + 1008.429 / 2 - 908.888 / 2, -176 + 723.814 / 2 - 510.918 / 2);
+        visual.setRotate(14.62);
+        Pane slot = new Pane(visual);
+        slot.setPrefSize(600, 524);
+        slot.setMinSize(600, 524); slot.setMaxSize(600, 524);
+        slot.setClip(new Rectangle(600, 524));
+        slot.relocate(402, 0);
+        Region wall = new Region();
+        wall.getStyleClass().add("start-wall");
+        DesignStage stage = new DesignStage();
+        Pane art = stage.layer(slot);
+        art.setMouseTransparent(true);
+        stage.fullBleed(wall);
+        stage.layer(logo, eyebrow, menu, guide);
         setCenter(stage);
 
         setFocusTraversable(true);
@@ -111,31 +100,6 @@ public final class StartScreen extends BorderPane {
                 }));
 
         updateSelection();
-    }
-
-    private static void drawArtwork(Canvas canvas) {
-        double size = canvas.getWidth();
-        GraphicsContext gc = canvas.getGraphicsContext2D();
-        gc.clearRect(0, 0, size, size);
-        if (size <= 0) return;
-        gc.setFill(Color.web("#0B1320"));
-        gc.fillRoundRect(0, 0, size, size, 14, 14);
-        gc.setStroke(Color.web("#202B3B"));
-        gc.strokeRoundRect(1, 1, size - 2, size - 2, 14, 14);
-        double unit = size / 13, gap = unit * .12;
-        paintPiece(gc, unit, gap, 1.8, 2.4, "#21BED7", new int[][]{{0,0},{1,0},{2,0},{3,0}});
-        paintPiece(gc, unit, gap, 6.2, 4.8, "#A855F7", new int[][]{{1,0},{0,1},{1,1},{2,1}});
-        paintPiece(gc, unit, gap, 2.3, 7.4, "#FBBF24", new int[][]{{0,0},{1,0},{0,1},{1,1}});
-        paintPiece(gc, unit, gap, 7.4, 8.9, "#00B4AA", new int[][]{{1,0},{2,0},{0,1},{1,1}});
-    }
-
-    private static void paintPiece(GraphicsContext gc, double unit, double gap,
-            double x, double y, String color, int[][] cells) {
-        gc.setFill(Color.web(color));
-        for (int[] cell : cells) {
-            gc.fillRoundRect((x + cell[0]) * unit, (y + cell[1]) * unit,
-                    unit - gap, unit - gap, unit * .2, unit * .2);
-        }
     }
 
     public void requestMenuFocus() {
@@ -160,6 +124,8 @@ public final class StartScreen extends BorderPane {
         Runnable handler = actionHandlers.get(action);
 
         button.getStyleClass().add("menu-button");
+        // fonts.css의 * 규칙이 CSS 파일의 글꼴 지정보다 우선하므로 기존 화면처럼 인라인으로 지정한다.
+        button.setStyle("-fx-font-family: 'Black Han Sans';");
         button.setMaxWidth(Double.MAX_VALUE);
         button.setDisable(handler == null);
         if (handler != null) {
@@ -177,7 +143,10 @@ public final class StartScreen extends BorderPane {
 
     private void updateSelection() {
         for (int index = 0; index < menuButtons.size(); index++) {
-            menuButtons.get(index).pseudoClassStateChanged(SELECTED, index == selection.selectedIndex());
+            Button button = menuButtons.get(index);
+            boolean selected = index == selection.selectedIndex();
+            button.pseudoClassStateChanged(SELECTED, selected);
+            button.setText((selected ? "▶ " : "") + menuActions.get(index).label());
         }
     }
 }

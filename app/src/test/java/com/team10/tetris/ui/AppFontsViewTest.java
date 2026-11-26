@@ -29,7 +29,7 @@ class AppFontsViewTest {
                 root.applyCss(); root.layout();
                 // Responsive layout updates inline font sizes; resolve that pending CSS pass too.
                 root.applyCss();
-                Label title = (Label) root.lookup(".title");
+                Label title = (Label) root.lookup(".eyebrow");
                 Label guide = (Label) root.lookup(".guide");
                 Font canvasBold = AppFonts.bold(18);
                 assertEquals("Noto Sans KR", canvasBold.getFamily(), "Canvas font family");
@@ -37,7 +37,8 @@ class AppFontsViewTest {
                 assertEquals("Noto Sans KR", title.getFont().getFamily(), title.getStyle());
                 assertEquals("Bold", title.getFont().getStyle());
                 assertEquals("Noto Sans KR", guide.getFont().getFamily());
-                assertEquals("Regular", guide.getFont().getStyle());
+                assertEquals("Bold", guide.getFont().getStyle());
+                assertEquals("Black Han Sans", ((javafx.scene.control.Button) root.lookup(".menu-button")).getFont().getFamily(), "메뉴 버튼은 표시 글꼴");
                 assertNotNull(AppFonts.class.getResource("/com/team10/tetris/fonts/OFL.txt"));
                 scene.setRoot(new StackPane());
             } catch (Throwable error) { failure.set(error); }

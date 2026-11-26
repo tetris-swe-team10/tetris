@@ -28,6 +28,9 @@
 - `LocalVersusView.setAi` — AI 쪽 키보드 입력을 무시하고 프레임마다 `VersusAi.update`를 호출한다.
 - `AppController.showAiVersusSelection` — 난이도 선택 후 대전 시작. `StartMenuAction.AI_VERSUS` 버튼.
 
+## main과의 관계 (2026-11-26)
+이 브랜치는 V12 디자인·결과 창·승패 영상 등이 들어간 main을 합친 상태다(`StartScreen`의 메뉴 판이 버튼 개수에 맞춰 늘어나도록 했다). 난이도 선택 창(`ChoiceDialog`)은 기존 대화상자 모양 그대로라 새 디자인과는 다르다. 도전 과제 브랜치라 main에는 병합하지 않는다.
+
 ## 검증 (선별 실행)
 
 `VersusAiTest` 5개(계획 선택, O 블록 중복 회전 제거, Hard가 60초에 약 50줄을 지움, Easy가 Hard보다 적게 지움, 일시정지 중 무동작)와 `LocalVersusViewTest`(AI 쪽 키 무시·스스로 플레이)를 돌렸다. 전체 테스트·커버리지는 측정하지 않았다. 사람이 직접 AI와 대전해 난이도 체감을 확인하지는 않았다.

@@ -183,18 +183,12 @@ class P2pLobbyScreenTest {
                     settle(scene);
                     String name = size[0] + "x" + size[1];
 
-                    assertEquals(size[0] < P2pScreen.STACK_BELOW_WIDTH, screen.stacked(), name);
-                    Node content = screen.lookup(".p2p-content");
-                    var box = content.localToScene(content.getBoundsInLocal());
-                    assertEquals(size[0] / 2.0, box.getCenterX(), 12, name + " 가로 가운데");
-                    if (box.getHeight() < size[1]) assertEquals(size[1] / 2.0, box.getCenterY(), 12, name + " 세로 가운데");
+                    assertTrue(screen.lookupAll(".scroll-pane").isEmpty(), name + " 스크롤 없음");
                     for (Node button : screen.lookupAll(".button")) {
                         var b = button.localToScene(button.getBoundsInLocal());
                         assertTrue(b.getMinX() >= 0 && b.getMaxX() <= size[0], name + " 버튼 가로 범위");
+                        assertTrue(b.getMinY() >= 0 && b.getMaxY() <= size[1], name + " 버튼 세로 범위");
                     }
-                    double title = ((javafx.scene.control.Label) screen.lookup(".p2p-title")).getFont().getSize();
-                    if (size[0] == 960) baseTitle = title;
-                    if (size[0] == 1920) assertTrue(title > baseTitle * 1.3, name + " 큰 창에서 글자 확대");
                     capture(scene, name);
                 } finally {
                     stage.close();
