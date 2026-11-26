@@ -80,9 +80,9 @@ class ModernBonusTest {
 
     @Test void attackCountsFollowTheDemoRules() {
         assertEquals(0, ModernBonus.attackLines(1, Spin.NONE, false, 1));
-        assertEquals(1, ModernBonus.attackLines(2, Spin.NONE, false, 1), "더블");
-        assertEquals(2, ModernBonus.attackLines(3, Spin.NONE, false, 1), "트리플");
-        assertEquals(4, ModernBonus.attackLines(4, Spin.NONE, false, 1), "테트리스");
+        assertEquals(2, ModernBonus.attackLines(2, Spin.NONE, false, 1), "main과 같다: 2줄 삭제 = 2줄 공격");
+        assertEquals(3, ModernBonus.attackLines(3, Spin.NONE, false, 1), "3줄 삭제 = 3줄 공격");
+        assertEquals(4, ModernBonus.attackLines(4, Spin.NONE, false, 1), "4줄 삭제 = 4줄 공격");
         assertEquals(2, ModernBonus.attackLines(1, Spin.FULL, false, 1), "T-스핀 싱글");
         assertEquals(6, ModernBonus.attackLines(3, Spin.FULL, false, 1), "T-스핀 트리플");
         assertEquals(0, ModernBonus.attackLines(1, Spin.MINI, false, 1), "미니는 싱글과 같다");

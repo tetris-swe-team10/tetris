@@ -7,8 +7,8 @@ public final class ModernBonus {
     private static final int[] SPIN_POINTS = {0, 800, 1200, 1600};
     private static final int[] MINI_POINTS = {0, 200, 400};
     private static final int COMBO_POINTS = 50;
-    /** 참고 글 공격량 표: 싱글·더블·트리플·테트리스. */
-    private static final int[] LINE_ATTACK = {0, 0, 1, 2, 4};
+    /** 기본 공격량은 main(요구사항 V-3, D-009)과 같다: 2줄 이상 삭제하면 지운 줄 수만큼. 싱글은 0. */
+    private static final int[] LINE_ATTACK = {0, 0, 2, 3, 4};
     private static final int T_SPIN_ATTACK_PER_LINE = 2;
     private static final int BACK_TO_BACK_ATTACK = 1;
 
@@ -102,8 +102,9 @@ public final class ModernBonus {
     }
 
     /**
-     * 대전 공격 줄 수(참고 글 표). 싱글·더블·트리플·테트리스 = 0·1·2·4, 정식 T-스핀은 지운 줄 × 2(미니는 일반과 같음),
-     * 백투백 +1, 콤보는 comboAttack(연속 삭제 횟수 - 1). 올 클리어 보너스는 글에 정확한 값이 없어 넣지 않았다.
+     * 대전 공격 줄 수. 기본은 main과 같고(싱글 0, 2·3·4줄 삭제는 그 줄 수), 그 위에 시연용 보너스를 더한다:
+     * 정식 T-스핀은 지운 줄 × 2(미니는 일반과 같음), 백투백 +1, 콤보는 comboAttack(연속 삭제 횟수 - 1)(참고 글 표).
+     * 올 클리어 보너스는 글에 정확한 값이 없어 넣지 않았다.
      */
     public static int attackLines(int lines, Spin spin, boolean backToBack, int comboCount) {
         if (lines <= 0) return 0;
