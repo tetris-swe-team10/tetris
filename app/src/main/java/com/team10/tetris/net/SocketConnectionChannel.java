@@ -147,6 +147,18 @@ public final class SocketConnectionChannel implements ConnectionChannel {
         return channel;
     }
 
+    /**
+     * 이미 접속을 받은 소켓을 채널로 감싼다. 여러 접속을 직접 받는 서버(다인 대전)가 접속마다 하나씩 만든다.
+     * 1:1 서버·클라이언트와 같은 직렬화·입력 필터·연결 점검을 쓴다. 콜백은 {@code uiExecutor}에서 실행한다.
+     */
+    public static SocketConnectionChannel accepted(Socket accepted, Executor uiExecutor) {
+        Objects.requireNonNull(accepted);
+        SocketConnectionChannel channel = new SocketConnectionChannel(uiExecutor, ConnectionHealth.Settings.DEFAULT);
+        channel.socket = accepted;
+        channel.startThread("p2p-session", () -> channel.communicate(accepted));
+        return channel;
+    }
+
     /** 서버가 연 포트. 클라이언트이거나 이미 닫혔으면 -1. */
     public int localPort() {
         ServerSocket server = serverSocket;

@@ -34,6 +34,7 @@ public final class P2pConnectScreen extends P2pScreen {
     private final P2pConnectFlow flow;
     private final Runnable onExit;
     private TextField addressField;
+    private Runnable onMultiVersus;
 
     public P2pConnectScreen(P2pConnectFlow flow, Runnable onExit) {
         this.flow = Objects.requireNonNull(flow);
@@ -42,7 +43,16 @@ public final class P2pConnectScreen extends P2pScreen {
         render();
     }
 
-    /** 현재 단계 (테스트용). */
+    /**
+     * 첫 화면에 3~4명이 하는 다인 대전(도전 과제, 시연용 브랜치) 입구를 보여 준다. null이면 보여 주지 않는다.
+     * 1:1 P2P 흐름은 바뀌지 않는다.
+     */
+    public void setOnMultiVersus(Runnable onMultiVersus) {
+        this.onMultiVersus = onMultiVersus;
+        render();
+    }
+
+        /** 현재 단계 (테스트용). */
     Step step() {
         return flow.step();
     }
@@ -81,10 +91,14 @@ public final class P2pConnectScreen extends P2pScreen {
             Label notice = label(flow.notice(), flow.noticeIsError() ? "p2p-notice" : "p2p-description");
             if (flow.noticeIsError()) notice.getStyleClass().add("error");
             notice.setWrapText(true);
-            notice.setPrefWidth(600);
+            notice.setPrefWidth(onMultiVersus == null ? 600 : 440);
             nodes.add(at(notice, 56, 536));
         }
         nodes.add(guide(GUIDE));
+        if (onMultiVersus != null) {
+            Runnable openMulti = onMultiVersus;
+            nodes.add(place(secondary("다인 대전 (3~4명) ▶", openMulti::run), 512, 548, 200, 44));
+        }
         nodes.add(place(secondary("시작 화면으로", this::goBack), 724, 548, 180, 44));
         return nodes;
     }

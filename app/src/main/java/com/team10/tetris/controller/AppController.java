@@ -29,6 +29,13 @@ import com.team10.tetris.screen.p2p.P2pLobbyFlow;
 import com.team10.tetris.screen.p2p.P2pLobbyScreen;
 import com.team10.tetris.p2p.P2pGameScreenLauncher;
 import com.team10.tetris.screen.p2p.RecentHosts;
+import com.team10.tetris.multi.MultiConnector;
+import com.team10.tetris.multi.MultiGameScreenLauncher;
+import com.team10.tetris.multi.MultiLobbyFlow;
+import com.team10.tetris.multi.MultiServer;
+import com.team10.tetris.screen.p2p.MultiConnectFlow;
+import com.team10.tetris.screen.p2p.MultiConnectScreen;
+import com.team10.tetris.screen.p2p.MultiLobbyScreen;
 import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.PauseSettingsPane;
@@ -122,6 +129,7 @@ public final class AppController {
         flow.setOnConnected(this::showP2pLobby);
         if (!notice.isEmpty()) flow.showNotice(notice, error);
         P2pConnectScreen view = new P2pConnectScreen(flow, this::showStartMenu);
+        view.setOnMultiVersus(this::showMultiConnect);
         showScreen(view);
         view.focusDefault();
     }
@@ -137,6 +145,42 @@ public final class AppController {
             view.focusDefault();
         });
         lobby.setOnLeave(this::showP2pConnect);
+        showScreen(view);
+        view.focusDefault();
+        lobby.start();
+    }
+
+    /** 다인 대전(도전 과제, 3~4명) 첫 화면: 닉네임, 방 만들기 / 들어가기. P2P 대전 첫 화면에서 들어온다. */
+    private void showMultiConnect() {
+        showMultiConnect("");
+    }
+
+    private String multiNickname = "";
+
+    private void showMultiConnect(String notice) {
+        MultiConnectFlow flow = new MultiConnectFlow(MultiConnector.socket(), new RecentHosts(RecentHosts.defaultFile()));
+        flow.setName(multiNickname);
+        flow.setOnJoined((channel, myId, server) -> {
+            multiNickname = flow.name();
+            showMultiLobby(channel, myId, server);
+        });
+        if (!notice.isEmpty()) flow.showNotice(notice, true);
+        MultiConnectScreen view = new MultiConnectScreen(flow, this::showP2pConnect);
+        showScreen(view);
+        view.focusDefault();
+    }
+
+    /** 다인 대기실. 방장이 시작하면 다인 게임 화면으로 넘어간다. */
+    private void showMultiLobby(ConnectionChannel channel, int myId, MultiServer server) {
+        MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
+                settings.isColorBlindMode());
+        MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
+        MultiLobbyScreen view = new MultiLobbyScreen(lobby);
+        lobby.setOnReturnToLobby(() -> {
+            showScreen(view);
+            view.focusDefault();
+        });
+        lobby.setOnLeave(this::showMultiConnect);
         showScreen(view);
         view.focusDefault();
         lobby.start();
