@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import com.team10.tetris.App;
+import com.team10.tetris.audio.MenuMusic;
 import com.team10.tetris.achievement.AchievementManager;
 import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.GameConfig;
@@ -62,6 +63,7 @@ public final class AppController {
     private final GameSettings settings;
     private final ScoreboardManager scoreboardManager;
     private final AchievementManager achievements;
+    private final MenuMusic menuMusic = new MenuMusic();
     private Scene scene;
     private Difficulty lastSelectedDifficulty = Difficulty.NORMAL;
 
@@ -80,6 +82,8 @@ public final class AppController {
     public void start() {
         StartScreen startScreen = createStartScreen();
         scene = new Scene(startScreen, WINDOW_WIDTH, WINDOW_HEIGHT);
+        scene.rootProperty().addListener((observable, previous, current) -> menuMusic.updateForScreen(current));
+        stage.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, event -> menuMusic.close());
         addStylesheet("start-screen.css");
         addStylesheet("settings.css");
         stage.setTitle("Tetris");
@@ -87,6 +91,7 @@ public final class AppController {
         stage.setMinHeight(560);
         stage.setScene(scene);
         stage.show();
+        menuMusic.updateForScreen(startScreen);
         applyDisplayMode(settings.getDisplayMode());
         startScreen.requestMenuFocus();
     }
@@ -129,7 +134,10 @@ public final class AppController {
     /** P2P 대기실. 시작하면 P2P 게임 화면으로 넘어간다. */
     private void showP2pLobby(ConnectionChannel channel, P2pRole role) {
         P2pGameLauncher launcher = new P2pGameScreenLauncher(this::showScreen, settings.getKeyBindings(), settings.isColorBlindMode(),
-                outcome -> AchievementToast.showAll(stage, achievements.recordP2pResult(outcome)));
+                outcome -> {
+                    menuMusic.pause();
+                    AchievementToast.showAll(stage, achievements.recordP2pResult(outcome));
+                });
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
         P2pLobbyScreen view = new P2pLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {
@@ -158,6 +166,7 @@ public final class AppController {
         LocalVersusView view = new LocalVersusView(
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
                 () -> showVersus(config), this::showStartMenu);
+        view.setOnFinished(result -> menuMusic.pause());
         showScreen(view);
     }
 

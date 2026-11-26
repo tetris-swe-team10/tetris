@@ -10,6 +10,8 @@
 
 ## 현재 진행
 
+- 2026-11-26 도구별 작업: Codex는 `A-codex` 하나를 계속 사용하며 현재 [메뉴·게임 배경음](docs/menu-music.md)을 구현한다. 담당 파일은 `audio/MenuMusic`, `MusicPlaylist`, 해당 테스트·MP3, `AppController`의 음악·종료 콜백 연결이다. Claude 작업은 `A-claude`로 구분하고 해당 파일 변경이 필요하면 먼저 연동한다. 새 라이브러리는 추가하지 않는다. 배경음은 요구사항 밖 추가 기능이므로 PR base는 `demo-main`으로 지정하고 main에는 병합하지 않는다. 양쪽 운영 규칙은 docs/ai-guide.md 3-1절을 따른다.
+
 - A의 다음 작업은 [평가 절차](docs/tasks/A-evaluation.md)의 실제 플레이 결과 기록과 [아이템 테스트 추적표](docs/item-requirements.md) 확인이다. B/C 구현·디자인·공용 렌더러 연동은 각 팀원에게 맡긴다는 최신 사용자 지시를 따른다. 새 기능을 임의로 추가하지 않는다.
 
 - A의 같은 PC 대전 [PR #59](https://github.com/tetris-swe-team10/tetris/pull/59)와 B 리팩토링 [PR #64](https://github.com/tetris-swe-team10/tetris/pull/64)는 2026-11-17 사용자 지시로 리뷰·보완 후 main에 병합했다. [A 할 일](docs/tasks/A-local-versus.md).
