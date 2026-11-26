@@ -88,6 +88,13 @@ public class GameEngine {
     private int landingCount;
     /** 시연용 현대 규칙: 회전 킥과 바닥 접촉 시 고정 지연 리셋(인피니티). */
     private boolean modernRules;
+    private boolean lastMoveRotation;
+    private ModernBonus.Spin pendingSpin = ModernBonus.Spin.NONE;
+    private boolean backToBack;
+    private int comboCount;
+    private int bonusLines, bonusCombo;
+    private ModernBonus.Spin bonusSpin = ModernBonus.Spin.NONE;
+    private boolean bonusBackToBack;
 
     /**
      * 실제 게임이 쓰는 생성자. 시연용 현대 규칙(Normal 7-bag, 벽 킥, 인피니티)을 켠다.
@@ -158,6 +165,7 @@ public class GameEngine {
             placed = board.canPlace(out);
         }
         holdUsed = true;
+        lastMoveRotation = false;
         if (!placed) {
             state = GameState.GAME_OVER;
             penalties.reset();
@@ -235,7 +243,7 @@ public class GameEngine {
         if (state != GameState.PLAYING) return false;
         if (currentBlock instanceof WeightPiece weight && weight.isAnchored()) return false;
         currentBlock.move(0, delta);
-        if (board.canPlace(currentBlock)) return true;
+        if (board.canPlace(currentBlock)) { lastMoveRotation = false; return true; }
         currentBlock.move(0, -delta);
         return false;
     }
@@ -250,6 +258,7 @@ public class GameEngine {
         }
         currentBlock.moveDown();
         if (board.canPlace(currentBlock)) {
+            lastMoveRotation = false;
             score += scoring.dropPoints(1, dropIntervalMs);
             return true;
         }
@@ -301,6 +310,8 @@ public class GameEngine {
                 if (shape[r][c] != 0) locked.add(new CellPosition(currentBlock.getRow() + r, currentBlock.getCol() + c));
         lastLockedCells = List.copyOf(locked);
         penalties.finishActive();
+        pendingSpin = modernRules && naturalAttackEligible
+                ? ModernBonus.detectTSpin(board, currentBlock, lastMoveRotation) : ModernBonus.Spin.NONE;
         board.lock(currentBlock);
         lastClearedLines = 0;
         Set<Integer> requestedRows = Set.of();
@@ -326,13 +337,34 @@ public class GameEngine {
     private void resolveLockedBoard(Set<Integer> requestedRows) {
         List<Integer> fullRows = board.findFullRows();
         outgoingAttack = AttackLines.EMPTY;
-        if (versusEnabled && naturalAttackEligible && fullRows.size() >= 2) {
-            outgoingAttack = new AttackLines(fullRows.stream().map(row -> {
+        int attackCount = fullRows.size() >= 2 ? fullRows.size() : 0;
+        bonusLines = 0;
+        if (modernRules && naturalAttackEligible) {
+            int lines = fullRows.size();
+            ModernBonus.Spin spin = pendingSpin;
+            if (lines == 0) {
+                comboCount = 0;
+                attackCount = 0;
+            } else {
+                comboCount++;
+                boolean difficult = ModernBonus.isDifficult(lines, spin);
+                bonusLines = lines; bonusSpin = spin; bonusCombo = comboCount;
+                bonusBackToBack = difficult && backToBack;
+                attackCount = ModernBonus.attackLines(lines, spin, bonusBackToBack, comboCount);
+                backToBack = difficult;
+            }
+        }
+        pendingSpin = ModernBonus.Spin.NONE;
+        if (versusEnabled && naturalAttackEligible && attackCount > 0) {
+            List<List<Boolean>> patterns = fullRows.stream().map(row -> {
                 List<Boolean> line = new ArrayList<>();
                 for (int col = 0; col < Board.WIDTH; col++)
                     line.add(board.getCell(row, col) != 0 && !lastLockedCells.contains(new CellPosition(row, col)));
                 return line;
-            }).toList());
+            }).toList();
+            List<List<Boolean>> attackRows = new ArrayList<>();
+            for (int i = 0; i < attackCount; i++) attackRows.add(patterns.get(Math.min(i, patterns.size() - 1)));
+            outgoingAttack = new AttackLines(attackRows);
         }
         Set<Integer> rows = new TreeSet<>(requestedRows);
         rows.addAll(fullRows);
@@ -382,6 +414,10 @@ public class GameEngine {
         int level = previousLevel + 1;
         score += scoring.linePoints(lastClearedLines, level);
         if (board.isBlank()) score += scoring.allClearPoints(lastClearedLines, level);
+        if (modernRules && bonusLines > 0) {
+            score += ModernBonus.bonusPoints(scoring, bonusLines, bonusSpin, bonusBackToBack, bonusCombo, level);
+            bonusLines = 0;
+        }
         int currentLevel = totalClearedLines / LINES_PER_SPEED_UP;
         for (int i = previousLevel; i < currentLevel; i++) increaseSpeed();
         clearingRows = List.of();
@@ -417,7 +453,7 @@ public class GameEngine {
         currentBlock.rotateClockwise();
         for (int[] kick : modernRules ? KICKS : new int[][] {{0, 0}}) {
             currentBlock.move(kick[0], kick[1]);
-            if (board.canPlace(currentBlock)) return true;
+            if (board.canPlace(currentBlock)) { lastMoveRotation = true; return true; }
             currentBlock.move(-kick[0], -kick[1]);
         }
         currentBlock.rotateCounterClockwise();
@@ -442,6 +478,7 @@ public class GameEngine {
     public boolean spawnBlock() {
         if (state != GameState.PLAYING || !board.canPlace(nextBlock)) return false;
         currentBlock = nextBlock;
+        lastMoveRotation = false;
         penalties.activatePending();
         if (config.mode() == GameMode.ITEM && currentBlock.getItem() != null) {
             currentBlock.getItem().item().onSpawn(penalties);
