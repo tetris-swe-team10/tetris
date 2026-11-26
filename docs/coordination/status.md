@@ -2,7 +2,7 @@
 
 ## 2026-11-26 · A/Codex 배경음 demo-main PR 준비
 
-- 이슈: #117. 추가 기능이므로 A-codex → demo-main PR로만 게시한다. main에는 넣지 않는다.
+- 이슈: [#117](https://github.com/tetris-swe-team10/tetris/issues/117), PR: [#118](https://github.com/tetris-swe-team10/tetris/pull/118), 구현 커밋 b183ec9. A-codex → demo-main으로 push·PR 게시 완료. main에는 넣지 않는다.
 - 기준: A-codex와 origin/demo-main 모두 b0c385f. 별도 코드 병합 없이 동일 기준에서 작업했다.
 - A-claude의 main/demo-main 운영 지침(AGENTS.md·ai-guide 3-1절)을 반영하되, 사용자 지정 A-codex 브랜치는 유지했다.
 - 최신 검증: MenuMusicTest 2건, GameMusicPlaybackTest 1건, MenuMusicPlaybackTest 1건, GameFlowTest 4건 총 8건 통과. 실제 MP3 음소거 재생·종료 콜백 검증. 전체 커버리지·완곡 청취·배포 EXE는 미검증.
