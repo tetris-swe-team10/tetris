@@ -27,9 +27,9 @@ public final class VersusKeyBindings {
     }
     public static VersusKeyBindings defaults() {
         Map<Input,KeyCode> keys = new HashMap<>();
-        KeyCode[][] defaults = {{KeyCode.A,KeyCode.D,KeyCode.S,KeyCode.W,KeyCode.SPACE,KeyCode.Q},
-                {KeyCode.LEFT,KeyCode.RIGHT,KeyCode.DOWN,KeyCode.UP,KeyCode.ENTER,KeyCode.SLASH}};
-        GameCommand[] commands = {GameCommand.LEFT,GameCommand.RIGHT,GameCommand.DOWN,GameCommand.ROTATE,GameCommand.HARD_DROP,GameCommand.HOLD};
+        KeyCode[][] defaults = {{KeyCode.A,KeyCode.D,KeyCode.S,KeyCode.W,KeyCode.SPACE },
+                {KeyCode.LEFT,KeyCode.RIGHT,KeyCode.DOWN,KeyCode.UP,KeyCode.ENTER}};
+        GameCommand[] commands = {GameCommand.LEFT,GameCommand.RIGHT,GameCommand.DOWN,GameCommand.ROTATE,GameCommand.HARD_DROP};
         for (PlayerSide p:PlayerSide.values()) for(int i=0;i<commands.length;i++) keys.put(new Input(p,commands[i]),defaults[p.ordinal()][i]);
         return new VersusKeyBindings(keys);
     }
@@ -44,7 +44,6 @@ public final class VersusKeyBindings {
     public static String label(GameCommand command) {
         return switch (command) {
             case HARD_DROP -> "바로 내리기";
-            case HOLD -> "보관";
             default -> GameKeyBindings.label(command);
         };
     }
@@ -63,7 +62,7 @@ public final class VersusKeyBindings {
             Properties p=new Properties(); p.load(reader); Map<Input,KeyCode> keys=new HashMap<>(); VersusKeyBindings fallback=defaults();
             for(PlayerSide side:PlayerSide.values()) for(GameCommand c:GameCommand.values()) {
                 Input input=new Input(side,c);
-                // 예전 파일에는 보관 키가 없으므로 빠진 키는 기본값을 쓴다.
+                // 파일에 없는 키는 기본값을 쓴다.
                 keys.put(input,KeyCode.valueOf(p.getProperty(id(input),fallback.keyFor(input).name())));
             }
             return new VersusKeyBindings(keys);

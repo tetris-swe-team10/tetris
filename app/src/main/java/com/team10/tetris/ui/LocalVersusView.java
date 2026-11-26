@@ -30,14 +30,13 @@ public final class LocalVersusView extends BorderPane {
     public static final Path KEY_FILE = Path.of(System.getProperty("user.home"),".team10-tetris","versus-keys.properties");
     private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
     private static final GameCommand[] KEY_ORDER = {GameCommand.LEFT, GameCommand.RIGHT, GameCommand.ROTATE,
-            GameCommand.DOWN, GameCommand.HARD_DROP, GameCommand.HOLD};
+            GameCommand.DOWN, GameCommand.HARD_DROP};
     private static final double GAUGE_INNER = 417;
 
     private final VersusMatch match;
     private final BoardRenderer renderer;
     private final Canvas[] boards = {new Canvas(200,400),new Canvas(200,400)};
     private final Canvas[] next = {new Canvas(84,84),new Canvas(84,84)};
-    private final Canvas[] hold = {new Canvas(84,84),new Canvas(84,84)};
     private final Region[] gaugeFill = {new Region(),new Region()};
     private final Label[] gaugeText = {new Label(),new Label()};
     private final Label[] scores = {new Label(),new Label()};
@@ -76,7 +75,6 @@ public final class LocalVersusView extends BorderPane {
             size(frame,220,420); frame.setMouseTransparent(true);
             at(boards[i],x+6,90);
             Pane nextPanel=sidePanel("NEXT",next[i],i==0?6:848,84);
-            Pane holdPanel=sidePanel("HOLD",hold[i],i==0?6:848,244);
             Region gauge=at(new Region(),i==0?350:598,84);
             gauge.getStyleClass().add("versus-gauge"); size(gauge,16,420);
             Pane gaugeBox=new Pane(); gaugeBox.setMouseTransparent(true); at(gaugeBox,gauge.getLayoutX(),gauge.getLayoutY());
@@ -92,7 +90,7 @@ public final class LocalVersusView extends BorderPane {
             gaugeText[i].setPrefWidth(60); gaugeText[i].setAlignment(Pos.TOP_CENTER);
             gaugeText[i].setWrapText(true);
             at(gaugeText[i],(i==0?358:606)-30,512);
-            nodes.addAll(List.of(name,scores[i],frame,boards[i],nextPanel,holdPanel,gauge,gaugeBox,gaugeText[i]));
+            nodes.addAll(List.of(name,scores[i],frame,boards[i],nextPanel,gauge,gaugeBox,gaugeText[i]));
         }
         nodes.addAll(centerPanel());
         nodes.addAll(rulesPanel());
@@ -128,7 +126,7 @@ public final class LocalVersusView extends BorderPane {
                 boolean first=held.add(e.getCode());
                 if(first) {
                     match.handle(action.player(),action.command());
-                    if(action.command()!=GameCommand.HARD_DROP && action.command()!=GameCommand.ROTATE && action.command()!=GameCommand.HOLD)
+                    if(action.command()!=GameCommand.HARD_DROP && action.command()!=GameCommand.ROTATE)
                         repeatAfterMs.put(e.getCode(),200);
                 }
                 redraw(); e.consume();
@@ -317,7 +315,7 @@ public final class LocalVersusView extends BorderPane {
     public void redraw() {
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); GameSnapshot s=match.snapshot(side);
-            renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawHold(hold[i],s);
+            renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s);
             scores[i].setText("점수 "+String.format("%06d",s.score())+"  ·  삭제 "+s.totalClearedLines()+"줄");
             int pending=Math.min(AttackLines.MAX_PENDING_LINES,s.pendingAttack().size());
             double height=GAUGE_INNER*pending/AttackLines.MAX_PENDING_LINES;

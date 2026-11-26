@@ -55,7 +55,6 @@ public final class P2pGameView extends BorderPane {
     private final Runnable onLeaveAfterDisconnect;
     private final Canvas[] boards = {new Canvas(240, 480), new Canvas(160, 320)};
     private final Canvas next = new Canvas(84, 84);
-    private final Canvas hold = new Canvas(84, 84);
     private final Region[] gaugeFill = {new Region(), new Region()};
     private final double[] gaugeInner = {497, 337};
     private final Label[] scores = {new Label(), new Label()};
@@ -104,7 +103,6 @@ public final class P2pGameView extends BorderPane {
         waitingOpponent.setWrapText(true);
         at(waitingOpponent, 650, 120);
         Pane nextPanel = sidePanel("NEXT", next, 10, 80);
-        Pane holdPanel = sidePanel("HOLD", hold, 10, 240);
         Region myGauge = gauge(388, 80, 16, 500);
         Region peerGauge = gauge(824, 80, 12, 340);
         for (int i = 0; i < 2; i++) {
@@ -129,7 +127,7 @@ public final class P2pGameView extends BorderPane {
         note.getStyleClass().add("p2p-note");
         at(note, 640, 480);
         nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], waitingOpponent,
-                nextPanel, holdPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
+                nextPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
                 lagWarning, controls, note));
 
         Region sky = new Region();
@@ -258,7 +256,7 @@ public final class P2pGameView extends BorderPane {
         return KeyText.of(keys.keyFor(GameCommand.LEFT)) + " " + KeyText.of(keys.keyFor(GameCommand.RIGHT)) + " 이동  "
                 + KeyText.of(keys.keyFor(GameCommand.ROTATE)) + " 회전  "
                 + KeyText.of(keys.keyFor(GameCommand.DOWN)) + " 내리기  "
-                + "SPACE 바로 내리기  C 보관";
+                + "SPACE 바로 내리기";
     }
 
     // ---- 입력과 진행 ----
@@ -283,8 +281,7 @@ public final class P2pGameView extends BorderPane {
         if (command.isEmpty()) return;
         if (held.add(event.getCode())) {
             match.handle(command.get());
-            if (command.get() != GameCommand.HARD_DROP && command.get() != GameCommand.ROTATE
-                    && command.get() != GameCommand.HOLD) {
+            if (command.get() != GameCommand.HARD_DROP && command.get() != GameCommand.ROTATE) {
                 repeatAfterMs.put(event.getCode(), FIRST_REPEAT_MS);
             }
         }
@@ -324,7 +321,6 @@ public final class P2pGameView extends BorderPane {
         GameSnapshot mine = match.mySnapshot();
         renderer.drawBoard(boards[0], mine);
         renderer.drawNext(next, mine);
-        renderer.drawHold(hold, mine);
         scores[0].setText(scoreText(mine));
         setGauge(0, mine);
         match.opponentSnapshot().ifPresentOrElse(snapshot -> {

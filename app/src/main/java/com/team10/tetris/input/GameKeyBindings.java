@@ -33,7 +33,6 @@ public final class GameKeyBindings {
     public Map<GameCommand, KeyCode> asMap() { return keys; }
     public Optional<GameCommand> commandFor(KeyCode key) {
         if (key == KeyCode.SPACE) return Optional.of(GameCommand.HARD_DROP);
-        if (key == KeyCode.C) return Optional.of(GameCommand.HOLD);
         return keys.entrySet().stream().filter(entry -> entry.getValue() == key).map(Map.Entry::getKey).findFirst();
     }
     public static String label(GameCommand action) {
@@ -45,6 +44,6 @@ public final class GameKeyBindings {
     }
     public String description() {
         return String.join("   ", ACTIONS.stream().map(action -> label(action) + " " + keyFor(action).getName()).toList())
-                + "   SPACE 바로 내리기   C 보관";
+                + "   SPACE 바로 내리기";
     }
 }

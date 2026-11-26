@@ -16,8 +16,6 @@ class GameKeyBindingsTest {
         assertEquals(GameCommand.ROTATE,keys.commandFor(KeyCode.W).orElseThrow());
         assertEquals(GameCommand.DOWN,keys.commandFor(KeyCode.S).orElseThrow());
         assertEquals(GameCommand.HARD_DROP,keys.commandFor(KeyCode.SPACE).orElseThrow());
-        assertEquals(GameCommand.HOLD,keys.commandFor(KeyCode.C).orElseThrow(),"보관은 C 고정");
-        assertTrue(keys.description().contains("C 보관"));
         assertTrue(keys.commandFor(KeyCode.LEFT).isEmpty());
         assertTrue(MenuKeyBindings.defaults().commandFor(KeyCode.UP).isPresent());
         assertThrows(UnsupportedOperationException.class,()->keys.asMap().put(GameCommand.LEFT,KeyCode.Q));

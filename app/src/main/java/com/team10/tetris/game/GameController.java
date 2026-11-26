@@ -14,7 +14,6 @@ public final class GameController {
             case DOWN -> engine.moveDown();
             case ROTATE -> engine.rotateClockwise();
             case HARD_DROP -> { engine.hardDrop(); fallElapsedMs = 0; }
-            case HOLD -> engine.hold();
         }
         if (engine.getState() != GameState.PLAYING || previous != engine.getCurrentBlock()) fallElapsedMs = 0;
     }
