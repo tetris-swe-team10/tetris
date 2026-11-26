@@ -86,10 +86,19 @@ public class GameEngine {
     private int totalClearedLines;
     private int lastClearedLines;
     private int landingCount;
+    /** 시연용 현대 규칙: 회전 킥과 바닥 접촉 시 고정 지연 리셋(인피니티). */
+    private boolean modernRules;
 
+    /**
+     * 실제 게임이 쓰는 생성자. 시연용 현대 규칙(Normal 7-bag, 벽 킥, 인피니티)을 켠다.
+     * 다른 생성자는 기존 동작을 유지한다(테스트·고정 블록 fixture용).
+     */
     public GameEngine(GameConfig config) {
         this(new Board(), null, config,
-                new WeightedPieceGenerator(config.difficulty(), new Random()), new StandardScoringPolicy());
+                config.difficulty() == Difficulty.NORMAL ? new SevenBagGenerator(new Random())
+                        : new WeightedPieceGenerator(config.difficulty(), new Random()),
+                new StandardScoringPolicy());
+        modernRules = true;
     }
     public GameEngine(Board board, Tetromino currentBlock) {
         this(board, currentBlock, GameConfig.DEFAULT,
@@ -391,10 +400,26 @@ public class GameEngine {
             holdUsed = false;
         }
     }
+    /** 바닥이나 쌓인 블록 위에 닿아 있어 한 칸 더 내려갈 수 없는지. */
+    public boolean isGrounded() {
+        if (state != GameState.PLAYING || currentBlock instanceof WeightPiece) return false;
+        currentBlock.move(1, 0);
+        boolean blocked = !board.canPlace(currentBlock);
+        currentBlock.move(-1, 0);
+        return blocked;
+    }
+    public boolean isModernRules() { return modernRules; }
+
+    /** 회전이 막히면 제자리 → 좌우 1·2칸 → 위 1칸(바닥 킥) 순으로 밀어 넣어 본다. 모두 막히면 회전하지 않는다. */
+    private static final int[][] KICKS = {{0, 0}, {0, -1}, {0, 1}, {0, -2}, {0, 2}, {-1, 0}, {-1, -1}, {-1, 1}};
     public boolean rotateClockwise() {
         if (state != GameState.PLAYING || penalties.rotationLocked() || !currentBlock.canRotate()) return false;
         currentBlock.rotateClockwise();
-        if (board.canPlace(currentBlock)) return true;
+        for (int[] kick : modernRules ? KICKS : new int[][] {{0, 0}}) {
+            currentBlock.move(kick[0], kick[1]);
+            if (board.canPlace(currentBlock)) return true;
+            currentBlock.move(-kick[0], -kick[1]);
+        }
         currentBlock.rotateCounterClockwise();
         return false;
     }
