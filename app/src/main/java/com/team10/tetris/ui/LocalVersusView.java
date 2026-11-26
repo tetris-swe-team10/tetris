@@ -56,6 +56,8 @@ public final class LocalVersusView extends BorderPane {
     private boolean resultShown;
     private Consumer<VersusResult> onFinished;
     private final AnimationTimer timer;
+    private DesignStage designStage;
+    private FinishClip finishClip;
 
     public LocalVersusView(VersusMatch match, BoardRenderer renderer, Runnable restart, Runnable menu) {
         this(match,renderer,restart,menu,VersusKeyBindings.load(KEY_FILE));
@@ -117,10 +119,16 @@ public final class LocalVersusView extends BorderPane {
         stage.layer(nodes.toArray(new Node[0]));
         stage.fullBleed(overlayDim);
         stage.layer(pauseOverlay,resultOverlay);
+        designStage=stage;
+        setFinishClip(MediaFinishClip.loadIfPresent());
         setCenter(stage);
 
         setFocusTraversable(true);
         addEventFilter(KeyEvent.KEY_PRESSED,e->{
+            if(finishClip!=null && finishClip.playing()) {
+                if(e.getCode()==KeyCode.ENTER || e.getCode()==KeyCode.ESCAPE || e.getCode()==KeyCode.SPACE) finishClip.skip();
+                e.consume(); return;
+            }
             if(e.getCode()==KeyCode.ESCAPE) {
                 if(!held.contains(e.getCode())) { togglePause(); held.add(e.getCode()); }
                 e.consume(); return;
@@ -249,8 +257,20 @@ public final class LocalVersusView extends BorderPane {
         resultOverlay.setPrefSize(960,640); resultOverlay.setPickOnBounds(false); resultOverlay.setVisible(false);
     }
 
-    /** 대전이 끝나면 승패와 점수를 보여 주고 다시 하기 / 메인 메뉴를 고르게 한다. */
+    /** 승패가 갈린 대전이 끝났을 때 결과 창 전에 재생할 영상. null이면 영상 없이 결과 창만 보여 준다. */
+    public void setFinishClip(FinishClip clip) {
+        if(finishClip!=null) designStage.getChildren().remove(finishClip.view());
+        finishClip=clip;
+        if(clip!=null) designStage.fullBleed(clip.view());
+    }
+
     private void showResult(VersusResult r) {
+        if(finishClip!=null && !r.isDraw()) finishClip.play(()->showResultPanel(r));
+        else showResultPanel(r);
+    }
+
+    /** 대전이 끝나면 승패와 점수를 보여 주고 다시 하기 / 메인 메뉴를 고르게 한다. */
+    private void showResultPanel(VersusResult r) {
         Pane panel=panel(500,380);
         panel.getStyleClass().add("versus-result");
         Label title=new Label(r.isDraw()?"무승부":"PLAYER "+(r.winner().ordinal()+1)+" 승리");
