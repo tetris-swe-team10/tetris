@@ -53,13 +53,13 @@ class BlockPaletteTest {
 
     @Test
     void normalModeUsesDesignColors() {
-        assertColor("#22C7E8", BlockPalette.NORMAL, TetrominoType.I);
-        assertColor("#F4C430", BlockPalette.NORMAL, TetrominoType.O);
-        assertColor("#A45ADD", BlockPalette.NORMAL, TetrominoType.T);
-        assertColor("#00A69C", BlockPalette.NORMAL, TetrominoType.S);
-        assertColor("#E83E8C", BlockPalette.NORMAL, TetrominoType.Z);
-        assertColor("#315BD6", BlockPalette.NORMAL, TetrominoType.J);
-        assertColor("#F08A24", BlockPalette.NORMAL, TetrominoType.L);
+        assertColor("#508CA3", BlockPalette.NORMAL, TetrominoType.I);
+        assertColor("#BF973D", BlockPalette.NORMAL, TetrominoType.O);
+        assertColor("#8D547E", BlockPalette.NORMAL, TetrominoType.T);
+        assertColor("#5E8E44", BlockPalette.NORMAL, TetrominoType.S);
+        assertColor("#A44637", BlockPalette.NORMAL, TetrominoType.Z);
+        assertColor("#486099", BlockPalette.NORMAL, TetrominoType.J);
+        assertColor("#BD703A", BlockPalette.NORMAL, TetrominoType.L);
     }
 
     @Test
@@ -74,9 +74,9 @@ class BlockPaletteTest {
     }
 
     @Test
-    void normalModeHasNoPatterns() {
+    void normalModeUsesTheStoneBrickTexture() {
         for (TetrominoType type : TetrominoType.values()) {
-            assertEquals(BlockPattern.NONE, BlockPalette.NORMAL.styleOf(type).pattern());
+            assertEquals(BlockPattern.STONE, BlockPalette.NORMAL.styleOf(type).pattern());
         }
     }
 

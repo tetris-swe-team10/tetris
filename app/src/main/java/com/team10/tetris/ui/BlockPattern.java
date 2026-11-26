@@ -9,5 +9,7 @@ public enum BlockPattern {
     DIAGONAL_RIGHT,
     DIAGONAL_LEFT,
     VERTICAL_LINES,
-    CROSS_DIAGONAL
+    CROSS_DIAGONAL,
+    /** V12 돌 벽돌 질감(색맹 모드가 아닌 일반 블록). {@link BrickTexture}로 그린다. */
+    STONE
 }

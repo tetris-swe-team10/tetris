@@ -27,13 +27,13 @@ public enum BlockPalette {
     private static final Map<TetrominoType, BlockStyle> COLOR_BLIND_STYLES = new EnumMap<>(TetrominoType.class);
 
     static {
-        NORMAL_STYLES.put(TetrominoType.I, BlockStyle.plain(Color.web("#22C7E8")));
-        NORMAL_STYLES.put(TetrominoType.O, BlockStyle.plain(Color.web("#F4C430")));
-        NORMAL_STYLES.put(TetrominoType.T, BlockStyle.plain(Color.web("#A45ADD")));
-        NORMAL_STYLES.put(TetrominoType.S, BlockStyle.plain(Color.web("#00A69C")));
-        NORMAL_STYLES.put(TetrominoType.Z, BlockStyle.plain(Color.web("#E83E8C")));
-        NORMAL_STYLES.put(TetrominoType.J, BlockStyle.plain(Color.web("#315BD6")));
-        NORMAL_STYLES.put(TetrominoType.L, BlockStyle.plain(Color.web("#F08A24")));
+        NORMAL_STYLES.put(TetrominoType.I, BlockStyle.stone(Color.web("#508CA3")));
+        NORMAL_STYLES.put(TetrominoType.O, BlockStyle.stone(Color.web("#BF973D")));
+        NORMAL_STYLES.put(TetrominoType.T, BlockStyle.stone(Color.web("#8D547E")));
+        NORMAL_STYLES.put(TetrominoType.S, BlockStyle.stone(Color.web("#5E8E44")));
+        NORMAL_STYLES.put(TetrominoType.Z, BlockStyle.stone(Color.web("#A44637")));
+        NORMAL_STYLES.put(TetrominoType.J, BlockStyle.stone(Color.web("#486099")));
+        NORMAL_STYLES.put(TetrominoType.L, BlockStyle.stone(Color.web("#BD703A")));
 
         COLOR_BLIND_STYLES.put(TetrominoType.I,
                 new BlockStyle(Color.web("#B3E5FC"), BlockPattern.HORIZONTAL_LINES, DARK_PATTERN));

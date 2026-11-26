@@ -44,6 +44,18 @@ class CanvasBoardRendererTest {
                 List.of(), types, false, false, List.of(), false, garbage, AttackLines.EMPTY);
     }
 
+    /** 돌 벽돌 질감은 칸 안에서 밝기가 조금씩 달라서, 칸 한가운데 색이 팔레트 색과 가까운지로 확인한다. */
+    private static boolean close(Color expected, Color actual) {
+        return Math.abs(expected.getRed() - actual.getRed()) < 0.2 && Math.abs(expected.getGreen() - actual.getGreen()) < 0.2
+                && Math.abs(expected.getBlue() - actual.getBlue()) < 0.2;
+    }
+
+    private static void assertClose(Color expected, Color actual) { assertClose(expected, actual, ""); }
+
+    private static void assertClose(Color expected, Color actual, String message) {
+        assertTrue(close(expected, actual), message + " expected≈" + expected + " but was " + actual);
+    }
+
     private static Color centerOf(WritableImage image, double cell, int row, int col) {
         return image.getPixelReader().getColor((int) (col * cell + cell / 2), (int) (row * cell + cell / 2));
     }
@@ -85,8 +97,8 @@ class CanvasBoardRendererTest {
             renderer.drawBoard(canvas, bottomRowSnapshot());
             WritableImage image = canvas.snapshot(null, null);
 
-            assertEquals(CanvasBoardRenderer.GARBAGE.fill(), centerOf(image, 28, BOTTOM, 0), "공격 칸은 회색");
-            assertEquals(Color.web("#22C7E8"), centerOf(image, 28, BOTTOM, 1), "일반 칸은 팔레트 색");
+            assertClose(CanvasBoardRenderer.GARBAGE.fill(), centerOf(image, 28, BOTTOM, 0), "공격 칸은 회색");
+            assertClose(BlockPalette.NORMAL.styleOf(com.team10.tetris.game.TetrominoType.I).fill(), centerOf(image, 28, BOTTOM, 1), "일반 칸은 팔레트 색");
             assertEquals(CanvasBoardRenderer.BOARD_BACKGROUND, centerOf(image, 28, BOTTOM, 2), "빈칸은 배경");
         });
     }
@@ -99,8 +111,8 @@ class CanvasBoardRendererTest {
             renderer.drawBoard(canvas, bottomRowSnapshot());
             WritableImage image = canvas.snapshot(null, null);
 
-            assertEquals(CanvasBoardRenderer.GARBAGE.fill(), centerOf(image, 28, BOTTOM, 0));
-            assertNotEquals(Color.web("#22C7E8"), centerOf(image, 28, BOTTOM, 1), "색맹 팔레트로 바뀜");
+            assertClose(CanvasBoardRenderer.GARBAGE.fill(), centerOf(image, 28, BOTTOM, 0));
+            assertFalse(close(BlockPalette.NORMAL.styleOf(com.team10.tetris.game.TetrominoType.I).fill(), centerOf(image, 28, BOTTOM, 1)), "색맹 팔레트로 바뀜");
         });
     }
 
@@ -111,8 +123,8 @@ class CanvasBoardRendererTest {
             renderer.drawBoard(canvas, bottomRowSnapshot());
             WritableImage image = canvas.snapshot(null, null);
 
-            assertEquals(CanvasBoardRenderer.GARBAGE.fill(), centerOf(image, 16, BOTTOM, 0));
-            assertEquals(Color.web("#22C7E8"), centerOf(image, 16, BOTTOM, 1));
+            assertClose(CanvasBoardRenderer.GARBAGE.fill(), centerOf(image, 16, BOTTOM, 0));
+            assertClose(BlockPalette.NORMAL.styleOf(com.team10.tetris.game.TetrominoType.I).fill(), centerOf(image, 16, BOTTOM, 1), "칸 크기가 달라도 팔레트 색");
         });
     }
 
@@ -128,10 +140,10 @@ class CanvasBoardRendererTest {
             WritableImage image = canvas.snapshot(null, null);
 
             // 마지막 줄(holeAtNine)이 맨 아래, 그 위에 첫 줄(holeAtZero)
-            assertEquals(CanvasBoardRenderer.GARBAGE.fill(), centerOf(image, 10, 9, 0));
+            assertClose(CanvasBoardRenderer.GARBAGE.fill(), centerOf(image, 10, 9, 0));
             assertEquals(CanvasBoardRenderer.PANEL_BACKGROUND, centerOf(image, 10, 9, 9));
             assertEquals(CanvasBoardRenderer.PANEL_BACKGROUND, centerOf(image, 10, 8, 0));
-            assertEquals(CanvasBoardRenderer.GARBAGE.fill(), centerOf(image, 10, 8, 9));
+            assertClose(CanvasBoardRenderer.GARBAGE.fill(), centerOf(image, 10, 8, 9));
             assertEquals(CanvasBoardRenderer.PANEL_BACKGROUND, centerOf(image, 10, 7, 5), "그 위는 비어 있음");
         });
     }
@@ -157,7 +169,7 @@ class CanvasBoardRendererTest {
             renderer.drawNext(canvas, bottomRowSnapshot());
             WritableImage image = canvas.snapshot(null, null);
 
-            assertEquals(Color.web("#F4C430"), image.getPixelReader().getColor(48, 48));
+            assertClose(BlockPalette.NORMAL.styleOf(com.team10.tetris.game.TetrominoType.O).fill(), image.getPixelReader().getColor(48, 48), "NEXT 칸의 O 블록");
             assertEquals(CanvasBoardRenderer.PANEL_BACKGROUND, image.getPixelReader().getColor(10, 10));
         });
     }

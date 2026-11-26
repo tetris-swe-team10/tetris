@@ -31,7 +31,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
     static final Color PANEL_BACKGROUND = Color.web("#1A1411");
 
     /** 상대에게 받은 공격 줄의 회색 칸(V-5). 팔레트와 관계없이 같은 회색이다. */
-    static final BlockStyle GARBAGE = BlockStyle.plain(Color.web("#6B7280"));
+    static final BlockStyle GARBAGE = BlockStyle.stone(Color.web("#77726B"));
 
     private BlockPalette palette = BlockPalette.NORMAL;
 
@@ -290,6 +290,12 @@ public final class CanvasBoardRenderer implements BoardRenderer {
 
     // 블록 한 칸: 채우기 → 무늬 → 외곽선
     private static void drawBlock(GraphicsContext gc, double x, double y, double size, BlockStyle style) {
+        if (style.pattern() == BlockPattern.STONE) {
+            // 돌 벽돌 질감은 미리 만든 그림을 그대로 붙인다(칸마다 점을 찍으면 매 프레임 너무 많이 그려야 한다).
+            gc.setImageSmoothing(false);
+            gc.drawImage(BrickTexture.of(style.fill(), (int) Math.round(size)), x, y, size, size);
+            return;
+        }
         gc.setFill(style.fill());
         gc.fillRect(x, y, size, size);
 
