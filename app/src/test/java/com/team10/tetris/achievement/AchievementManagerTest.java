@@ -2,7 +2,8 @@ package com.team10.tetris.achievement;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.team10.tetris.p2p.P2pMatch.Outcome;
+import com.team10.tetris.game.versus.PlayerSide;
+import com.team10.tetris.game.versus.VersusResult;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +15,8 @@ class AchievementManagerTest {
     @TempDir Path dir;
 
     private AchievementManager manager() { return new AchievementManager(dir.resolve("achievements.properties")); }
+    private static VersusResult win(PlayerSide side) { return new VersusResult(side, VersusResult.Reason.TOPPED_OUT); }
+    private static VersusResult draw() { return new VersusResult(null, VersusResult.Reason.TIME_UP); }
 
     @Test void scoreThresholdsUnlockOnceEach() {
         AchievementManager m = manager();
@@ -23,76 +26,59 @@ class AchievementManagerTest {
         assertEquals(List.of(), m.recordScore(99_999));
     }
 
-    @Test void firstWinUnlocksOnlyOnTheFirstP2pWin() {
+    @Test void firstWinUnlocksOnlyOnTheFirstWin() {
         AchievementManager m = manager();
-        assertEquals(List.of(), m.recordP2pResult(Outcome.DRAW));
-        assertEquals(List.of(), m.recordP2pResult(Outcome.LOSE));
-        assertEquals(List.of(Achievement.FIRST_WIN), m.recordP2pResult(Outcome.WIN));
-        assertEquals(List.of(), m.recordP2pResult(Outcome.WIN));
+        assertEquals(List.of(), m.recordVersusResult(draw()));
+        assertEquals(List.of(Achievement.FIRST_WIN), m.recordVersusResult(win(PlayerSide.PLAYER1)));
+        assertEquals(List.of(), m.recordVersusResult(win(PlayerSide.PLAYER2)));
     }
 
-    @Test void fiveWinsAreCountedEvenWithLossesInBetween() {
+    @Test void fiveWinsAreCountedPerSideEvenWithLossesInBetween() {
         AchievementManager m = manager();
         for (int i = 0; i < 4; i++) {
-            m.recordP2pResult(Outcome.WIN);
-            m.recordP2pResult(Outcome.LOSE);
+            m.recordVersusResult(win(PlayerSide.PLAYER1));
+            m.recordVersusResult(win(PlayerSide.PLAYER2)); // 서로 번갈아 이겨도 각자의 승수는 그대로 쌓인다
         }
         assertFalse(m.isUnlocked(Achievement.WINS_5));
-        assertEquals(List.of(Achievement.WINS_5), m.recordP2pResult(Outcome.WIN));
-        assertEquals(5, m.wins());
+        assertEquals(List.of(Achievement.WINS_5), m.recordVersusResult(win(PlayerSide.PLAYER1)));
+        assertEquals(5, m.wins(PlayerSide.PLAYER1));
+        assertEquals(4, m.wins(PlayerSide.PLAYER2));
     }
 
     @Test void streakNeedsFiveInARowAndIsBrokenByLossOrDraw() {
         AchievementManager m = manager();
-        for (int i = 0; i < 4; i++) m.recordP2pResult(Outcome.WIN);
-        assertEquals(4, m.streak());
-        m.recordP2pResult(Outcome.DRAW);
-        assertEquals(0, m.streak());
-        for (int i = 0; i < 4; i++) m.recordP2pResult(Outcome.WIN);
-        m.recordP2pResult(Outcome.LOSE);
-        assertEquals(0, m.streak());
+        for (int i = 0; i < 4; i++) m.recordVersusResult(win(PlayerSide.PLAYER1));
+        assertEquals(4, m.streak(PlayerSide.PLAYER1));
+        m.recordVersusResult(draw());
+        assertEquals(0, m.streak(PlayerSide.PLAYER1));
+        for (int i = 0; i < 4; i++) m.recordVersusResult(win(PlayerSide.PLAYER1));
+        m.recordVersusResult(win(PlayerSide.PLAYER2));
+        assertEquals(0, m.streak(PlayerSide.PLAYER1));
         assertFalse(m.isUnlocked(Achievement.STREAK_5));
-        for (int i = 0; i < 4; i++) m.recordP2pResult(Outcome.WIN);
-        assertEquals(List.of(Achievement.STREAK_5), m.recordP2pResult(Outcome.WIN));
-    }
-
-    @Test void aDisconnectChangesNothing() {
-        AchievementManager m = manager();
-        for (int i = 0; i < 3; i++) m.recordP2pResult(Outcome.WIN);
-        assertEquals(List.of(), m.recordP2pResult(Outcome.DISCONNECTED));
-        assertEquals(3, m.wins());
-        assertEquals(3, m.streak());
+        for (int i = 0; i < 4; i++) m.recordVersusResult(win(PlayerSide.PLAYER1));
+        assertEquals(List.of(Achievement.STREAK_5), m.recordVersusResult(win(PlayerSide.PLAYER1)));
     }
 
     @Test void progressSurvivesRestartAndDoesNotUnlockTwice() {
         AchievementManager first = manager();
         first.recordScore(1_500);
-        for (int i = 0; i < 3; i++) first.recordP2pResult(Outcome.WIN);
+        for (int i = 0; i < 3; i++) first.recordVersusResult(win(PlayerSide.PLAYER2));
         AchievementManager second = manager();
         assertTrue(second.isUnlocked(Achievement.SCORE_1000));
         assertTrue(second.isUnlocked(Achievement.FIRST_WIN));
-        assertEquals(3, second.wins());
-        assertEquals(3, second.streak());
+        assertEquals(3, second.wins(PlayerSide.PLAYER2));
+        assertEquals(3, second.streak(PlayerSide.PLAYER2));
         assertEquals(List.of(), second.recordScore(1_500));
-        assertEquals(List.of(), second.recordP2pResult(Outcome.WIN));
-    }
-
-    @Test void oldPerSideWinCountsFromLocalPlayAreIgnored() throws IOException {
-        Path file = dir.resolve("achievements.properties");
-        Files.writeString(file, "unlocked=FIRST_WIN\nwins.PLAYER1=4\nstreak.PLAYER1=4\n");
-        AchievementManager m = new AchievementManager(file);
-        assertEquals(0, m.wins(), "같은 PC 대전으로 쌓은 승수는 세지 않는다");
-        assertEquals(0, m.streak());
-        assertTrue(m.isUnlocked(Achievement.FIRST_WIN), "이미 달성한 도전과제는 그대로");
+        assertEquals(List.of(), second.recordVersusResult(win(PlayerSide.PLAYER2)));
     }
 
     @Test void brokenFileStartsOverAndIsReplacedOnNextSave() throws IOException {
         Path file = dir.resolve("achievements.properties");
-        Files.writeString(file, "unlocked=NOPE,FIRST_WIN\nwins=abc\nstreak=-4\n");
+        Files.writeString(file, "unlocked=NOPE,FIRST_WIN\nwins.PLAYER1=abc\nstreak.PLAYER1=-4\n");
         AchievementManager m = new AchievementManager(file);
         assertTrue(m.isUnlocked(Achievement.FIRST_WIN));
-        assertEquals(0, m.wins());
-        assertEquals(0, m.streak());
+        assertEquals(0, m.wins(PlayerSide.PLAYER1));
+        assertEquals(0, m.streak(PlayerSide.PLAYER1));
         m.recordScore(1_000);
         assertTrue(new AchievementManager(file).isUnlocked(Achievement.SCORE_1000));
     }

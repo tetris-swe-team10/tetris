@@ -201,37 +201,6 @@ class P2pGameViewTest {
         });
     }
 
-    @Test
-    void outcomeIsReportedExactlyOnceForAchievements() throws Exception {
-        onFx(() -> {
-            Stage stage = new Stage();
-            try {
-                LinkedFakeChannels link = new LinkedFakeChannels();
-                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
-                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
-                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
-                server.install();
-                client.install();
-                java.util.List<P2pMatch.Outcome> reported = new java.util.ArrayList<>();
-                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
-                view.setFinishClip(null);
-                view.setOnOutcome(reported::add);
-                Scene scene = new Scene(view, 960, 640);
-                stage.setScene(scene);
-                stage.show();
-                view.redraw();
-                assertTrue(reported.isEmpty(), "진행 중에는 전달하지 않는다");
-                topOut(client);
-                server.advance(P2pMatch.TOP_OUT_GRACE_MS);
-                view.redraw();
-                view.redraw();
-                assertEquals(java.util.List.of(P2pMatch.Outcome.LOSE), reported, "승패가 정해지면 한 번만 전달한다");
-            } finally {
-                stage.close();
-            }
-        });
-    }
-
     private static int peerViewOfMyColumn(P2pMatch peer) {
         return peer.opponentSnapshot().orElseThrow().currentBlock().col();
     }
