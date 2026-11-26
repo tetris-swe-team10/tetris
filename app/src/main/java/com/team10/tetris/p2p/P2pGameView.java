@@ -19,8 +19,6 @@ import com.team10.tetris.net.P2pRole;
 import com.team10.tetris.ui.AppFonts;
 import com.team10.tetris.ui.BoardRenderer;
 import com.team10.tetris.ui.DesignStage;
-import com.team10.tetris.ui.FinishClip;
-import com.team10.tetris.ui.MediaFinishClip;
 import com.team10.tetris.ui.KeyText;
 
 import javafx.animation.AnimationTimer;
@@ -73,8 +71,6 @@ public final class P2pGameView extends BorderPane {
     private final Map<KeyCode, Integer> repeatAfterMs = new HashMap<>();
     private final AnimationTimer timer;
     private boolean overlayShown;
-    private DesignStage designStage;
-    private FinishClip finishClip;
 
     public P2pGameView(P2pMatch match, BoardRenderer renderer, GameKeyBindings keys,
             Runnable onBackToLobby, Runnable onLeaveAfterDisconnect) {
@@ -157,8 +153,6 @@ public final class P2pGameView extends BorderPane {
         stage.layer(nodes.toArray(new Node[0]));
         stage.fullBleed(overlayDim);
         stage.layer(overlay);
-        designStage = stage;
-        setFinishClip(MediaFinishClip.loadIfPresent());
         setCenter(stage);
 
         setFocusTraversable(true);
@@ -278,11 +272,6 @@ public final class P2pGameView extends BorderPane {
     }
 
     private void onKeyPressed(KeyEvent event) {
-        if (finishClip != null && finishClip.playing()) {
-            if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE) finishClip.skip();
-            event.consume();
-            return;
-        }
         if (match.result().isPresent()) {
             if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
                 leave();
@@ -350,10 +339,7 @@ public final class P2pGameView extends BorderPane {
         Optional<P2pMatch.Outcome> outcome = match.outcome();
         if (outcome.isPresent() && !overlayShown) {
             overlayShown = true;
-            P2pMatch.Outcome value = outcome.get();
-            boolean decided = value == P2pMatch.Outcome.WIN || value == P2pMatch.Outcome.LOSE;
-            if (finishClip != null && decided) finishClip.play(() -> showOutcome(value, match.result().orElseThrow()));
-            else showOutcome(value, match.result().orElseThrow());
+            showOutcome(outcome.get(), match.result().orElseThrow());
         }
     }
 
@@ -406,13 +392,6 @@ public final class P2pGameView extends BorderPane {
     }
 
     // ---- 결과·끊김 창 ----
-
-    /** 승패가 갈린 대전이 끝났을 때 결과 창 전에 재생할 영상. null이면 영상 없이 결과 창만 보여 준다. */
-    public void setFinishClip(FinishClip clip) {
-        if (finishClip != null) designStage.getChildren().remove(finishClip.view());
-        finishClip = clip;
-        if (clip != null) designStage.fullBleed(clip.view());
-    }
 
     private void showOutcome(P2pMatch.Outcome outcome, VersusResult result) {
         overlayDim.setVisible(true);

@@ -34,7 +34,6 @@
 | 블록 보관(Hold) | [hold.md](hold.md) |
 | 화면 흔들림·빛 효과(1인 게임) | [screen-effects.md](screen-effects.md) |
 | V12 Wall Siege 디자인 적용 | [wall-siege-theme.md](wall-siege-theme.md) |
-| 대전 종료 영상(mp4) | [finish-clip.md](finish-clip.md) |
 | 도전과제(업적) 알림 | [achievements.md](achievements.md) |
 
 ## 자료를 판단하는 기준
