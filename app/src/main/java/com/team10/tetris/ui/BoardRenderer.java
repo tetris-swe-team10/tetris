@@ -19,9 +19,6 @@ public interface BoardRenderer {
     /** NEXT 블록을 그린다. */
     void drawNext(Canvas canvas, GameSnapshot snapshot);
 
-    /** 보관 칸. 이번 블록에서 이미 보관했으면 흐리게 그린다. */
-    void drawHold(Canvas canvas, GameSnapshot snapshot);
-
     /** 대기 중인 공격 줄(받은 줄 표시 영역)을 그린다. 비어 있으면 빈 영역만 그린다. */
     void drawPendingAttack(Canvas canvas, AttackLines pending);
 

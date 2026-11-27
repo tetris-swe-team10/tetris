@@ -36,7 +36,7 @@ public final class LocalVersusSetupScreen extends BorderPane {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
     private static final GameCommand[] KEY_ORDER = {GameCommand.LEFT, GameCommand.RIGHT, GameCommand.ROTATE,
-            GameCommand.DOWN, GameCommand.HARD_DROP, GameCommand.HOLD};
+            GameCommand.DOWN, GameCommand.HARD_DROP};
     private final Consumer<VersusConfig> onStart;
     private final Map<VersusRule, Pane> modeCards = new EnumMap<>(VersusRule.class);
     private final Map<VersusRule, Label> modeChips = new EnumMap<>(VersusRule.class);
@@ -233,7 +233,6 @@ public final class LocalVersusSetupScreen extends BorderPane {
             case ROTATE -> "회전";
             case DOWN -> "내리기";
             case HARD_DROP -> "바로";
-            case HOLD -> "보관";
         };
     }
 

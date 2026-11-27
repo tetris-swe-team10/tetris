@@ -35,7 +35,7 @@ import javafx.stage.Window;
 public final class VersusKeyDialog {
     private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
     private static final GameCommand[] ROWS = {GameCommand.LEFT, GameCommand.RIGHT, GameCommand.ROTATE,
-            GameCommand.DOWN, GameCommand.HARD_DROP, GameCommand.HOLD};
+            GameCommand.DOWN, GameCommand.HARD_DROP};
     private static final String HELP = "변경 버튼을 누른 뒤 새 키를 입력하세요. ESC는 일시정지용입니다.";
 
     private final Stage stage = new Stage(StageStyle.TRANSPARENT);
@@ -185,7 +185,6 @@ public final class VersusKeyDialog {
             case ROTATE -> "회전";
             case DOWN -> "내리기";
             case HARD_DROP -> "바로 내리기";
-            case HOLD -> "보관";
         };
     }
 

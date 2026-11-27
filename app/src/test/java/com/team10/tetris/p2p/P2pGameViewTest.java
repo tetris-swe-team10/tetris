@@ -129,109 +129,6 @@ class P2pGameViewTest {
         });
     }
 
-    @Test
-    void clipPlaysBeforeTheResultForALoss() throws Exception {
-        onFx(() -> {
-            Stage stage = new Stage();
-            try {
-                LinkedFakeChannels link = new LinkedFakeChannels();
-                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
-                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
-                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
-                server.install();
-                client.install();
-                int[] played = {0};
-                Runnable[] pending = {null};
-                com.team10.tetris.ui.FinishClip clip = new com.team10.tetris.ui.FinishClip() {
-                    final javafx.scene.layout.StackPane view = new javafx.scene.layout.StackPane();
-                    public javafx.scene.layout.Region view() { return view; }
-                    public void play(Runnable done) { played[0]++; pending[0] = done; }
-                    public boolean playing() { return pending[0] != null; }
-                    public void skip() { Runnable d = pending[0]; pending[0] = null; if (d != null) d.run(); }
-                };
-                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
-                view.setFinishClip(clip);
-                Scene scene = new Scene(view, 960, 640);
-                stage.setScene(scene);
-                stage.show();
-
-                topOut(client);
-                server.advance(P2pMatch.TOP_OUT_GRACE_MS);
-                view.redraw();
-                assertEquals(1, played[0], "패배하면 결과 창 전에 영상");
-                assertFalse(labels(view).contains("패배"), "영상이 끝나기 전에는 결과 창이 없다");
-                clip.skip();
-                assertTrue(labels(view).contains("패배"), "건너뛰면 결과 창");
-            } finally {
-                stage.close();
-            }
-        });
-    }
-
-    @Test
-    void noClipPlaysWhenTheConnectionDrops() throws Exception {
-        onFx(() -> {
-            Stage stage = new Stage();
-            try {
-                LinkedFakeChannels link = new LinkedFakeChannels();
-                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
-                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
-                new P2pMatch(link.server(), P2pRole.SERVER, config).install();
-                client.install();
-                int[] played = {0};
-                com.team10.tetris.ui.FinishClip clip = new com.team10.tetris.ui.FinishClip() {
-                    final javafx.scene.layout.StackPane view = new javafx.scene.layout.StackPane();
-                    public javafx.scene.layout.Region view() { return view; }
-                    public void play(Runnable done) { played[0]++; }
-                    public boolean playing() { return false; }
-                    public void skip() { }
-                };
-                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
-                view.setFinishClip(clip);
-                Scene scene = new Scene(view, 960, 640);
-                stage.setScene(scene);
-                stage.show();
-                link.client().close();
-                view.redraw();
-                assertEquals(0, played[0], "연결이 끊겨도 영상은 재생하지 않는다");
-                assertTrue(labels(view).contains("상대와의 연결이 끊겼습니다."));
-            } finally {
-                stage.close();
-            }
-        });
-    }
-
-    @Test
-    void outcomeIsReportedExactlyOnceForAchievements() throws Exception {
-        onFx(() -> {
-            Stage stage = new Stage();
-            try {
-                LinkedFakeChannels link = new LinkedFakeChannels();
-                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
-                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
-                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
-                server.install();
-                client.install();
-                java.util.List<P2pMatch.Outcome> reported = new java.util.ArrayList<>();
-                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
-                view.setFinishClip(null);
-                view.setOnOutcome(reported::add);
-                Scene scene = new Scene(view, 960, 640);
-                stage.setScene(scene);
-                stage.show();
-                view.redraw();
-                assertTrue(reported.isEmpty(), "진행 중에는 전달하지 않는다");
-                topOut(client);
-                server.advance(P2pMatch.TOP_OUT_GRACE_MS);
-                view.redraw();
-                view.redraw();
-                assertEquals(java.util.List.of(P2pMatch.Outcome.LOSE), reported, "승패가 정해지면 한 번만 전달한다");
-            } finally {
-                stage.close();
-            }
-        });
-    }
-
     private static int peerViewOfMyColumn(P2pMatch peer) {
         return peer.opponentSnapshot().orElseThrow().currentBlock().col();
     }
@@ -251,7 +148,6 @@ class P2pGameViewTest {
                 AtomicInteger start = new AtomicInteger();
                 P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
                         lobby::incrementAndGet, start::incrementAndGet);
-                view.setFinishClip(null);
                 Scene scene = new Scene(view, 960, 640);
                 stage.setScene(scene);
                 stage.show();
@@ -293,7 +189,6 @@ class P2pGameViewTest {
                 server.install();
                 P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
                         () -> { }, () -> { });
-                view.setFinishClip(null);
                 Scene scene = new Scene(view, 960, 640);
                 stage.setScene(scene);
                 stage.show();
@@ -325,7 +220,6 @@ class P2pGameViewTest {
                     client.install();
                     P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
                             () -> { }, () -> { });
-                    view.setFinishClip(null);
                     Scene scene = new Scene(view, size[0], size[1]);
                     stage.setScene(scene);
                     stage.show();

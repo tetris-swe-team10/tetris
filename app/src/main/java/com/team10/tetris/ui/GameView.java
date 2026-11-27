@@ -38,7 +38,6 @@ public class GameView extends BorderPane {
     private GameSnapshot snapshot;
     private final Canvas boardCanvas;
     private final Canvas nextCanvas;
-    private final Canvas holdCanvas;
 
     private final Label scoreLabel = new Label();
     private final Label linesLabel = new Label();
@@ -100,7 +99,6 @@ public class GameView extends BorderPane {
                 Board.HEIGHT * CELL_SIZE);
 
         nextCanvas = new Canvas(84, 84);
-        holdCanvas = new Canvas(84, 84);
 
         // V12 Wall Siege B4(몰입형 미니멀): 960x640 시안 좌표대로 배치하고 창 크기에 맞춰 통째로 줄이고 늘린다. 스크롤 없음.
         getStyleClass().add("game-screen");
@@ -150,8 +148,6 @@ public class GameView extends BorderPane {
         boardCanvas.relocate(336, 26);
         Label nextCaption = caption("NEXT", 660, 40, false);
         nextCanvas.relocate(660, 64);
-        Label holdCaption = caption("HOLD", 660, 160, false);
-        holdCanvas.relocate(660, 184);
         itemLabel.setId("next-item-description");
         itemLabel.setWrapText(true);
         itemLabel.setPrefWidth(250);
@@ -194,7 +190,7 @@ public class GameView extends BorderPane {
         designStage.fullBleed(wall);
         designStage.fullBleed(dim);
         designStage.layer(frame, boardCanvas, scoreCaption, scoreLabel, linesCaption, linesLabel, difficultyLabel,
-                speedGauge, speedCaption, nextCaption, nextCanvas, holdCaption, holdCanvas, itemLabel, modeLabel,
+                speedGauge, speedCaption, nextCaption, nextCanvas, itemLabel, modeLabel,
                 statusLabel, penaltyLabel, demoLabel, resultButton, settingsButton, hint);
         setCenter(designStage);
         resultButton.setOnAction(event -> showCurrentResult());
@@ -396,7 +392,6 @@ public class GameView extends BorderPane {
         detectEffects();
         renderer.drawBoard(boardCanvas, snapshot);
         renderer.drawNext(nextCanvas, snapshot);
-        renderer.drawHold(holdCanvas, snapshot);
         penaltyLabel.setText(snapshot.blackoutActive()
                 ? "B 암전 · 현재 블록 착지까지"
                 : snapshot.rotationLocked() ? "K 회전 잠금 · 현재 블록" : "");
@@ -420,7 +415,6 @@ public class GameView extends BorderPane {
         itemLabel.setText(nextItem == null ? "" : nextItem.symbol() + " " + nextItem.description());
         itemLabel.setVisible(nextItem != null);
         itemLabel.setManaged(nextItem != null);
-        holdCanvas.setAccessibleText(snapshot.holdBlock() == null ? "보관한 블록 없음" : "보관한 블록 " + snapshot.holdBlock().type());
         nextCanvas.setAccessibleText(nextItem == null ? "다음 블록 " + snapshot.nextBlock().type()
                 : "다음 블록 " + nextItem.symbol() + " " + nextItem.description());
         var activeItem = snapshot.currentBlock() == null ? null : snapshot.currentBlock().item();

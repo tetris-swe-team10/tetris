@@ -23,7 +23,6 @@ class LocalVersusViewTest {
         Platform.runLater(()->{try {
             var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL));
             var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
-            root.setFinishClip(null);
             Scene scene=new Scene(root,960,640); root.applyCss(); root.layout();
             int first=match.snapshot(PlayerSide.PLAYER1).currentBlock().col();
             int second=match.snapshot(PlayerSide.PLAYER2).currentBlock().col();
@@ -62,41 +61,6 @@ class LocalVersusViewTest {
         }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
         assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
     }
-    @Test void eachPlayerHasAnIndependentHoldKey() throws Exception {
-        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
-        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
-        Platform.runLater(()->{try {
-            var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL));
-            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
-            root.setFinishClip(null);
-            new Scene(root,960,640); root.applyCss(); root.layout();
-            assertNull(match.snapshot(PlayerSide.PLAYER1).holdBlock());
-            key(root,KeyCode.Q);
-            assertNotNull(match.snapshot(PlayerSide.PLAYER1).holdBlock(),"1P는 Q로 보관");
-            assertNull(match.snapshot(PlayerSide.PLAYER2).holdBlock(),"2P는 영향 없음");
-            key(root,KeyCode.SLASH);
-            assertNotNull(match.snapshot(PlayerSide.PLAYER2).holdBlock(),"2P는 /로 보관");
-            root.redraw();
-        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
-        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
-    }
-    @Test void reportsTheFinishedMatchExactlyOnce() throws Exception {
-        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
-        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
-        Platform.runLater(()->{try {
-            var match=new LocalVersusMatch(new VersusConfig(VersusRule.TIME_LIMIT,Difficulty.NORMAL,1));
-            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
-            root.setFinishClip(null);
-            var reported=new java.util.ArrayList<VersusResult>();
-            root.setOnFinished(reported::add);
-            root.advanceFrame(500); root.redraw();
-            assertTrue(reported.isEmpty());
-            root.advanceFrame(600); root.redraw(); root.redraw();
-            assertEquals(1,reported.size());
-            assertEquals(VersusResult.Reason.TIME_UP,reported.get(0).reason());
-        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
-        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
-    }
     @Test void showsOneResultPanelWithWorkingButtonsWhenTheMatchEnds() throws Exception {
         try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
         CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
@@ -104,7 +68,6 @@ class LocalVersusViewTest {
             var match=new LocalVersusMatch(new VersusConfig(VersusRule.TIME_LIMIT,Difficulty.NORMAL,1));
             int[] clicks={0,0};
             var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->clicks[0]++,()->clicks[1]++,com.team10.tetris.input.VersusKeyBindings.defaults());
-            root.setFinishClip(null);
             new Scene(root,960,640); root.applyCss(); root.layout();
             root.redraw();
             assertTrue(root.lookupAll(".versus-result").isEmpty(),"진행 중에는 결과 창이 없다");
@@ -124,7 +87,6 @@ class LocalVersusViewTest {
             var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL));
             int[] clicks={0,0};
             var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->clicks[0]++,()->clicks[1]++,com.team10.tetris.input.VersusKeyBindings.defaults());
-            root.setFinishClip(null);
             new Scene(root,960,640); root.applyCss(); root.layout();
             assertTrue(root.lookupAll(".scroll-pane").isEmpty(),"대전 화면에 스크롤을 두지 않는다");
             var pauseTitle=(Label)root.lookup(".versus-pause-title");
@@ -138,54 +100,6 @@ class LocalVersusViewTest {
             assertArrayEquals(new int[]{1,1},clicks);
             buttons.get(0).fire();
             assertFalse(pauseTitle.getParent().getParent().isVisible(),"계속을 누르면 닫힌다");
-        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
-        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
-    }
-    /** 영상을 흉내 내는 재생기: play를 부르면 끝낼 때까지 멈춰 있다. */
-    private static final class FakeClip implements FinishClip {
-        final javafx.scene.layout.StackPane view=new javafx.scene.layout.StackPane();
-        Runnable done; int played;
-        public javafx.scene.layout.Region view() { return view; }
-        public void play(Runnable onDone) { played++; done=onDone; }
-        public boolean playing() { return done!=null; }
-        public void skip() { Runnable d=done; done=null; if(d!=null) d.run(); }
-    }
-    @Test void clipPlaysBeforeTheResultOnlyForADecidedMatchAndCanBeSkipped() throws Exception {
-        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
-        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
-        Platform.runLater(()->{try {
-            var engineA=new GameEngine(new GameConfig(GameMode.NORMAL,Difficulty.NORMAL));
-            var engineB=new GameEngine(new GameConfig(GameMode.NORMAL,Difficulty.NORMAL));
-            var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL),engineA,engineB);
-            var clip=new FakeClip();
-            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
-            root.setFinishClip(clip);
-            new Scene(root,960,640); root.applyCss(); root.layout();
-            for(int i=0;i<400 && match.result().isEmpty();i++) match.handle(PlayerSide.PLAYER1,GameCommand.HARD_DROP);
-            assertTrue(match.result().isPresent() && !match.result().get().isDraw(),"한쪽이 쌓여 져서 승패가 갈린다");
-            root.redraw();
-            assertEquals(1,clip.played,"결과 창 전에 영상을 한 번 재생한다");
-            assertTrue(root.lookupAll(".versus-result").isEmpty(),"영상이 끝나기 전에는 결과 창이 없다");
-            key(root,KeyCode.ENTER);
-            assertTrue(root.lookupAll(".versus-result").size()==1,"건너뛰면 결과 창이 뜬다");
-            root.redraw();
-            assertEquals(1,clip.played,"다시 그려도 영상은 다시 재생되지 않는다");
-        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
-        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
-    }
-    @Test void clipIsSkippedForADraw() throws Exception {
-        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
-        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
-        Platform.runLater(()->{try {
-            var match=new LocalVersusMatch(new VersusConfig(VersusRule.TIME_LIMIT,Difficulty.NORMAL,1));
-            var clip=new FakeClip();
-            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
-            root.setFinishClip(clip);
-            new Scene(root,960,640); root.applyCss(); root.layout();
-            root.advanceFrame(1100); root.redraw();
-            assertTrue(match.result().get().isDraw());
-            assertEquals(0,clip.played,"무승부에는 영상이 없다");
-            assertEquals(1,root.lookupAll(".versus-result").size());
         }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
         assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
     }

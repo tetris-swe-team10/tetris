@@ -9,7 +9,7 @@ public final class GameKeyBindings {
     public static final List<GameCommand> ACTIONS = List.of(
             GameCommand.LEFT, GameCommand.RIGHT, GameCommand.ROTATE, GameCommand.DOWN);
     private static final Set<KeyCode> RESERVED = Set.of(KeyCode.ESCAPE, KeyCode.SPACE,
-            KeyCode.ENTER, KeyCode.TAB, KeyCode.C, KeyCode.DIGIT1, KeyCode.DIGIT2, KeyCode.DIGIT3,KeyCode.DIGIT4,KeyCode.DIGIT5,
+            KeyCode.ENTER, KeyCode.TAB, KeyCode.DIGIT1, KeyCode.DIGIT2, KeyCode.DIGIT3,KeyCode.DIGIT4,KeyCode.DIGIT5,
             KeyCode.NUMPAD1, KeyCode.NUMPAD2, KeyCode.NUMPAD3,KeyCode.NUMPAD4,KeyCode.NUMPAD5, KeyCode.UNDEFINED);
     private final Map<GameCommand, KeyCode> keys;
 
@@ -20,7 +20,7 @@ public final class GameKeyBindings {
         for (GameCommand action : ACTIONS) {
             KeyCode key = keys.get(action);
             if (key == null || key.isModifierKey() || RESERVED.contains(key))
-                throw new IllegalArgumentException("ESC·SPACE·C·Enter·Tab·1~4 및 보조 키는 사용할 수 없습니다.");
+                throw new IllegalArgumentException("ESC·SPACE·Enter·Tab·1~4 및 보조 키는 사용할 수 없습니다.");
             if (!used.add(key)) throw new IllegalArgumentException("다른 조작에 이미 사용 중인 키입니다.");
         }
         this.keys = Map.copyOf(keys);
@@ -33,7 +33,6 @@ public final class GameKeyBindings {
     public Map<GameCommand, KeyCode> asMap() { return keys; }
     public Optional<GameCommand> commandFor(KeyCode key) {
         if (key == KeyCode.SPACE) return Optional.of(GameCommand.HARD_DROP);
-        if (key == KeyCode.C) return Optional.of(GameCommand.HOLD);
         return keys.entrySet().stream().filter(entry -> entry.getValue() == key).map(Map.Entry::getKey).findFirst();
     }
     public static String label(GameCommand action) {
@@ -45,6 +44,6 @@ public final class GameKeyBindings {
     }
     public String description() {
         return String.join("   ", ACTIONS.stream().map(action -> label(action) + " " + keyFor(action).getName()).toList())
-                + "   SPACE 바로 내리기   C 보관";
+                + "   SPACE 바로 내리기";
     }
 }

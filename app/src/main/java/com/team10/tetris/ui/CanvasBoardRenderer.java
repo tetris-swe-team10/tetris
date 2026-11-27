@@ -159,33 +159,6 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         drawItemMarkers(gc, nextBlock, startX, startY, previewCellSize);
     }
 
-    @Override
-    public void drawHold(Canvas canvas, GameSnapshot snapshot) {
-        GraphicsContext gc = canvas.getGraphicsContext2D();
-
-        gc.setFill(PANEL_BACKGROUND);
-        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
-
-        PieceSnapshot hold = snapshot.holdBlock();
-        if (hold == null) return;
-        var shape = hold.shape();
-        BlockStyle style = palette.styleOf(hold.type());
-        int cellSize = (int) (Math.min(canvas.getWidth(), canvas.getHeight()) / PREVIEW_CELLS);
-        int startX = ((int) canvas.getWidth() - shape.get(0).size() * cellSize) / 2;
-        int startY = ((int) canvas.getHeight() - shape.size() * cellSize) / 2;
-
-        gc.save();
-        if (snapshot.holdUsed()) gc.setGlobalAlpha(0.35);
-        for (int row = 0; row < shape.size(); row++) {
-            for (int col = 0; col < shape.get(row).size(); col++) {
-                if (shape.get(row).get(col) == 1) {
-                    drawBlock(gc, startX + col * cellSize, startY + row * cellSize, cellSize - 2, style);
-                }
-            }
-        }
-        gc.restore();
-    }
-
     /** 대기 줄을 캔버스 아래쪽에 붙여 그린다. 마지막 줄(가장 아래에 들어갈 줄)이 맨 아래에 온다. */
     @Override
     public void drawPendingAttack(Canvas canvas, AttackLines pending) {

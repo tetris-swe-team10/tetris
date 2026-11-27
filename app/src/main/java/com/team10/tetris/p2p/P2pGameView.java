@@ -19,8 +19,6 @@ import com.team10.tetris.net.P2pRole;
 import com.team10.tetris.ui.AppFonts;
 import com.team10.tetris.ui.BoardRenderer;
 import com.team10.tetris.ui.DesignStage;
-import com.team10.tetris.ui.FinishClip;
-import com.team10.tetris.ui.MediaFinishClip;
 import com.team10.tetris.ui.KeyText;
 
 import javafx.animation.AnimationTimer;
@@ -57,7 +55,6 @@ public final class P2pGameView extends BorderPane {
     private final Runnable onLeaveAfterDisconnect;
     private final Canvas[] boards = {new Canvas(240, 480), new Canvas(160, 320)};
     private final Canvas next = new Canvas(84, 84);
-    private final Canvas hold = new Canvas(84, 84);
     private final Region[] gaugeFill = {new Region(), new Region()};
     private final double[] gaugeInner = {497, 337};
     private final Label[] scores = {new Label(), new Label()};
@@ -72,11 +69,7 @@ public final class P2pGameView extends BorderPane {
     private final Set<KeyCode> held = new HashSet<>();
     private final Map<KeyCode, Integer> repeatAfterMs = new HashMap<>();
     private final AnimationTimer timer;
-    private java.util.function.Consumer<P2pMatch.Outcome> onOutcome = outcome -> { };
-    private boolean outcomeReported;
     private boolean overlayShown;
-    private DesignStage designStage;
-    private FinishClip finishClip;
 
     public P2pGameView(P2pMatch match, BoardRenderer renderer, GameKeyBindings keys,
             Runnable onBackToLobby, Runnable onLeaveAfterDisconnect) {
@@ -110,7 +103,6 @@ public final class P2pGameView extends BorderPane {
         waitingOpponent.setWrapText(true);
         at(waitingOpponent, 650, 120);
         Pane nextPanel = sidePanel("NEXT", next, 10, 80);
-        Pane holdPanel = sidePanel("HOLD", hold, 10, 240);
         Region myGauge = gauge(388, 80, 16, 500);
         Region peerGauge = gauge(824, 80, 12, 340);
         for (int i = 0; i < 2; i++) {
@@ -135,7 +127,7 @@ public final class P2pGameView extends BorderPane {
         note.getStyleClass().add("p2p-note");
         at(note, 640, 480);
         nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], waitingOpponent,
-                nextPanel, holdPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
+                nextPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
                 lagWarning, controls, note));
 
         Region sky = new Region();
@@ -159,8 +151,6 @@ public final class P2pGameView extends BorderPane {
         stage.layer(nodes.toArray(new Node[0]));
         stage.fullBleed(overlayDim);
         stage.layer(overlay);
-        designStage = stage;
-        setFinishClip(MediaFinishClip.loadIfPresent());
         setCenter(stage);
 
         setFocusTraversable(true);
@@ -221,11 +211,6 @@ public final class P2pGameView extends BorderPane {
         return at(panel, 420, 80);
     }
 
-    /** 승패가 정해진 순간 한 번만 결과를 전달한다(도전과제 기록용). */
-    public void setOnOutcome(java.util.function.Consumer<P2pMatch.Outcome> onOutcome) {
-        this.onOutcome = Objects.requireNonNull(onOutcome);
-    }
-
     private Pane sidePanel(String title, Canvas canvas, double x, double y) {
         Pane panel = panel(100, 150);
         Label caption = at(new Label(title), 12, 10);
@@ -271,7 +256,7 @@ public final class P2pGameView extends BorderPane {
         return KeyText.of(keys.keyFor(GameCommand.LEFT)) + " " + KeyText.of(keys.keyFor(GameCommand.RIGHT)) + " 이동  "
                 + KeyText.of(keys.keyFor(GameCommand.ROTATE)) + " 회전  "
                 + KeyText.of(keys.keyFor(GameCommand.DOWN)) + " 내리기  "
-                + "SPACE 바로 내리기  C 보관";
+                + "SPACE 바로 내리기";
     }
 
     // ---- 입력과 진행 ----
@@ -285,11 +270,6 @@ public final class P2pGameView extends BorderPane {
     }
 
     private void onKeyPressed(KeyEvent event) {
-        if (finishClip != null && finishClip.playing()) {
-            if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE) finishClip.skip();
-            event.consume();
-            return;
-        }
         if (match.result().isPresent()) {
             if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
                 leave();
@@ -301,8 +281,7 @@ public final class P2pGameView extends BorderPane {
         if (command.isEmpty()) return;
         if (held.add(event.getCode())) {
             match.handle(command.get());
-            if (command.get() != GameCommand.HARD_DROP && command.get() != GameCommand.ROTATE
-                    && command.get() != GameCommand.HOLD) {
+            if (command.get() != GameCommand.HARD_DROP && command.get() != GameCommand.ROTATE) {
                 repeatAfterMs.put(event.getCode(), FIRST_REPEAT_MS);
             }
         }
@@ -342,7 +321,6 @@ public final class P2pGameView extends BorderPane {
         GameSnapshot mine = match.mySnapshot();
         renderer.drawBoard(boards[0], mine);
         renderer.drawNext(next, mine);
-        renderer.drawHold(hold, mine);
         scores[0].setText(scoreText(mine));
         setGauge(0, mine);
         match.opponentSnapshot().ifPresentOrElse(snapshot -> {
@@ -355,16 +333,9 @@ public final class P2pGameView extends BorderPane {
         drawClock();
         drawLatency();
         Optional<P2pMatch.Outcome> outcome = match.outcome();
-        if (outcome.isPresent() && !outcomeReported) {
-            outcomeReported = true;
-            onOutcome.accept(outcome.get());
-        }
         if (outcome.isPresent() && !overlayShown) {
             overlayShown = true;
-            P2pMatch.Outcome value = outcome.get();
-            boolean decided = value == P2pMatch.Outcome.WIN || value == P2pMatch.Outcome.LOSE;
-            if (finishClip != null && decided) finishClip.play(() -> showOutcome(value, match.result().orElseThrow()));
-            else showOutcome(value, match.result().orElseThrow());
+            showOutcome(outcome.get(), match.result().orElseThrow());
         }
     }
 
@@ -417,13 +388,6 @@ public final class P2pGameView extends BorderPane {
     }
 
     // ---- 결과·끊김 창 ----
-
-    /** 승패가 갈린 대전이 끝났을 때 결과 창 전에 재생할 영상. null이면 영상 없이 결과 창만 보여 준다. */
-    public void setFinishClip(FinishClip clip) {
-        if (finishClip != null) designStage.getChildren().remove(finishClip.view());
-        finishClip = clip;
-        if (clip != null) designStage.fullBleed(clip.view());
-    }
 
     private void showOutcome(P2pMatch.Outcome outcome, VersusResult result) {
         overlayDim.setVisible(true);

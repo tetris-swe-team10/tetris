@@ -25,7 +25,6 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
     private final Consumer<Parent> showScreen;
     private final GameKeyBindings keys;
     private final boolean colorBlind;
-    private final Consumer<P2pMatch.Outcome> onOutcome;
 
     /**
      * @param showScreen 화면 전환 방법
@@ -33,16 +32,9 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
      * @param colorBlind 색맹 모드 팔레트 사용 여부
      */
     public P2pGameScreenLauncher(Consumer<Parent> showScreen, GameKeyBindings keys, boolean colorBlind) {
-        this(showScreen, keys, colorBlind, outcome -> { });
-    }
-
-    /** @param onOutcome 승패가 정해졌을 때 한 번 받는다(도전과제 기록용) */
-    public P2pGameScreenLauncher(Consumer<Parent> showScreen, GameKeyBindings keys, boolean colorBlind,
-            Consumer<P2pMatch.Outcome> onOutcome) {
         this.showScreen = Objects.requireNonNull(showScreen);
         this.keys = Objects.requireNonNull(keys);
         this.colorBlind = colorBlind;
-        this.onOutcome = Objects.requireNonNull(onOutcome);
     }
 
     @Override
@@ -52,7 +44,6 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
         CanvasBoardRenderer renderer = new CanvasBoardRenderer();
         renderer.setPalette(BlockPalette.of(colorBlind));
         P2pGameView view = new P2pGameView(match, renderer, keys, exit::returnToLobby, exit::returnToP2pStart);
-        view.setOnOutcome(onOutcome);
         showScreen.accept(view);
         view.requestFocus();
     }

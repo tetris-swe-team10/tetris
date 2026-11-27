@@ -74,8 +74,8 @@ class LocalVersusSetupScreenTest {
             Scene scene = new Scene(root, 960, 720);
             root.applyCss(); root.layout();
             var keyTexts = root.lookupAll(".setup-key").stream().map(n -> ((Label) n).getText()).toList();
-            assertEquals(12, keyTexts.size(), "두 사람 × 6개 키");
-            assertTrue(keyTexts.containsAll(java.util.List.of("A", "D", "W", "S", "Space", "Q", "←", "→", "↑", "↓", "Enter", "/")), keyTexts.toString());
+            assertEquals(10, keyTexts.size(), "두 사람 × 5개 키");
+            assertTrue(keyTexts.containsAll(java.util.List.of("A", "D", "W", "S", "Space", "←", "→", "↑", "↓", "Enter")), keyTexts.toString());
             scene.setRoot(new StackPane());
         });
     }

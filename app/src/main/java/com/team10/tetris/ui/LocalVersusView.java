@@ -2,7 +2,6 @@ package com.team10.tetris.ui;
 
 import java.nio.file.Path;
 import java.util.*;
-import java.util.function.Consumer;
 
 import com.team10.tetris.game.*;
 import com.team10.tetris.game.versus.*;
@@ -31,14 +30,13 @@ public final class LocalVersusView extends BorderPane {
     public static final Path KEY_FILE = Path.of(System.getProperty("user.home"),".team10-tetris","versus-keys.properties");
     private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
     private static final GameCommand[] KEY_ORDER = {GameCommand.LEFT, GameCommand.RIGHT, GameCommand.ROTATE,
-            GameCommand.DOWN, GameCommand.HARD_DROP, GameCommand.HOLD};
+            GameCommand.DOWN, GameCommand.HARD_DROP};
     private static final double GAUGE_INNER = 417;
 
     private final VersusMatch match;
     private final BoardRenderer renderer;
     private final Canvas[] boards = {new Canvas(200,400),new Canvas(200,400)};
     private final Canvas[] next = {new Canvas(84,84),new Canvas(84,84)};
-    private final Canvas[] hold = {new Canvas(84,84),new Canvas(84,84)};
     private final Region[] gaugeFill = {new Region(),new Region()};
     private final Label[] gaugeText = {new Label(),new Label()};
     private final Label[] scores = {new Label(),new Label()};
@@ -52,12 +50,8 @@ public final class LocalVersusView extends BorderPane {
     private final Runnable restartAction, menuAction;
     private VersusKeyBindings keys;
     private boolean paused;
-    private boolean finishedReported;
     private boolean resultShown;
-    private Consumer<VersusResult> onFinished;
     private final AnimationTimer timer;
-    private DesignStage designStage;
-    private FinishClip finishClip;
 
     public LocalVersusView(VersusMatch match, BoardRenderer renderer, Runnable restart, Runnable menu) {
         this(match,renderer,restart,menu,VersusKeyBindings.load(KEY_FILE));
@@ -81,7 +75,6 @@ public final class LocalVersusView extends BorderPane {
             size(frame,220,420); frame.setMouseTransparent(true);
             at(boards[i],x+6,90);
             Pane nextPanel=sidePanel("NEXT",next[i],i==0?6:848,84);
-            Pane holdPanel=sidePanel("HOLD",hold[i],i==0?6:848,244);
             Region gauge=at(new Region(),i==0?350:598,84);
             gauge.getStyleClass().add("versus-gauge"); size(gauge,16,420);
             Pane gaugeBox=new Pane(); gaugeBox.setMouseTransparent(true); at(gaugeBox,gauge.getLayoutX(),gauge.getLayoutY());
@@ -97,7 +90,7 @@ public final class LocalVersusView extends BorderPane {
             gaugeText[i].setPrefWidth(60); gaugeText[i].setAlignment(Pos.TOP_CENTER);
             gaugeText[i].setWrapText(true);
             at(gaugeText[i],(i==0?358:606)-30,512);
-            nodes.addAll(List.of(name,scores[i],frame,boards[i],nextPanel,holdPanel,gauge,gaugeBox,gaugeText[i]));
+            nodes.addAll(List.of(name,scores[i],frame,boards[i],nextPanel,gauge,gaugeBox,gaugeText[i]));
         }
         nodes.addAll(centerPanel());
         nodes.addAll(rulesPanel());
@@ -119,16 +112,10 @@ public final class LocalVersusView extends BorderPane {
         stage.layer(nodes.toArray(new Node[0]));
         stage.fullBleed(overlayDim);
         stage.layer(pauseOverlay,resultOverlay);
-        designStage=stage;
-        setFinishClip(MediaFinishClip.loadIfPresent());
         setCenter(stage);
 
         setFocusTraversable(true);
         addEventFilter(KeyEvent.KEY_PRESSED,e->{
-            if(finishClip!=null && finishClip.playing()) {
-                if(e.getCode()==KeyCode.ENTER || e.getCode()==KeyCode.ESCAPE || e.getCode()==KeyCode.SPACE) finishClip.skip();
-                e.consume(); return;
-            }
             if(e.getCode()==KeyCode.ESCAPE) {
                 if(!held.contains(e.getCode())) { togglePause(); held.add(e.getCode()); }
                 e.consume(); return;
@@ -139,7 +126,7 @@ public final class LocalVersusView extends BorderPane {
                 boolean first=held.add(e.getCode());
                 if(first) {
                     match.handle(action.player(),action.command());
-                    if(action.command()!=GameCommand.HARD_DROP && action.command()!=GameCommand.ROTATE && action.command()!=GameCommand.HOLD)
+                    if(action.command()!=GameCommand.HARD_DROP && action.command()!=GameCommand.ROTATE)
                         repeatAfterMs.put(e.getCode(),200);
                 }
                 redraw(); e.consume();
@@ -163,8 +150,6 @@ public final class LocalVersusView extends BorderPane {
         redraw();
     }
 
-    /** 대전이 끝난 순간 한 번만 결과를 전달한다. 호출하지 않으면 아무 일도 하지 않는다. */
-    public void setOnFinished(Consumer<VersusResult> onFinished) { this.onFinished=onFinished; }
 
     void advanceFrame(int elapsedMs) {
         match.advance(elapsedMs);
@@ -257,20 +242,8 @@ public final class LocalVersusView extends BorderPane {
         resultOverlay.setPrefSize(960,640); resultOverlay.setPickOnBounds(false); resultOverlay.setVisible(false);
     }
 
-    /** 승패가 갈린 대전이 끝났을 때 결과 창 전에 재생할 영상. null이면 영상 없이 결과 창만 보여 준다. */
-    public void setFinishClip(FinishClip clip) {
-        if(finishClip!=null) designStage.getChildren().remove(finishClip.view());
-        finishClip=clip;
-        if(clip!=null) designStage.fullBleed(clip.view());
-    }
-
-    private void showResult(VersusResult r) {
-        if(finishClip!=null && !r.isDraw()) finishClip.play(()->showResultPanel(r));
-        else showResultPanel(r);
-    }
-
     /** 대전이 끝나면 승패와 점수를 보여 주고 다시 하기 / 메인 메뉴를 고르게 한다. */
-    private void showResultPanel(VersusResult r) {
+    private void showResult(VersusResult r) {
         Pane panel=panel(500,380);
         panel.getStyleClass().add("versus-result");
         Label title=new Label(r.isDraw()?"무승부":"PLAYER "+(r.winner().ordinal()+1)+" 승리");
@@ -342,7 +315,7 @@ public final class LocalVersusView extends BorderPane {
     public void redraw() {
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); GameSnapshot s=match.snapshot(side);
-            renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawHold(hold[i],s);
+            renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s);
             scores[i].setText("점수 "+String.format("%06d",s.score())+"  ·  삭제 "+s.totalClearedLines()+"줄");
             int pending=Math.min(AttackLines.MAX_PENDING_LINES,s.pendingAttack().size());
             double height=GAUGE_INNER*pending/AttackLines.MAX_PENDING_LINES;
@@ -352,7 +325,6 @@ public final class LocalVersusView extends BorderPane {
         long remaining=match.remainingTimeMs();
         if(remaining<0) { clockCaption.setText("시간 제한 없음"); clock.setText("--:--"); }
         else { long seconds=(remaining+999)/1000; clockCaption.setText("남은 시간"); clock.setText(String.format("%02d:%02d",seconds/60,seconds%60)); }
-        if(onFinished!=null && !finishedReported) match.result().ifPresent(r->{ finishedReported=true; onFinished.accept(r); });
         if(!resultShown) match.result().ifPresent(r->{ resultShown=true; showResult(r); });
     }
 }
