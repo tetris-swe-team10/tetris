@@ -25,8 +25,11 @@ class ModernRulesTest {
 
     @Test void onlyNormalUsesTheBag() {
         assertEquals(10, Difficulty.NORMAL.weight(TetrominoType.I), "Normal은 1/7과 같은 가중치라 확률이 바뀌지 않는다");
-        GameEngine hard = new GameEngine(new GameConfig(GameMode.NORMAL, Difficulty.HARD));
-        assertTrue(hard.isModernRules());
+        for (Difficulty d : Difficulty.values()) {
+            GameEngine engine = new GameEngine(new GameConfig(GameMode.NORMAL, d));
+            assertTrue(engine.isModernRules());
+            assertEquals(d == Difficulty.NORMAL, engine.pieceGenerator() instanceof SevenBagGenerator, d + " 생성기");
+        }
     }
 
     private static GameEngine kickSetup(GameEngine engine) {

@@ -29,6 +29,8 @@ public class GameEngine {
     private final Board board;
     private final GameConfig config;
     private final PieceGenerator generator;
+    /** 테스트용: 어떤 블록 생성기를 쓰는지 확인한다. */
+    PieceGenerator pieceGenerator() { return generator; }
     private final ScoringPolicy scoring;
     private final ItemAssigner itemAssigner;
     private int pendingItems;
