@@ -1,5 +1,19 @@
 # 화면 흔들림과 빛 효과 (1인 게임)
 
+## 일반모드 4줄 삭제 캐릭터 연출 (2026-11-26)
+
+- 추가 기능이므로 `demo-main` 전용이며, 작업 브랜치는 `A-codex`, 관련 이슈는 [#119](https://github.com/tetris-swe-team10/tetris/issues/119)다.
+- 일반모드 `GameView`에서 한 번에 4줄 이상 삭제가 완료되면 제공된 리바이 이미지를 왼쪽 아래에 표시한다. 누적 2+2줄, 아이템 모드, 같은 PC·P2P 대전은 대상이 아니다.
+- 왼쪽 화면 밖에서 350ms 동안 진입 → 전체 이미지 2초 유지 → 왼쪽으로 350ms 동안 퇴장한다. 연속 발동 시 새 등장 연출로 다시 시작하며, 같은 삭제를 다시 그려도 중복 발동하지 않는다.
+- `CharacterCutIn`을 기존 `DesignStage`의 마지막 층에 배치하고 화면 밖은 잘라낸다. 비율을 유지한 260×260 범위이며 마우스 입력은 통과한다. 원본 파일은 `images/levi.png`로 복사했고 편집하지 않았다.
+- 기존 게임 루프의 시간으로 진행하므로 설정·일시정지·화면 이탈 때 함께 멈춘다. 점수·줄 삭제·충돌 규칙은 변경하지 않는다.
+- 검증: `CharacterCutInTest` 2건(진입·2초 유지·퇴장, 실제 엔진의 2+2/4줄·모드 제한·재발동), 기존 `GameViewEffectsUiTest` 3건 통과. 전체 테스트·커버리지는 미측정.
+- 실제 화면 캡처 `app/build/ui-smoke/levi-cut-in.png`에서 전체 이미지 표시와 보드 분리를 확인했다. 캡처·빌드 파일은 커밋하지 않는다.
+
+```powershell
+.\gradlew.bat :app:uiTest --tests '*CharacterCutInTest' --tests '*GameViewEffectsUiTest' --offline
+```
+
 > 작성 2026-11-25 · 담당 A · 브랜치 `feature/screen-shake`. 교수님 요구사항에는 없는 추가 연출이다(Req3 2쪽 「명확히 언급되지 않은 부분은 자유롭게 구현」). 1인 게임 화면(`GameView`)에만 적용하고 같은 PC 대전·P2P는 그대로다.
 
 | 상황 | 효과 |
