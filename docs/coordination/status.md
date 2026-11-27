@@ -1,5 +1,12 @@
 # 팀 작업 현황과 인수인계
 
+## 2026-11-26 · A/Codex 일반모드 캐릭터 등장
+
+- 이슈 #119, 대상 demo-main, 브랜치 A-codex. 사용자 제공 리바이 이미지로 한 번에 4줄 이상 삭제 완료 시 왼쪽 아래 등장 연출을 추가했다.
+- 350ms 진입 → 2초 전체 표시 → 350ms 퇴장. 누적 삭제·아이템 모드·대전에는 발동하지 않는다. 기존 게임 루프·DesignStage를 사용하고 게임 규칙은 변경하지 않았다.
+- CharacterCutInTest 2건 + GameViewEffectsUiTest 3건 통과. 게임 화면 캡처로 이미지 표시·보드 분리 확인. 전체 테스트·커버리지는 미측정.
+- 2026-11-27 사용자 커밋·push·PR 요청에 따라 기존 [PR #118](https://github.com/tetris-swe-team10/tetris/pull/118)에 추가한다(A-codex → demo-main). 배경음과 캐릭터 연출을 함께 리뷰하며 main에는 반영하지 않는다. 상세: docs/screen-effects.md. 직전 선별 테스트 통과 후 제품 코드 변경이 없어 테스트는 중복 실행하지 않았다.
+
 ## 2026-11-26 · A/Codex 배경음 demo-main PR 준비
 
 - 이슈: [#117](https://github.com/tetris-swe-team10/tetris/issues/117), PR: [#118](https://github.com/tetris-swe-team10/tetris/pull/118), 구현 커밋 b183ec9. A-codex → demo-main으로 push·PR 게시 완료. main에는 넣지 않는다.

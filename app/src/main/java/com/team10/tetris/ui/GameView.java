@@ -7,6 +7,7 @@ import com.team10.tetris.game.GameController;
 import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.GameState;
+import com.team10.tetris.game.GameMode;
 import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.input.GameKeyInput;
 import com.team10.tetris.settings.GameSettings;
@@ -57,6 +58,7 @@ public class GameView extends BorderPane {
     private final GameLoop gameLoop;
     private final ScreenShake shake = new ScreenShake();
     private final GlowPulse glow = new GlowPulse();
+    private final CharacterCutIn characterCutIn;
     private int seenLandings = -1, seenCleared = -1;
 
     private boolean settingsOpen = false;
@@ -94,6 +96,7 @@ public class GameView extends BorderPane {
         AppFonts.apply(this);
         this.engine = engine;
         controller = new GameController(engine);
+        characterCutIn = engine.getConfig().mode() == GameMode.NORMAL ? new CharacterCutIn() : null;
 
         boardCanvas = new Canvas(
                 Board.WIDTH * CELL_SIZE,
@@ -196,6 +199,11 @@ public class GameView extends BorderPane {
         designStage.layer(frame, boardCanvas, scoreCaption, scoreLabel, linesCaption, linesLabel, difficultyLabel,
                 speedGauge, speedCaption, nextCaption, nextCanvas, holdCaption, holdCanvas, itemLabel, modeLabel,
                 statusLabel, penaltyLabel, demoLabel, resultButton, settingsButton, hint);
+        if (characterCutIn != null) {
+            var characterLayer = designStage.layer(characterCutIn);
+            characterLayer.setMouseTransparent(true);
+            characterLayer.setClip(new javafx.scene.shape.Rectangle(DesignStage.WIDTH, DesignStage.HEIGHT));
+        }
         setCenter(designStage);
         resultButton.setOnAction(event -> showCurrentResult());
 
@@ -287,6 +295,7 @@ public class GameView extends BorderPane {
     void updateGame(int elapsed) {
         shake.advance(elapsed);
         glow.advance(elapsed);
+        if (characterCutIn != null) characterCutIn.advance(elapsed);
         controller.advance(elapsed);
         redraw();
         applyEffects();
@@ -382,6 +391,7 @@ public class GameView extends BorderPane {
             else shake.start(ScreenShake.CLEAR_PX, ScreenShake.CLEAR_MS);
         }
         if (seenCleared >= 0 && cleared > seenCleared) glow.start();
+        if (characterCutIn != null && seenCleared >= 0 && cleared - seenCleared >= 4) characterCutIn.play();
         seenLandings = landings;
         seenCleared = cleared;
     }
