@@ -31,6 +31,14 @@ class ScreenShakeTest {
         assertEquals(0, shake.offsetY());
     }
 
+    @Test void tetrisShakeIsBiggerAndLongerThanAnOrdinaryClear() {
+        ScreenShake clear = new ScreenShake(), tetris = new ScreenShake();
+        clear.start(ScreenShake.CLEAR_PX, ScreenShake.CLEAR_MS);
+        tetris.start(ScreenShake.TETRIS_PX, ScreenShake.TETRIS_MS);
+        assertTrue(peak(tetris, ScreenShake.TETRIS_MS) > 2 * peak(clear, ScreenShake.CLEAR_MS) - 1);
+        assertTrue(ScreenShake.TETRIS_MS > ScreenShake.CLEAR_MS);
+    }
+
     @Test void clearShakeIsStrongerThanLandingShake() {
         ScreenShake landing = new ScreenShake(), clear = new ScreenShake();
         landing.start(ScreenShake.LAND_PX, ScreenShake.LAND_MS);

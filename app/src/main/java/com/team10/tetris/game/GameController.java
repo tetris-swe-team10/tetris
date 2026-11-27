@@ -4,19 +4,29 @@ package com.team10.tetris.game;
 public final class GameController {
     private final GameEngine engine;
     private long fallElapsedMs;
+    /** 현재 블록이 바닥에 닿아 있던 누적 시간. 인피니티의 무한 버티기를 막는 상한 계산에 쓴다. */
+    private long groundedMs;
+    /** shortcut: 임시 팀 기본값(5초). 사용자 결정이 나오면 바꾼다. */
+    static final long INFINITY_LIMIT_MS = 5000;
     public GameController(GameEngine engine) { this.engine = engine; }
     public void handle(GameCommand command) {
         if (engine.getState() != GameState.PLAYING) return;
         Tetromino previous = engine.getCurrentBlock();
+        boolean moved = false;
         switch (command) {
-            case LEFT -> engine.moveLeft();
-            case RIGHT -> engine.moveRight();
+            case LEFT -> moved = engine.moveLeft();
+            case RIGHT -> moved = engine.moveRight();
             case DOWN -> engine.moveDown();
-            case ROTATE -> engine.rotateClockwise();
+            case ROTATE -> moved = engine.rotateClockwise();
             case HARD_DROP -> { engine.hardDrop(); fallElapsedMs = 0; }
             case HOLD -> engine.hold();
         }
-        if (engine.getState() != GameState.PLAYING || previous != engine.getCurrentBlock()) fallElapsedMs = 0;
+        if (engine.getState() != GameState.PLAYING || previous != engine.getCurrentBlock()) {
+            fallElapsedMs = 0;
+            groundedMs = 0;
+        } else if (moved && engine.isModernRules() && groundedMs < INFINITY_LIMIT_MS && engine.isGrounded()) {
+            fallElapsedMs = 0; // 인피니티: 바닥에서 움직이거나 돌리면 고정이 미뤄진다
+        }
     }
     public void advance(int elapsedMs) {
         if (elapsedMs < 0) throw new IllegalArgumentException("Negative elapsed time");
@@ -36,9 +46,12 @@ public final class GameController {
                 int step = (int) Math.min(remaining, Math.max(0, engine.getDropIntervalMs() - fallElapsedMs));
                 fallElapsedMs += step;
                 remaining -= step;
+                if (engine.isModernRules() && engine.isGrounded()) groundedMs += step;
                 if (fallElapsedMs >= engine.getDropIntervalMs()) {
                     fallElapsedMs = 0;
+                    Tetromino before = engine.getCurrentBlock();
                     engine.tick();
+                    if (before != engine.getCurrentBlock()) groundedMs = 0;
                 }
             } else break;
         }

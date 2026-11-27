@@ -56,6 +56,10 @@ public final class P2pGameView extends BorderPane {
     private final Runnable onBackToLobby;
     private final Runnable onLeaveAfterDisconnect;
     private final Canvas[] boards = {new Canvas(240, 480), new Canvas(160, 320)};
+    private final com.team10.tetris.ui.ScreenShake shake = new com.team10.tetris.ui.ScreenShake();
+    private final com.team10.tetris.ui.GlowPulse glow = new com.team10.tetris.ui.GlowPulse();
+    private int seenLandings = -1, seenCleared = -1;
+    private final com.team10.tetris.ui.ClearBanner clearBanner = new com.team10.tetris.ui.ClearBanner(130, 190, 240);
     private final Canvas next = new Canvas(84, 84);
     private final Canvas hold = new Canvas(84, 84);
     private final Region[] gaugeFill = {new Region(), new Region()};
@@ -134,7 +138,7 @@ public final class P2pGameView extends BorderPane {
         Label note = new Label("내 화면은 내 엔진, 상대 화면은 받은 스냅샷을 그립니다.");
         note.getStyleClass().add("p2p-note");
         at(note, 640, 480);
-        nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], waitingOpponent,
+        nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], clearBanner, waitingOpponent,
                 nextPanel, holdPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
                 lagWarning, controls, note));
 
@@ -320,6 +324,8 @@ public final class P2pGameView extends BorderPane {
     /** 한 프레임: 경과 시간 진행과 누르고 있는 키 반복. */
     void advanceFrame(int elapsedMs) {
         match.advance(elapsedMs);
+        shake.advance(elapsedMs);
+        glow.advance(elapsedMs);
         if (match.result().isEmpty()) {
             for (KeyCode code : List.copyOf(held)) {
                 Integer until = repeatAfterMs.get(code);
@@ -337,9 +343,23 @@ public final class P2pGameView extends BorderPane {
 
     // ---- 그리기 ----
 
+    /** 시연용: 4줄 이상 지우는 블록이 내려앉으면 크게 흔들고, 4줄 이상 사라지면 오래 빛낸다. 일반 줄 삭제에는 연출이 없다. */
+    private void detectTetrisEffects(GameSnapshot mine) {
+        int landings = match.myLandingCount(), cleared = match.myTotalClearedLines();
+        if (seenLandings >= 0 && landings != seenLandings && mine.clearingRows().size() >= 4)
+            shake.start(com.team10.tetris.ui.ScreenShake.TETRIS_PX, com.team10.tetris.ui.ScreenShake.TETRIS_MS);
+        if (seenCleared >= 0 && cleared - seenCleared >= 4) glow.startTetris();
+        seenLandings = landings;
+        seenCleared = cleared;
+        boards[0].setTranslateY(shake.offsetY());
+        boards[0].setEffect(glow.active() ? new javafx.scene.effect.Glow(glow.level()) : null);
+    }
+
     /** 현재 상태로 다시 그린다. */
     public void redraw() {
         GameSnapshot mine = match.mySnapshot();
+        clearBanner.update(match.myClearBannerSeq(), match.myClearBanner());
+        detectTetrisEffects(mine);
         renderer.drawBoard(boards[0], mine);
         renderer.drawNext(next, mine);
         renderer.drawHold(hold, mine);

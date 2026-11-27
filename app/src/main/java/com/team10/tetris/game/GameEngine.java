@@ -29,6 +29,8 @@ public class GameEngine {
     private final Board board;
     private final GameConfig config;
     private final PieceGenerator generator;
+    /** 테스트용: 어떤 블록 생성기를 쓰는지 확인한다. */
+    PieceGenerator pieceGenerator() { return generator; }
     private final ScoringPolicy scoring;
     private final ItemAssigner itemAssigner;
     private int pendingItems;
@@ -86,10 +88,28 @@ public class GameEngine {
     private int totalClearedLines;
     private int lastClearedLines;
     private int landingCount;
+    /** 시연용 현대 규칙: 회전 킥과 바닥 접촉 시 고정 지연 리셋(인피니티). */
+    private boolean modernRules;
+    private boolean lastMoveRotation;
+    private ModernBonus.Spin pendingSpin = ModernBonus.Spin.NONE;
+    private boolean backToBack;
+    private int comboCount;
+    private int bonusLines, bonusCombo;
+    private ModernBonus.Spin bonusSpin = ModernBonus.Spin.NONE;
+    private boolean bonusBackToBack;
+    private String clearBanner = "";
+    private int clearBannerSeq;
 
+    /**
+     * 실제 게임이 쓰는 생성자. 시연용 현대 규칙(Normal 7-bag, 벽 킥, 인피니티)을 켠다.
+     * 다른 생성자는 기존 동작을 유지한다(테스트·고정 블록 fixture용).
+     */
     public GameEngine(GameConfig config) {
         this(new Board(), null, config,
-                new WeightedPieceGenerator(config.difficulty(), new Random()), new StandardScoringPolicy());
+                config.difficulty() == Difficulty.NORMAL ? new SevenBagGenerator(new Random())
+                        : new WeightedPieceGenerator(config.difficulty(), new Random()),
+                new StandardScoringPolicy());
+        modernRules = true;
     }
     public GameEngine(Board board, Tetromino currentBlock) {
         this(board, currentBlock, GameConfig.DEFAULT,
@@ -149,6 +169,7 @@ public class GameEngine {
             placed = board.canPlace(out);
         }
         holdUsed = true;
+        lastMoveRotation = false;
         if (!placed) {
             state = GameState.GAME_OVER;
             penalties.reset();
@@ -226,7 +247,7 @@ public class GameEngine {
         if (state != GameState.PLAYING) return false;
         if (currentBlock instanceof WeightPiece weight && weight.isAnchored()) return false;
         currentBlock.move(0, delta);
-        if (board.canPlace(currentBlock)) return true;
+        if (board.canPlace(currentBlock)) { lastMoveRotation = false; return true; }
         currentBlock.move(0, -delta);
         return false;
     }
@@ -241,6 +262,7 @@ public class GameEngine {
         }
         currentBlock.moveDown();
         if (board.canPlace(currentBlock)) {
+            lastMoveRotation = false;
             score += scoring.dropPoints(1, dropIntervalMs);
             return true;
         }
@@ -292,6 +314,8 @@ public class GameEngine {
                 if (shape[r][c] != 0) locked.add(new CellPosition(currentBlock.getRow() + r, currentBlock.getCol() + c));
         lastLockedCells = List.copyOf(locked);
         penalties.finishActive();
+        pendingSpin = modernRules && naturalAttackEligible
+                ? ModernBonus.detectTSpin(board, currentBlock, lastMoveRotation) : ModernBonus.Spin.NONE;
         board.lock(currentBlock);
         lastClearedLines = 0;
         Set<Integer> requestedRows = Set.of();
@@ -317,13 +341,36 @@ public class GameEngine {
     private void resolveLockedBoard(Set<Integer> requestedRows) {
         List<Integer> fullRows = board.findFullRows();
         outgoingAttack = AttackLines.EMPTY;
-        if (versusEnabled && naturalAttackEligible && fullRows.size() >= 2) {
-            outgoingAttack = new AttackLines(fullRows.stream().map(row -> {
+        int attackCount = fullRows.size() >= 2 ? fullRows.size() : 0;
+        bonusLines = 0;
+        if (modernRules && naturalAttackEligible) {
+            int lines = fullRows.size();
+            ModernBonus.Spin spin = pendingSpin;
+            if (lines == 0) {
+                comboCount = 0;
+                attackCount = 0;
+            } else {
+                comboCount++;
+                boolean difficult = ModernBonus.isDifficult(lines, spin);
+                bonusLines = lines; bonusSpin = spin; bonusCombo = comboCount;
+                bonusBackToBack = difficult && backToBack;
+                attackCount = ModernBonus.attackLines(lines, spin, bonusBackToBack, comboCount);
+                backToBack = difficult;
+                String banner = ModernBonus.banner(lines, spin, bonusBackToBack, comboCount);
+                if (!banner.isEmpty()) { clearBanner = banner; clearBannerSeq++; }
+            }
+        }
+        pendingSpin = ModernBonus.Spin.NONE;
+        if (versusEnabled && naturalAttackEligible && attackCount > 0) {
+            List<List<Boolean>> patterns = fullRows.stream().map(row -> {
                 List<Boolean> line = new ArrayList<>();
                 for (int col = 0; col < Board.WIDTH; col++)
                     line.add(board.getCell(row, col) != 0 && !lastLockedCells.contains(new CellPosition(row, col)));
                 return line;
-            }).toList());
+            }).toList();
+            List<List<Boolean>> attackRows = new ArrayList<>();
+            for (int i = 0; i < attackCount; i++) attackRows.add(patterns.get(Math.min(i, patterns.size() - 1)));
+            outgoingAttack = new AttackLines(attackRows);
         }
         Set<Integer> rows = new TreeSet<>(requestedRows);
         rows.addAll(fullRows);
@@ -373,6 +420,10 @@ public class GameEngine {
         int level = previousLevel + 1;
         score += scoring.linePoints(lastClearedLines, level);
         if (board.isBlank()) score += scoring.allClearPoints(lastClearedLines, level);
+        if (modernRules && bonusLines > 0) {
+            score += ModernBonus.bonusPoints(scoring, bonusLines, bonusSpin, bonusBackToBack, bonusCombo, level);
+            bonusLines = 0;
+        }
         int currentLevel = totalClearedLines / LINES_PER_SPEED_UP;
         for (int i = previousLevel; i < currentLevel; i++) increaseSpeed();
         clearingRows = List.of();
@@ -391,10 +442,29 @@ public class GameEngine {
             holdUsed = false;
         }
     }
+    /** 바닥이나 쌓인 블록 위에 닿아 있어 한 칸 더 내려갈 수 없는지. */
+    public boolean isGrounded() {
+        if (state != GameState.PLAYING || currentBlock instanceof WeightPiece) return false;
+        currentBlock.move(1, 0);
+        boolean blocked = !board.canPlace(currentBlock);
+        currentBlock.move(-1, 0);
+        return blocked;
+    }
+    public boolean isModernRules() { return modernRules; }
+    /** 마지막으로 보여 줄 T-스핀·백투백·콤보 글. 새 알림이 생길 때마다 seq가 1씩 늘어난다. */
+    public String getClearBanner() { return clearBanner; }
+    public int getClearBannerSeq() { return clearBannerSeq; }
+
+    /** 회전이 막히면 제자리 → 좌우 1·2칸 → 위 1칸(바닥 킥) 순으로 밀어 넣어 본다. 모두 막히면 회전하지 않는다. */
+    private static final int[][] KICKS = {{0, 0}, {0, -1}, {0, 1}, {0, -2}, {0, 2}, {-1, 0}, {-1, -1}, {-1, 1}};
     public boolean rotateClockwise() {
         if (state != GameState.PLAYING || penalties.rotationLocked() || !currentBlock.canRotate()) return false;
         currentBlock.rotateClockwise();
-        if (board.canPlace(currentBlock)) return true;
+        for (int[] kick : modernRules ? KICKS : new int[][] {{0, 0}}) {
+            currentBlock.move(kick[0], kick[1]);
+            if (board.canPlace(currentBlock)) { lastMoveRotation = true; return true; }
+            currentBlock.move(-kick[0], -kick[1]);
+        }
         currentBlock.rotateCounterClockwise();
         return false;
     }
@@ -417,6 +487,7 @@ public class GameEngine {
     public boolean spawnBlock() {
         if (state != GameState.PLAYING || !board.canPlace(nextBlock)) return false;
         currentBlock = nextBlock;
+        lastMoveRotation = false;
         penalties.activatePending();
         if (config.mode() == GameMode.ITEM && currentBlock.getItem() != null) {
             currentBlock.getItem().item().onSpawn(penalties);
