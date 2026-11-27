@@ -65,6 +65,44 @@ class GameViewEffectsUiTest {
         });
     }
 
+    /** 아래 rows줄을 col 0 한 칸만 비우고 채운 뒤, 세로 I(rows=4) 또는 O 블록(rows=2)으로 한 번에 지운다. */
+    private static GameView clearSetup(int rows) {
+        Board board = new Board();
+        for (int row = Board.HEIGHT - rows; row < Board.HEIGHT; row++)
+            for (int col = rows == 4 ? 1 : 2; col < Board.WIDTH; col++) board.setCell(row, col, 1);
+        GameEngine engine;
+        if (rows == 4) {
+            engine = new GameEngine(board, new Tetromino(TetrominoType.I, 12, 0));
+            engine.rotateClockwise();
+        } else {
+            engine = new GameEngine(board, new Tetromino(TetrominoType.O, 0, 0));
+        }
+        GameView view = new GameView(engine);
+        new Scene(view, 800, 700); view.applyCss(); view.layout();
+        engine.hardDrop();
+        return view;
+    }
+
+    private static double peakShake(GameView view, int frames) {
+        double max = 0;
+        for (int i = 0; i < frames; i++) { view.updateGame(10); max = Math.max(max, Math.abs(view.getBoardCanvas().getTranslateY())); }
+        return max;
+    }
+
+    @Test void clearingFourLinesShakesHarderAndGlowsLongerThanTwoLines() throws Exception {
+        onFx(() -> {
+            GameView two = clearSetup(2), four = clearSetup(4);
+            double shakeTwo = peakShake(two, 28), shakeFour = peakShake(four, 28);
+            assertTrue(shakeFour > shakeTwo + 3, "테트리스는 더 크게 흔들린다: " + shakeTwo + " → " + shakeFour);
+            two.updateGame(2000); four.updateGame(2000);
+            assertInstanceOf(Glow.class, two.getBoardCanvas().getEffect());
+            assertInstanceOf(Glow.class, four.getBoardCanvas().getEffect());
+            for (int i = 0; i < 40; i++) { two.updateGame(10); four.updateGame(10); }
+            assertNull(two.getBoardCanvas().getEffect(), "2줄 삭제의 빛은 이미 끝났다");
+            assertInstanceOf(Glow.class, four.getBoardCanvas().getEffect(), "테트리스의 빛은 아직 남아 있다");
+        });
+    }
+
     @Test void clearingLinesGlowsOnceWhenTheyDisappear() throws Exception {
         onFx(() -> {
             Board board = new Board();

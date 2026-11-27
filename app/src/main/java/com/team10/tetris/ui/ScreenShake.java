@@ -8,6 +8,9 @@ final class ScreenShake {
     /** 줄이 지워질 블록이 내려앉을 때. */
     static final double CLEAR_PX = 9;
     static final int CLEAR_MS = 280;
+    /** 4줄 이상 지울 블록(테트리스)이 내려앉을 때. 시연용으로 더 크고 길게 흔든다. */
+    static final double TETRIS_PX = 20;
+    static final int TETRIS_MS = 600;
     private static final double HZ = 16;
 
     private double amplitude;
