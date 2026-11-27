@@ -64,7 +64,7 @@ public final class SocketConnectionChannel implements ConnectionChannel {
 
     /** 받을 수 있는 타입: 우리 게임 클래스, java.lang 값 타입, java.util 컬렉션. 그 밖은 거부한다. */
     static final ObjectInputFilter INPUT_FILTER = ObjectInputFilter.Config.createFilter(
-            "maxdepth=32;maxarray=100000;com.team10.tetris.**;java.lang.*;java.util.*;!*");
+            "maxdepth=32;maxarray=100000;maxbytes=1000000;maxrefs=100000;com.team10.tetris.**;java.lang.*;java.util.*;!*");
 
     /** 핑 주기 (D-013). */
     public static final long PING_INTERVAL_MS = 1_000;
@@ -197,12 +197,24 @@ public final class SocketConnectionChannel implements ConnectionChannel {
         return inbox.size();
     }
 
+    /** 인사(핸드셰이크)에 성공한 접속 하나를 받을 때까지 기다린다. 잘못된 접속은 닫고 계속 기다린다. */
     private void acceptAndRead() {
         try (ServerSocket server = serverSocket) {
-            Socket accepted = server.accept();
-            serverSocket = null;
-            server.close();
-            communicate(accepted);
+            while (state != ConnectionState.DISCONNECTED) {
+                Socket accepted = server.accept();
+                socket = accepted;
+                Streams streams;
+                try {
+                    streams = handshake(accepted);
+                } catch (IOException | RuntimeException e) {
+                    closeQuietly(accepted);
+                    continue;
+                }
+                serverSocket = null;
+                server.close();
+                communicate(accepted, streams);
+                return;
+            }
         } catch (IOException e) {
             close();
         }
@@ -213,30 +225,36 @@ public final class SocketConnectionChannel implements ConnectionChannel {
             Socket created = new Socket();
             socket = created;
             created.connect(new InetSocketAddress(host, port), timeoutMs);
-            communicate(created);
+            communicate(created, handshake(created));
         } catch (IOException | IllegalArgumentException e) {
             close();
         }
     }
 
-    /** 스트림을 준비하고 CONNECTED로 바꾼 뒤, 연결이 끝날 때까지 메시지를 읽는다. */
-    private void communicate(Socket connected) {
+    private record Streams(ObjectOutputStream out, ObjectInputStream in) { }
+
+    /** 스트림 헤더를 주고받는다. 제한 시간 안에 올바른 헤더가 오지 않으면 예외를 던진다. */
+    private static Streams handshake(Socket connected) throws IOException {
+        connected.setTcpNoDelay(true);
+        connected.setSoTimeout(DEFAULT_CONNECT_TIMEOUT_MS);
+        // 양쪽 모두 출력 스트림 헤더를 먼저 보내야 상대의 입력 스트림 생성이 멈추지 않는다.
+        ObjectOutputStream out = new ObjectOutputStream(new BufferedOutputStream(connected.getOutputStream()));
+        out.flush();
+        ObjectInputStream in = new ObjectInputStream(new BufferedInputStream(connected.getInputStream()));
+        in.setObjectInputFilter(INPUT_FILTER);
+        connected.setSoTimeout(0);
+        return new Streams(out, in);
+    }
+
+    /** CONNECTED로 바꾼 뒤, 연결이 끝날 때까지 메시지를 읽는다. */
+    private void communicate(Socket connected, Streams streams) {
         socket = connected;
         try {
             if (state == ConnectionState.DISCONNECTED) return;
-            connected.setTcpNoDelay(true);
-            connected.setSoTimeout(DEFAULT_CONNECT_TIMEOUT_MS);
-            // 양쪽 모두 출력 스트림 헤더를 먼저 보내야 상대의 입력 스트림 생성이 멈추지 않는다.
-            ObjectOutputStream out = new ObjectOutputStream(new BufferedOutputStream(connected.getOutputStream()));
-            out.flush();
-            ObjectInputStream in = new ObjectInputStream(new BufferedInputStream(connected.getInputStream()));
-            in.setObjectInputFilter(INPUT_FILTER);
-            connected.setSoTimeout(0);
-
-            startThread("p2p-send", () -> writeLoop(out));
+            startThread("p2p-send", () -> writeLoop(streams.out()));
             changeState(ConnectionState.CONNECTED);
             startHealthCheck();
-            readLoop(in);
+            readLoop(streams.in());
         } catch (IOException | ClassNotFoundException | RuntimeException e) {
             // 상대 종료, 통신 오류, 허용되지 않은 타입 모두 연결 종료로 처리한다.
         } finally {

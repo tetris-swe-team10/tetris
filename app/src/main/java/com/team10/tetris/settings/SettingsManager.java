@@ -61,8 +61,9 @@ public class SettingsManager {
         try {
             EnumMap<GameCommand, KeyCode> mapping = new EnumMap<>(GameCommand.class);
             for (GameCommand action : GameKeyBindings.ACTIONS) {
-                mapping.put(action, KeyCode.valueOf(properties.getProperty("key." + action.name(),
-                        GameKeyBindings.defaults().keyFor(action).name()).trim()));
+                KeyCode fallback = GameKeyBindings.defaults().keyFor(action);
+                try { mapping.put(action, KeyCode.valueOf(properties.getProperty("key." + action.name(), fallback.name()).trim())); }
+                catch (IllegalArgumentException exception) { mapping.put(action, fallback); } // 잘못된 키만 기본값
             }
             keys = new GameKeyBindings(mapping);
         } catch (IllegalArgumentException exception) { keys = GameKeyBindings.defaults(); }

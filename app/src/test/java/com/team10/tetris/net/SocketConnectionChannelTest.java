@@ -90,6 +90,24 @@ class SocketConnectionChannelTest {
         return new SocketConnectionChannel[] {server, client};
     }
 
+    @Test
+    void aStrayConnectionDoesNotKeepTheRealOpponentOut() throws Exception {
+        SocketConnectionChannel server = server();
+        try (java.net.Socket stray = new java.net.Socket("127.0.0.1", server.localPort())) {
+            stray.getOutputStream().write(new byte[] {1, 2, 3, 4, 5, 6});
+        }
+        SocketConnectionChannel client = client(server.localPort());
+        awaitState(server, ConnectionState.CONNECTED);
+        awaitState(client, ConnectionState.CONNECTED);
+    }
+
+    @Test
+    void anOversizedMessageDisconnects() throws Exception {
+        SocketConnectionChannel[] pair = connectedPair();
+        pair[1].send(new Text("x".repeat(2_000_000)));
+        awaitState(pair[0], ConnectionState.DISCONNECTED);
+    }
+
     private static void await(BooleanSupplier condition, String description) throws InterruptedException {
         long deadline = System.currentTimeMillis() + WAIT_MS;
         while (!condition.getAsBoolean()) {
