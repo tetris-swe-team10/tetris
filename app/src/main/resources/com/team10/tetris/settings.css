@@ -4,61 +4,96 @@
 }
 
 .settings-screen {
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
+    -fx-background-color: #120c0a;
+    -fx-background-image: url("wallsiege/bg-dusk-sky.png");
+    -fx-background-size: cover;
+    -fx-background-position: center bottom;
+    -fx-background-repeat: no-repeat;
+}
+
+.settings-wall {
+    -fx-background-image: url("wallsiege/wall-front.png");
+    -fx-background-size: cover;
+    -fx-background-position: center bottom;
+    -fx-background-repeat: no-repeat;
 }
 
 .settings-content {
-    -fx-padding: 24px;
-    -fx-spacing: 6px;
+    -fx-padding: 22px 0;
     -fx-alignment: top-left;
 }
 
 .settings-eyebrow {
-    -fx-text-fill: #8f2519;
-    -fx-font-size: 11px;
-    -fx-font-weight: 800;
+    -fx-text-fill: #e0b060;
+    -fx-font-family: "Black Han Sans";
+    -fx-font-size: 12px;
 }
 
 .settings-title {
     -fx-text-fill: #f2e6d0;
-    -fx-font-size: 28px;
-    -fx-font-weight: 800;
+    -fx-font-family: "Black Han Sans";
+    -fx-font-size: 30px;
 }
 
 .settings-description,
 .settings-section-description,
 .settings-help-text {
-    -fx-text-fill: #b8a890;
+    -fx-text-fill: #b9a68d;
     -fx-font-size: 12px;
 }
 
 .settings-panel,
 .pause-settings-dialog {
-    -fx-background-color: #1a1411;
-    -fx-background-radius: 8px;
-    -fx-border-color: #6a5240;
+    -fx-background-color: #1c1612;
+    -fx-background-radius: 3px;
+    -fx-border-color: #6b5140;
     -fx-border-width: 1px;
-    -fx-border-radius: 8px;
+    -fx-border-radius: 3px;
 }
 
 .settings-panel {
-    -fx-padding: 20px 24px;
-}
-
-.settings-section {
-    -fx-spacing: 6px;
+    -fx-padding: 10px 12px;
 }
 
 .settings-section-title {
     -fx-text-fill: #f2e6d0;
-    -fx-font-size: 12px;
+    -fx-font-size: 14px;
     -fx-font-weight: 700;
 }
 
-.settings-separator .line {
-    -fx-border-color: #4a3a30;
-    -fx-border-width: 1px 0 0 0;
+.settings-row {
+    -fx-padding: 4px 10px;
+    -fx-min-height: 53px;
+    -fx-alignment: center-left;
+    -fx-border-color: transparent transparent #47362c transparent;
+    -fx-border-width: 0 0 1px 3px;
+}
+
+.settings-row:focus-within {
+    -fx-background-color: #2a211b;
+    -fx-border-color: transparent transparent #47362c #e6b15d;
+}
+
+.settings-preview {
+    -fx-padding: 14px 17px;
+}
+
+.settings-preview .separator .line {
+    -fx-border-color: #47362c transparent transparent transparent;
+}
+
+.settings-preview .settings-section-title {
+    -fx-font-size: 12px;
+}
+
+.settings-keycap {
+    -fx-min-width: 49px;
+    -fx-alignment: center;
+    -fx-padding: 4px 8px;
+    -fx-text-fill: #f2e6d0;
+    -fx-background-color: #2a211b;
+    -fx-border-color: #6b5140;
+    -fx-border-radius: 3px;
 }
 
 .settings-choice-row {
@@ -70,9 +105,9 @@
 .settings-panel .combo-box,
 .secondary-button,
 .danger-button {
-    -fx-background-color: #2a211c;
+    -fx-background-color: #2a211b;
     -fx-background-radius: 6px;
-    -fx-border-color: #6a5240;
+    -fx-border-color: #6b5140;
     -fx-border-width: 1px;
     -fx-border-radius: 6px;
     -fx-text-fill: #f2e6d0;
@@ -82,15 +117,17 @@
 }
 
 .settings-choice-row .toggle-button {
-    -fx-min-height: 36px;
-    -fx-padding: 8px 18px;
+    -fx-min-height: 30px;
+    -fx-padding: 4px 12px;
+    -fx-background-radius: 20px;
+    -fx-border-radius: 20px;
 }
 
 .settings-choice-row .toggle-button:selected,
 .primary-button {
-    -fx-background-color: #8f2519;
+    -fx-background-color: #8c2415;
     -fx-background-radius: 6px;
-    -fx-border-color: #e0b060;
+    -fx-border-color: #e6b15d;
     -fx-border-radius: 6px;
     -fx-text-fill: #f2e6d0;
     -fx-font-size: 12px;
@@ -99,84 +136,101 @@
 }
 
 .settings-panel .combo-box {
-    -fx-min-height: 36px;
+    -fx-min-height: 30px;
     -fx-padding: 0 4px;
 }
 
 .settings-panel .combo-box .list-cell {
     -fx-background-color: transparent;
     -fx-text-fill: #f2e6d0;
-    -fx-padding: 7px 10px;
+    -fx-padding: 4px 10px;
 }
 
 .settings-panel .combo-box .arrow-button {
-    -fx-background-color: #3a2c24;
+    -fx-background-color: #362920;
     -fx-background-radius: 0 6px 6px 0;
 }
 
 .settings-panel .combo-box .arrow {
-    -fx-background-color: #8f2519;
+    -fx-background-color: #e6b15d;
 }
 
-.combo-box-popup .list-view {
-    -fx-background-color: #1a1411;
-    -fx-border-color: #6a5240;
+.combo-box-popup .settings-mode-popup {
+    -fx-background-color: #1c1612;
+    -fx-border-color: #6b5140;
     -fx-border-radius: 6px;
     -fx-background-radius: 6px;
     -fx-padding: 4px;
 }
 
-.combo-box-popup .list-cell {
-    -fx-background-color: #1a1411;
+.combo-box-popup .settings-mode-popup .list-cell {
+    -fx-background-color: #1c1612;
     -fx-text-fill: #f2e6d0;
     -fx-padding: 8px 10px;
 }
 
-.combo-box-popup .list-cell:hover,
-.combo-box-popup .list-cell:selected {
-    -fx-background-color: #8f2519;
+.combo-box-popup .settings-mode-popup .list-cell:hover,
+.combo-box-popup .settings-mode-popup .list-cell:selected {
+    -fx-background-color: #8c2415;
     -fx-background-radius: 4px;
-    -fx-text-fill: #120c0a;
+    -fx-text-fill: #f2e6d0;
 }
 
 .switch-button {
-    -fx-background-color: #6a5240;
-    -fx-background-radius: 999px;
-    -fx-border-color: transparent;
-    -fx-min-width: 44px;
-    -fx-pref-width: 44px;
-    -fx-min-height: 24px;
-    -fx-pref-height: 24px;
-    -fx-padding: 0;
+    -fx-background-color: #2a211b;
+    -fx-background-radius: 3px;
+    -fx-border-color: #6b5140;
+    -fx-border-radius: 3px;
+    -fx-padding: 2px;
     -fx-cursor: hand;
 }
 
-.switch-button:selected {
-    -fx-background-color: #8f2519;
+.switch-button .label {
+    -fx-alignment: center;
+    -fx-min-width: 44px;
+    -fx-padding: 2px 4px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #b9a68d;
+    -fx-border-color: transparent;
+    -fx-border-radius: 2px;
+}
+
+.switch-button .switch-off,
+.switch-button:selected .switch-on {
+    -fx-background-color: #8c2415;
+    -fx-border-color: #e6b15d;
+    -fx-text-fill: #f2e6d0;
+}
+
+.switch-button:selected .switch-off {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: #b9a68d;
 }
 
 .secondary-button,
 .danger-button,
 .primary-button {
-    -fx-min-height: 40px;
-    -fx-padding: 9px 18px;
+    -fx-min-height: 32px;
+    -fx-padding: 5px 14px;
 }
 
 .secondary-button:hover,
 .danger-button:hover,
 .settings-choice-row .toggle-button:hover {
-    -fx-background-color: #3a2c24;
-    -fx-border-color: #8a6a4a;
+    -fx-background-color: #362920;
+    -fx-border-color: #927050;
 }
 
 .settings-choice-row .toggle-button:selected:hover,
 .primary-button:hover {
-    -fx-background-color: #a82e1f;
-    -fx-border-color: #a82e1f;
+    -fx-background-color: #ad321e;
+    -fx-border-color: #ad321e;
 }
 
 .danger-button {
-    -fx-text-fill: #f2e6d0;
+    -fx-text-fill: #df715a;
+    -fx-border-color: #ad4938;
 }
 
 .primary-button:focused,
@@ -185,7 +239,7 @@
 .settings-choice-row .toggle-button:focused,
 .settings-panel .combo-box:focused,
 .switch-button:focused {
-    -fx-border-color: #e0b060;
+    -fx-border-color: #efc676;
     -fx-border-width: 2px;
 }
 
@@ -217,7 +271,7 @@
 }
 
 .pause-settings-overlay {
-    -fx-background-color: rgba(8, 5, 4, 0.7);
+    -fx-background-color: rgba(13, 9, 7, 0.83);
     -fx-padding: 24px;
     -fx-alignment: center;
 }
@@ -227,41 +281,65 @@
     -fx-spacing: 10px;
 }
 
-/* V13 진격풍 설정 */
-.settings-title { -fx-font-size: 72px; -fx-font-weight: normal; }
-.settings-eyebrow { -fx-text-fill: #e0b060; -fx-font-size: 12px; }
-.settings-section-title { -fx-font-size: 16px; }
-.settings-row { -fx-padding: 8px 6px; }
-.settings-side {
-    -fx-background-color: rgba(26, 20, 17, 0.92);
-    -fx-border-color: #6a5240;
-    -fx-border-width: 2px;
-    -fx-border-radius: 4px;
-    -fx-background-radius: 4px;
-    -fx-padding: 18px 20px;
-    -fx-spacing: 8px;
+.settings-actions .button {
+    -fx-min-height: 40px;
+    -fx-font-family: "Black Han Sans";
+    -fx-font-size: 15px;
 }
-.settings-side-active { -fx-border-color: #e0b060; -fx-border-width: 2px; -fx-border-radius: 3px; -fx-padding: 6px; }
-.settings-keycap {
-    -fx-background-color: #2a211c;
-    -fx-border-color: rgba(184, 168, 144, 0.7);
-    -fx-border-radius: 4px;
-    -fx-background-radius: 4px;
+
+.settings-panel .settings-row .button {
+    -fx-background-color: #2a211b;
     -fx-text-fill: #f2e6d0;
-    -fx-font-size: 12px;
-    -fx-font-weight: bold;
-    -fx-alignment: center;
-    -fx-min-width: 56px;
-    -fx-pref-height: 28px;
+    -fx-border-color: #6b5140;
+    -fx-border-radius: 3px;
+    -fx-background-radius: 3px;
 }
-.settings-panel .separator .line { -fx-border-color: #4a3a30; -fx-border-width: 1px 0 0 0; }
-.settings-panel { -fx-padding: 10px 14px; }
-.settings-row { -fx-padding: 4px 6px; }
-.v13-seg { -fx-padding: 6px 14px; }
-.settings-row:focused-row {
-    -fx-background-color: rgba(224, 176, 96, 0.1);
-    -fx-border-color: transparent transparent transparent #e0b060;
-    -fx-border-width: 0 0 0 4px;
+
+.settings-panel .settings-row .danger-button {
+    -fx-border-color: #ad4938;
+    -fx-text-fill: #df715a;
 }
-.settings-choice-row .v13-seg:focused { -fx-border-color: #e0b060; -fx-border-width: 2px; }
-.settings-actions .primary-button, .settings-actions .secondary-button { -fx-min-width: 164px; -fx-min-height: 52px; -fx-font-size: 15px; }
+
+.settings-panel .settings-row .button:focused {
+    -fx-border-color: #efc676;
+}
+
+.settings-backdrop-shade {
+    -fx-background-color: rgba(18, 12, 10, 0.55);
+}
+
+.settings-screen .settings-guide,
+.settings-preview .settings-description,
+.settings-panel .settings-description {
+    -fx-font-size: 11px;
+    -fx-text-fill: #b8a890;
+}
+
+.settings-screen:wide .settings-actions > .secondary-button {
+    -fx-min-width: 150px;
+}
+
+.settings-screen:wide .settings-actions > .primary-button {
+    -fx-min-width: 160px;
+}
+
+.settings-save-status {
+    -fx-padding: 0 6px;
+}
+
+.settings-choice-row .toggle-button:selected {
+    -fx-background-radius: 20px;
+    -fx-border-radius: 20px;
+}
+
+.settings-screen:short-window .settings-content {
+    -fx-padding: 15px 0;
+}
+
+.settings-screen:short-window .settings-panel {
+    -fx-spacing: 3px;
+}
+
+.settings-screen:short-window .settings-row {
+    -fx-min-height: 51px;
+}

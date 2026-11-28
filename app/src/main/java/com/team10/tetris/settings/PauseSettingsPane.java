@@ -11,6 +11,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /** 게임 화면 위에 표시되는 일시정지 설정 창. */
@@ -21,7 +23,7 @@ public final class PauseSettingsPane extends StackPane {
             Runnable onScoreReset,
             Runnable onResume,
             Runnable onMainMenu) {
-        com.team10.tetris.ui.AppFonts.apply(this);
+        com.team10.tetris.ui.AppFonts.load();
         Objects.requireNonNull(onResume);
         Objects.requireNonNull(onMainMenu);
         getStyleClass().addAll("settings-root", "pause-settings-overlay");
@@ -51,7 +53,11 @@ public final class PauseSettingsPane extends StackPane {
 
         HBox actions = panel.createFooter(resumeButton, mainMenuButton);
 
-        VBox content = new VBox(10, eyebrow, title, description, panel, actions);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox header = new HBox(12, new VBox(2, eyebrow, title), spacer, description);
+        header.setAlignment(Pos.CENTER_LEFT);
+        VBox content = new VBox(16, header, panel, actions);
         content.getStyleClass().add("pause-settings-dialog");
         content.setMinWidth(0);
         content.setMinHeight(VBox.USE_PREF_SIZE);
@@ -61,7 +67,7 @@ public final class PauseSettingsPane extends StackPane {
         scrollPane.getStyleClass().add("pause-settings-scroll");
         scrollPane.setFitToWidth(true);
         scrollPane.setMinSize(0, 0);
-        scrollPane.maxWidthProperty().bind(javafx.beans.binding.Bindings.min(1100, widthProperty().multiply(.9)));
+        scrollPane.maxWidthProperty().bind(javafx.beans.binding.Bindings.min(660, widthProperty().multiply(.9)));
         scrollPane.maxHeightProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
                 () -> Math.min(Math.max(0, getHeight() - 40), content.prefHeight(scrollPane.getWidth()) + 4),
                 heightProperty(), scrollPane.widthProperty(), content.layoutBoundsProperty()));
