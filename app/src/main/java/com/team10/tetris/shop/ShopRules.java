@@ -28,6 +28,16 @@ public final class ShopRules {
         return Math.max(0, Math.min(MAX_REWARD, score));
     }
 
+    /**
+     * 같은 PC 대전이 끝났을 때 쌓는 점수. 이 PC의 프로필 하나에 쌓으므로 <b>이긴 플레이어의 점수</b>를 쓴다.
+     * 무승부면 두 점수 중 높은 쪽. 어느 쪽이든 {@link #pointsForScore}로 상한을 건다. (첫 버전 제안, 팀 합의 전)
+     */
+    public static int pointsForVersus(com.team10.tetris.game.versus.VersusResult result, int player1Score, int player2Score) {
+        int score = result.isDraw() ? Math.max(player1Score, player2Score)
+                : result.winner() == com.team10.tetris.game.versus.PlayerSide.PLAYER1 ? player1Score : player2Score;
+        return pointsForScore(score);
+    }
+
     /** 점수를 더한다. 음수나 상한을 넘는 값은 걸러서 잔액이 줄거나 넘치지 않는다. */
     public static GuestProfile earn(GuestProfile profile, int points) {
         int reward = Math.max(0, Math.min(MAX_REWARD, points));

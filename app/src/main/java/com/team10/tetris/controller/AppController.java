@@ -142,7 +142,7 @@ public final class AppController {
                 outcome -> {
                     menuMusic.pause();
                     AchievementToast.showAll(stage, achievements.recordP2pResult(outcome));
-                });
+                }).withFinalScore(score -> rewardPoints(com.team10.tetris.shop.ShopRules.pointsForScore(score)));
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
         P2pLobbyScreen view = new P2pLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {
@@ -168,10 +168,14 @@ public final class AppController {
     private void showVersus(VersusConfig config) {
         var renderer = new CanvasBoardRenderer();
         renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
-        LocalVersusView view = new LocalVersusView(
-                new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
-                () -> showVersus(config), this::showStartMenu);
-        view.setOnFinished(result -> menuMusic.pause());
+        LocalVersusMatch match = new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config));
+        LocalVersusView view = new LocalVersusView(match, renderer, () -> showVersus(config), this::showStartMenu);
+        view.setOnFinished(result -> {
+            menuMusic.pause();
+            rewardPoints(com.team10.tetris.shop.ShopRules.pointsForVersus(result,
+                    match.snapshot(com.team10.tetris.game.versus.PlayerSide.PLAYER1).score(),
+                    match.snapshot(com.team10.tetris.game.versus.PlayerSide.PLAYER2).score()));
+        });
         showScreen(view);
     }
 

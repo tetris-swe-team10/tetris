@@ -50,6 +50,19 @@ class ShopRulesTest {
     }
 
     @Test
+    void versusPointsAreTheWinnersScoreOrTheHigherOneOnADraw() {
+        var p1 = new com.team10.tetris.game.versus.VersusResult(com.team10.tetris.game.versus.PlayerSide.PLAYER1,
+                com.team10.tetris.game.versus.VersusResult.Reason.TOPPED_OUT);
+        var p2 = new com.team10.tetris.game.versus.VersusResult(com.team10.tetris.game.versus.PlayerSide.PLAYER2,
+                com.team10.tetris.game.versus.VersusResult.Reason.TIME_UP);
+        var draw = new com.team10.tetris.game.versus.VersusResult(null, com.team10.tetris.game.versus.VersusResult.Reason.TIME_UP);
+        assertEquals(1200, ShopRules.pointsForVersus(p1, 1200, 3400), "1P가 이기면 1P 점수(상대가 더 높아도)");
+        assertEquals(3400, ShopRules.pointsForVersus(p2, 1200, 3400), "2P가 이기면 2P 점수");
+        assertEquals(3400, ShopRules.pointsForVersus(draw, 1200, 3400), "무승부는 높은 쪽");
+        assertEquals(ShopRules.MAX_REWARD, ShopRules.pointsForVersus(p1, Integer.MAX_VALUE, 0), "상한");
+    }
+
+    @Test
     void buyingSpendsExactlyThePriceOnceAndDoesNotEquip() {
         Skin skin = SkinCatalog.find("crimson-dusk").orElseThrow();
         var outcome = ShopRules.buy(rich(skin.price() + 7), skin.id());
