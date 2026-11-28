@@ -48,6 +48,10 @@ public final class LocalVersusView extends BorderPane {
     private final AttackFx attackFx = new AttackFx();
     private final int[] seenAttack = new int[2];
     private java.util.function.IntSupplier attackVolume = () -> 100;
+    private java.util.function.IntSupplier effectVolume = () -> 100;
+    private final com.team10.tetris.audio.LandingSound[] landingSounds = {
+            new com.team10.tetris.audio.LandingSound(() -> effectVolume.getAsInt()),
+            new com.team10.tetris.audio.LandingSound(() -> effectVolume.getAsInt())};
     private final Set<KeyCode> held = new HashSet<>();
     private final Map<KeyCode,Integer> repeatAfterMs = new HashMap<>();
     private final Region overlayDim = new Region();
@@ -346,6 +350,9 @@ public final class LocalVersusView extends BorderPane {
         keys=Objects.requireNonNull(changed); held.clear(); repeatAfterMs.clear(); drawKeyRow();
     }
 
+    /** 착지음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. 기본은 100. */
+    public void setEffectVolume(java.util.function.IntSupplier effectVolume) { this.effectVolume=Objects.requireNonNull(effectVolume); }
+
     /** 공격음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. 기본은 100. */
     public void setAttackVolume(java.util.function.IntSupplier attackVolume) { this.attackVolume=Objects.requireNonNull(attackVolume); }
 
@@ -366,6 +373,7 @@ public final class LocalVersusView extends BorderPane {
         showNewAttacks();
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); GameSnapshot s=match.snapshot(side);
+            landingSounds[i].observe(match.landingCount(side));
             banners[i].update(match.clearBannerSeq(side),match.clearBanner(side));
             renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawHold(hold[i],s);
             scores[i].setText("점수 "+String.format("%06d",s.score())+"  ·  삭제 "+s.totalClearedLines()+"줄");
