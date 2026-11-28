@@ -73,4 +73,6 @@ Claude 소유인 채팅·이모티콘 UI, 상점·스킨 UI, 음량/소리·V13 
 
 관련 단위/실제 TCP 테스트에서 인증·잘못된 방 코드·준비/시작·권한·클라이언트 결과 위조 거부·게임 종료·전원 재대전·방장 이전·구매/장착·서버 재시작 복구·MMR 중복 반영 방지·디스크 저장 실패를 확인했다. TLS는 임시 인증서로 신뢰 연결 성공과 잘못된 서버 이름 거부를 확인했다. UI 테스트는 실제 서버에 두 화면을 연결하여 입장→시작→결과→재대전을 확인했다.
 
-기존 P2P `SocketConnectionChannelTest`, 다인 대전 `MultiRoomTest`/`MultiFinalScoreTest`/`MultiLocalhostTest`, 관련 화면 테스트도 선별 검증한다. 전체 테스트·공식 커버리지·최소 사양 측정·실제 두 PC 지연·최종 디자인/스피커 확인은 별도다.
+기존 P2P `SocketConnectionChannelTest`, 다인 대전 `MultiRoomTest`/`MultiFinalScoreTest`/`MultiLocalhostTest`, 관련 화면 테스트도 선별 검증했다. 최종 송신 제한 보완까지 서로 다른 테스트 59건이 통과했다(중복 실행 제외). Windows에서 실제 ZIP을 풀어 JAVA_HOME만 설정된 환경의 start-server.bat 실행과 Unix 스크립트 LF/실행 권한도 확인했다. macOS/Linux 실제 실행은 하지 않았다.
+
+전체 테스트·공식 커버리지·최소 사양 측정·실제 두 PC 지연·최종 디자인/스피커 확인은 별도다.
