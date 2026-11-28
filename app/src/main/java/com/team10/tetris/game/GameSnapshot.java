@@ -44,6 +44,48 @@ public record GameSnapshot(List<List<Integer>> cells, PieceSnapshot currentBlock
                 effectCells, effectFlashVisible, List.of(), AttackLines.EMPTY);
     }
 
+    /**
+     * 네트워크에서 받은 그림이 화면 그리기에 안전한지 확인한다: 보드는 {@link Board#HEIGHT}줄×{@link Board#WIDTH}칸, 줄 번호는 보드 안,
+     * 필수 값은 null이 아니고, 블록 모양은 4×4 이하. 그리기 코드는 이 크기를 믿고 {@code get(row).get(col)}을 부르므로,
+     * 모자라거나 null이 섞인 그림이 들어오면 매 프레임 에러가 나 결과 창까지 막힌다. 틀리면 IllegalArgumentException.
+     */
+    public GameSnapshot requireWellFormed() {
+        requireGrid(cells, "cells", true);
+        requireGrid(cellTypes, "cellTypes", false);
+        if (garbageCells == null) throw new IllegalArgumentException("garbageCells is null");
+        if (!garbageCells.isEmpty()) requireGrid(garbageCells, "garbageCells", true);
+        if (clearingRows == null || clearingRows.stream().anyMatch(row -> row == null || row < 0 || row >= Board.HEIGHT))
+            throw new IllegalArgumentException("clearingRows outside board");
+        if (effectCells == null || hasNull(effectCells)) throw new IllegalArgumentException("effectCells");
+        if (config == null || state == null) throw new IllegalArgumentException("missing field");
+        for (PieceSnapshot piece : new PieceSnapshot[] {currentBlock, nextBlock, holdBlock}) requirePiece(piece);
+        return this;
+    }
+
+    private static void requireGrid(List<? extends List<?>> grid, String name, boolean noNulls) {
+        if (grid == null || grid.size() != Board.HEIGHT) throw new IllegalArgumentException(name + " rows");
+        for (List<?> row : grid) {
+            if (row == null || row.size() != Board.WIDTH || (noNulls && hasNull(row)))
+                throw new IllegalArgumentException(name + " columns");
+        }
+    }
+
+    /** 불변 목록은 contains(null)에서 NPE를 던지므로 직접 훑는다. */
+    private static boolean hasNull(List<?> list) {
+        for (Object element : list) if (element == null) return true;
+        return false;
+    }
+
+    private static void requirePiece(PieceSnapshot piece) {
+        if (piece == null) return;
+        if (piece.shape() == null || piece.shape().size() > 4 || (piece.type() == null && piece.item() == null))
+            throw new IllegalArgumentException("piece");
+        for (List<Integer> row : piece.shape()) {
+            if (row == null || row.size() > 4 || hasNull(row)) throw new IllegalArgumentException("piece shape");
+        }
+        if (piece.item() != null && piece.item().symbol() == null) throw new IllegalArgumentException("item symbol");
+    }
+
     /** 회색(공격 받은) 칸이면 true. 대전이 아니거나 정보가 없으면 false. */
     public boolean isGarbage(int row, int col) {
         return !garbageCells.isEmpty() && garbageCells.get(row).get(col);

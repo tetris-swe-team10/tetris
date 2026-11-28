@@ -1,0 +1,23 @@
+# 외부 음악·그림·영상의 출처와 이용 안내
+
+앱과 저장소에 들어 있는 외부 자료의 출처와 이용 허락 상태를 한곳에 적는다. 이슈 #160(점검 3번). **아래 「미확인」은 이용 허락을 저장소에서 확인할 수 없다는 뜻이며, 허락이 없다고 단정하는 것이 아니다.**
+
+| 자료 | 파일 | 출처 기록 | 이용 허락 |
+| --- | --- | --- | --- |
+| 메뉴 음악 「心臓を捧げよ！」 | `audio/menu-background.mp3` (약 10MB) | 사용자(팀원) 제공 MP3 ([menu-music.md](menu-music.md)) | **미확인** — 상업 음원으로 보임 |
+| 게임 음악 「My War」 | `audio/game-my-war.mp3` (약 11MB) | 사용자 제공 MP3 | **미확인** — 상업 음원으로 보임 |
+| 게임 음악 「ətˈæk 0N tάɪtn」 | `audio/game-attack-on-titan.mp3` (약 10MB) | 사용자 제공 MP3 | **미확인** — 상업 음원으로 보임 |
+| 4줄 삭제 캐릭터 그림 | `images/levi.png` | 사용자 제공, 원본을 편집 없이 복사 ([screen-effects.md](screen-effects.md)) | **미확인** — 상업 작품의 캐릭터로 보임 |
+| 대전 종료 영상 | `clips/versus-finish.mp4` (약 2MB) | 사용자 제공 ([finish-clip.md](finish-clip.md)) | **미확인** — 출처 기록 없음 |
+| 블록 착지 효과음 | `audio/block-land.mp3` | 사용자 제공 `block.mp3`, SHA-256 `ACE413E3…FA95` ([landing-sound.md](landing-sound.md)) | 사용자가 확인한 것으로 봄 |
+| 공격 효과음 | `audio/attack.wav` | 이 프로젝트에서 직접 합성(PR #137 브랜치) | 해당 없음(직접 제작) |
+| 글꼴 | `fonts/*` | [fonts.md](fonts.md), `fonts/README.md`(출처·해시), `OFL-*.txt` | SIL Open Font License 1.1 |
+
+## 지금의 사용 범위
+- 이 앱은 **소프트웨어공학 수업 팀 프로젝트의 시연용**이다. 위 「미확인」 자료는 팀 안과 수업 시연에서만 쓰는 것으로 한다.
+- **저장소를 공개하거나 실행 파일(ZIP)을 수업 밖에 나눠 주기 전에는** 이 자료들을 허락받았거나 저작권 없는 자료로 바꿔야 한다. 음악 3곡(약 32MB)은 git 기록에도 남아 있다는 점도 함께 고려한다.
+
+## 바꾸는 방법
+- 같은 파일 이름으로 교체하면 코드를 고치지 않아도 된다: 음악은 `MenuMusic`·`MusicPlaylist`가 위 이름을 그대로 읽고, 곡 순서와 시작 위치(메뉴 곡은 1:51부터)만 `menu-music.md`에 적힌 대로 맞춘다.
+- 캐릭터 그림은 `images/levi.png`(260×260으로 줄여 쓴다), 영상은 `clips/versus-finish.mp4`(H.264+AAC)를 같은 이름으로 바꾼다. 영상 파일이 없으면 영상 없이 결과 창만 보인다.
+- 바꾼 뒤 이 표를 함께 고친다.

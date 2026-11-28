@@ -141,15 +141,25 @@ public final class MultiConnectScreen extends P2pScreen {
         field.setOnAction(event -> flow.join(field.getText()));
         place(field, 26, 42, 504, 40);
         input.getChildren().add(field);
-        input.getChildren().add(at(label("예: 192.168.0.12 · 방장의 대기실 화면 왼쪽 위에 보입니다.", "p2p-help"), 26, 94));
+        input.getChildren().add(at(label("예: 192.168.0.12 · 방장의 대기실 화면 왼쪽 위에 보입니다.", "p2p-help"), 26, 88));
+        input.getChildren().add(at(label("방 코드", "p2p-eyebrow"), 26, 114));
+        TextField codeField = new TextField(flow.roomCode());
+        codeField.setPromptText("숫자 6자리");
+        codeField.getStyleClass().add("p2p-input");
+        codeField.setDisable(connecting);
+        codeField.textProperty().addListener((observable, before, after) -> flow.setRoomCode(after));
+        codeField.setOnAction(event -> flow.join(field.getText()));
+        place(codeField, 26, 134, 240, 36);
+        input.getChildren().add(codeField);
+        input.getChildren().add(at(label("방장 화면의 방 코드를 입력하세요.", "p2p-help"), 282, 144));
         List<String> hosts = flow.recentHosts();
         if (!connecting && !hosts.isEmpty()) {
-            input.getChildren().add(at(label("최근 접속", "p2p-card-overline"), 26, 134));
+            input.getChildren().add(at(label("최근 접속", "p2p-card-overline"), 26, 182));
             for (int i = 0; i < Math.min(P2pConnectScreen.RECENT_SHOWN, hosts.size()); i++) {
                 String recent = hosts.get(i);
                 Button row = chip(recent, i == 0, () -> flow.join(recent));
                 row.getStyleClass().add("recent");
-                place(row, 26, 160 + 52 * i, 504, 44);
+                place(row, 26, 204 + 42 * i, 504, 38);
                 input.getChildren().add(row);
             }
         }

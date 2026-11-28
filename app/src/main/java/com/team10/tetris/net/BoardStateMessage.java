@@ -16,6 +16,6 @@ import com.team10.tetris.game.GameSnapshot;
  */
 public record BoardStateMessage(long sequence, GameSnapshot snapshot) implements NetMessage {
     public BoardStateMessage {
-        Objects.requireNonNull(snapshot);
+        Objects.requireNonNull(snapshot).requireWellFormed(); // 네트워크에서 받을 때도 이 생성자를 거쳐 틀린 그림은 연결이 끊긴다
     }
 }

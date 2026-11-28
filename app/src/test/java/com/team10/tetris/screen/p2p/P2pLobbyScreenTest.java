@@ -198,7 +198,7 @@ class P2pLobbyScreenTest {
     }
 
     @Test
-    void placeholderGameScreenReturnsToLobby() throws Exception {
+    void returningFromTheGameGoesBackToTheLobbyAndLocksReadyUntilThePeerReturns() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();
             try {
@@ -206,8 +206,12 @@ class P2pLobbyScreenTest {
                 stage.setScene(scene);
                 stage.show();
                 FakeConnectionChannel channel = new FakeConnectionChannel();
-                P2pGameLauncher placeholder = new PlaceholderP2pGameLauncher(scene::setRoot);
-                P2pLobbyFlow flow = new P2pLobbyFlow(channel, P2pRole.SERVER, placeholder);
+                AtomicReference<P2pGameLauncher.Exit> gameExit = new AtomicReference<>();
+                P2pGameLauncher launcher = (ch, role, config, exit) -> {
+                    ch.setOnMessage(message -> { });
+                    gameExit.set(exit);
+                };
+                P2pLobbyFlow flow = new P2pLobbyFlow(channel, P2pRole.SERVER, launcher);
                 P2pLobbyScreen lobby = new P2pLobbyScreen(flow);
                 flow.setOnReturnToLobby(() -> scene.setRoot(lobby));
                 scene.setRoot(lobby);
@@ -215,12 +219,10 @@ class P2pLobbyScreenTest {
 
                 flow.toggleReady();
                 channel.receiveFromPeer(new ReadyChanged(true));
-                assertInstanceOf(PlaceholderP2pGameLauncher.Screen.class, scene.getRoot());
-                settle(scene);
-                capture(scene, "placeholder-game");
+                assertNotNull(gameExit.get(), "둘 다 준비하면 게임이 시작된다");
+                assertTrue(flow.inGame());
 
-                ((PlaceholderP2pGameLauncher.Screen) scene.getRoot()).focusDefault();
-                press(scene, KeyCode.ENTER);
+                gameExit.get().returnToLobby();
                 assertSame(lobby, scene.getRoot());
                 assertFalse(flow.inGame());
 
