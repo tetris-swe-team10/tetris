@@ -36,7 +36,7 @@ class LineClearDemoViewTest {
                 assertEquals("L", game.demoRequestedSymbol());
                 view.redraw();
                 assertTrue(view.lookupAll(".label").stream()
-                        .anyMatch(n -> ((Label) n).getText().contains("5 줄 삭제")));
+                        .anyMatch(n -> ((Label) n).getText().equals("줄 삭제")));
             } catch (Throwable t) { failure.set(t); }
             finally { if (scene != null) scene.setRoot(new StackPane()); done.countDown(); }
         });

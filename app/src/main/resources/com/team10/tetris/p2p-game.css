@@ -82,7 +82,7 @@
 .p2p-medium { -fx-font-size: 20px; }
 .p2p-large { -fx-font-size: 22px; }
 .p2p-primary { -fx-background-color: #8e2418; -fx-border-color: #e0b060; }
-.p2p-result-title { -fx-font-size: 56px; }
+.p2p-result-title { -fx-font-size: 84px; }
 .p2p-result-win { -fx-text-fill: #e0b060; }
 .p2p-result-other { -fx-text-fill: #f2e6d0; }
 .p2p-result-row { -fx-background-radius: 3; -fx-border-radius: 3; }
