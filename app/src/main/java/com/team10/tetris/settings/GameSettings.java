@@ -3,6 +3,10 @@ package com.team10.tetris.settings;
 import java.io.IOException;
 import java.util.Objects;
 import com.team10.tetris.input.GameKeyBindings;
+import com.team10.tetris.profile.GuestProfile;
+import com.team10.tetris.profile.LocalProfileStore;
+import com.team10.tetris.profile.Nickname;
+import com.team10.tetris.profile.ProfileStore;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
@@ -12,6 +16,8 @@ import javafx.beans.property.SimpleBooleanProperty;
 /** 모든 설정 화면과 게임이 공유하는 설정 상태. */
 public final class GameSettings {
     private final SettingsManager settingsManager;
+    private final ProfileStore profileStore;
+    private GuestProfile profile;
     private final BooleanProperty colorBlindMode =
             new SimpleBooleanProperty(this, "colorBlindMode", false);
 
@@ -71,6 +77,22 @@ public final class GameSettings {
         catch (IOException exception) { System.err.println("음량 설정을 저장하지 못했습니다: " + exception.getMessage()); }
     }
 
+    /** 이 PC의 게스트 프로필(처음 부를 때 읽거나 새로 만든다). 설정 초기화로는 바뀌지 않는다. */
+    public GuestProfile getProfile() {
+        if (profile == null) profile = profileStore.load();
+        return profile;
+    }
+
+    public String getNickname() { return getProfile().nickname(); }
+
+    /** 닉네임을 바꾸고 바로 저장한다. 규칙({@link Nickname})에 맞지 않으면 IllegalArgumentException. */
+    public void setNickname(String nickname) {
+        GuestProfile changed = getProfile().withNickname(nickname);
+        profile = changed;
+        try { profileStore.save(changed); }
+        catch (IOException exception) { System.err.println("프로필을 저장하지 못했습니다: " + exception.getMessage()); }
+    }
+
     public int getDemoItemLines() { return demoItemLines; }
     public void setDemoItemLines(int lines) {
         if (lines < 1 || lines > 100) throw new IllegalArgumentException("Expected 1..100 lines");
@@ -84,6 +106,7 @@ public final class GameSettings {
 
     public GameSettings(SettingsManager settingsManager) {
         this.settingsManager = Objects.requireNonNull(settingsManager);
+        this.profileStore = new LocalProfileStore(settingsManager.directory().resolve("profile.properties"));
         apply(settingsManager.loadSettings());
         colorBlindMode.addListener(
                 (observable, oldValue, newValue) -> saveColorBlindMode(newValue));
