@@ -186,7 +186,14 @@ public final class SocketConnectionChannel implements ConnectionChannel {
         Objects.requireNonNull(accepted);
         SocketConnectionChannel channel = new SocketConnectionChannel(uiExecutor, ConnectionHealth.Settings.DEFAULT);
         channel.socket = accepted;
-        channel.startThread("p2p-session", () -> channel.communicate(accepted));
+        // 1:1 서버·클라이언트와 같은 인사(스트림 헤더 교환) 뒤에 통신을 시작한다. 인사에 실패하면 이 채널만 닫는다.
+        channel.startThread("p2p-session", () -> {
+            try {
+                channel.communicate(accepted, handshake(accepted));
+            } catch (IOException | RuntimeException e) {
+                channel.close();
+            }
+        });
         return channel;
     }
 
