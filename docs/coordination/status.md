@@ -2,6 +2,7 @@
 
 ## 2026-11-28 · A/Codex main 요구사항 보완 (#127)
 
+- PR: [#128](https://github.com/tetris-swe-team10/tetris/pull/128), 구현 커밋 da39f5e. A-codex-main-fixes → main으로 push·PR 게시 완료. 동료 리뷰 대기, 미병합.
 - 사용자 지시: PR #70 제외. main 수정 전용 A-codex-main-fixes 브랜치만 예외 허용. 기존 시연·효과음 작업은 A-codex 로컬 보관 커밋 c87e798에 유지했다.
 - 선택 시작 속도 기준 가속 점수, I 실제 확률 ±20%, P2P 확정 점수 수신 후 시간만료 판정과 5초 미수신 종료를 구현했다. 양쪽 PC 같은 수정 빌드 필요.
 - main d44b644 + 위 수정만 담은 검증 사본에서 전체 425건 통과, LINE 4513/4937=91.41%, Windows 배포본 95.21MB·아이콘·런타임·기동·정상 종료 통과.
