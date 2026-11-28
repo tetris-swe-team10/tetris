@@ -11,7 +11,10 @@ public final class StandardScoringPolicy implements ScoringPolicy {
     private static final int EXTRA_LINE_POINTS = 300;
 
     @Override public int dropPoints(int distance, int dropIntervalMs) {
-        return distance * (dropIntervalMs < GameEngine.INITIAL_DROP_INTERVAL_MS ? 2 : 1);
+        return dropPoints(distance, dropIntervalMs, GameEngine.INITIAL_DROP_INTERVAL_MS);
+    }
+    @Override public int dropPoints(int distance, int dropIntervalMs, int initialIntervalMs) {
+        return distance * (dropIntervalMs < initialIntervalMs ? 2 : 1);
     }
     @Override public int linePoints(int clearedLines, int level) {
         if (clearedLines <= 0) return 0;

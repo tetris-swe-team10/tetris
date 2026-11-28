@@ -29,6 +29,49 @@ import com.team10.tetris.net.TopOutMessage;
 
 /** P2P 대전 진행: 보드 동기화, 공격, 서버 판정, 시간제한, 끊김. 연결된 가짜 채널로 양쪽을 함께 돌린다. */
 class P2pMatchTest {
+    private static com.team10.tetris.game.GameEngine slowEngine(VersusConfig config) {
+        var engine = P2pMatch.engineFor(config);
+        engine.setBaseDropIntervalMs(1_000_000);
+        return engine;
+    }
+
+    @Test void finalScoreOverridesStaleBoardAndFreezesInput() {
+        var timed = new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 1);
+        var channel = new FakeConnectionChannel();
+        var match = new P2pMatch(channel, P2pRole.SERVER, timed, slowEngine(timed));
+        match.install();
+        match.advance(1000);
+        assertTrue(match.result().isEmpty());
+        int score = match.mySnapshot().score();
+        match.handle(GameCommand.HARD_DROP);
+        match.advance(100);
+        assertEquals(score, match.mySnapshot().score());
+        channel.receiveFromPeer(new com.team10.tetris.net.FinalScoreMessage(score + 1));
+        assertEquals(P2pMatch.Outcome.LOSE, match.outcome().orElseThrow());
+    }
+
+    @Test void missingFinalScoreDisconnectsInsteadOfGuessingWinner() {
+        var timed = new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 1);
+        var channel = new FakeConnectionChannel();
+        var match = new P2pMatch(channel, P2pRole.SERVER, timed, slowEngine(timed));
+        match.install();
+        match.advance(1000);
+        match.advance(5000);
+        assertEquals(P2pMatch.Outcome.DISCONNECTED, match.outcome().orElseThrow());
+    }
+
+    @Test void earlyFinalScoreWaitsForServerDeadlineAndCannotBeOverwritten() {
+        var timed = new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 1);
+        var channel = new FakeConnectionChannel();
+        var match = new P2pMatch(channel, P2pRole.SERVER, timed, slowEngine(timed));
+        match.install();
+        channel.receiveFromPeer(new com.team10.tetris.net.FinalScoreMessage(1));
+        channel.receiveFromPeer(new com.team10.tetris.net.FinalScoreMessage(0));
+        assertTrue(match.result().isEmpty());
+        match.advance(1000);
+        assertEquals(P2pMatch.Outcome.LOSE, match.outcome().orElseThrow());
+        assertThrows(IllegalArgumentException.class, () -> new com.team10.tetris.net.FinalScoreMessage(-1));
+    }
 
     private static final VersusConfig NORMAL = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
 
@@ -184,7 +227,7 @@ class P2pMatchTest {
         var serverEngine = P2pMatch.engineFor(timed);
         serverEngine.setBaseDropIntervalMs(1_000_000);
         P2pMatch[] m = {new P2pMatch(link.server(), P2pRole.SERVER, timed, serverEngine),
-                new P2pMatch(link.client(), P2pRole.CLIENT, timed)};
+                new P2pMatch(link.client(), P2pRole.CLIENT, timed, slowEngine(timed))};
         m[0].install();
         m[1].install();
         m[1].handle(GameCommand.HARD_DROP);
@@ -192,6 +235,8 @@ class P2pMatchTest {
         assertTrue(m[1].mySnapshot().score() > 0);
 
         m[0].advance(1_000);
+        assertTrue(m[0].result().isEmpty(), "Wait for the final score, not the last board" );
+        m[1].advance(1_000);
         assertEquals(VersusResult.Reason.TIME_UP, m[0].result().orElseThrow().reason());
         assertEquals(P2pMatch.Outcome.WIN, m[1].outcome().orElseThrow(), "점수가 높은 클라이언트 승");
         assertEquals(P2pMatch.Outcome.LOSE, m[0].outcome().orElseThrow());
@@ -204,11 +249,13 @@ class P2pMatchTest {
         var serverEngine = P2pMatch.engineFor(timed);
         serverEngine.setBaseDropIntervalMs(1_000_000);
         P2pMatch[] m = {new P2pMatch(link.server(), P2pRole.SERVER, timed, serverEngine),
-                new P2pMatch(link.client(), P2pRole.CLIENT, timed)};
+                new P2pMatch(link.client(), P2pRole.CLIENT, timed, slowEngine(timed))};
         m[0].install();
         m[1].install();
         assertEquals(1_000, m[0].remainingTimeMs());
         m[0].advance(1_000);
+        assertTrue(m[0].result().isEmpty(), "Wait for the final score, not the last board" );
+        m[1].advance(1_000);
         assertEquals(P2pMatch.Outcome.DRAW, m[0].outcome().orElseThrow());
         assertEquals(P2pMatch.Outcome.DRAW, m[1].outcome().orElseThrow());
     }
