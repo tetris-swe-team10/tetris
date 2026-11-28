@@ -51,6 +51,7 @@ public final class P2pGameView extends BorderPane {
     private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
 
     private final P2pMatch match;
+    private final com.team10.tetris.audio.LandingSound landingSound = new com.team10.tetris.audio.LandingSound();
     private final BoardRenderer renderer;
     private final GameKeyBindings keys;
     private final Runnable onBackToLobby;
@@ -339,6 +340,7 @@ public final class P2pGameView extends BorderPane {
 
     /** 현재 상태로 다시 그린다. */
     public void redraw() {
+        landingSound.observe(match.landingCount());
         GameSnapshot mine = match.mySnapshot();
         renderer.drawBoard(boards[0], mine);
         renderer.drawNext(next, mine);

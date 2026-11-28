@@ -8,6 +8,7 @@ import com.team10.tetris.game.*;
 
 /** 한 스레드에서 두 엔진의 시간을 같은 1ms 단위로 진행한다. */
 public final class LocalVersusMatch implements VersusMatch {
+    @Override public int landingCount(PlayerSide player) { return engines[player.ordinal()].getLandingCount(); }
     private final VersusConfig config;
     private final GameEngine[] engines;
     private final GameController[] controllers;

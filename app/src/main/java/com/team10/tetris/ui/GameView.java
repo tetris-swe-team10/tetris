@@ -8,6 +8,7 @@ import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.GameState;
 import com.team10.tetris.game.GameMode;
+import com.team10.tetris.audio.LandingSound;
 import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.input.GameKeyInput;
 import com.team10.tetris.settings.GameSettings;
@@ -58,6 +59,7 @@ public class GameView extends BorderPane {
     private final GameLoop gameLoop;
     private final ScreenShake shake = new ScreenShake();
     private final GlowPulse glow = new GlowPulse();
+    private final LandingSound landingSound = new LandingSound();
     private final CharacterCutIn characterCutIn;
     private int seenLandings = -1, seenCleared = -1;
 
@@ -386,6 +388,7 @@ public class GameView extends BorderPane {
     /** 블록이 내려앉으면 약하게, 줄이 지워질 블록이면 크게 위아래로 흔들고, 줄이 사라지면 한 번 빛낸다. */
     private void detectEffects() {
         int landings = engine.getLandingCount(), cleared = engine.getTotalClearedLines();
+        landingSound.observe(landings);
         if (seenLandings >= 0 && landings != seenLandings) {
             if (snapshot.clearingRows().isEmpty()) shake.start(ScreenShake.LAND_PX, ScreenShake.LAND_MS);
             else shake.start(ScreenShake.CLEAR_PX, ScreenShake.CLEAR_MS);

@@ -22,6 +22,7 @@ import com.team10.tetris.net.MatchResultMessage;
 import com.team10.tetris.net.NetMessage;
 import com.team10.tetris.net.P2pRole;
 import com.team10.tetris.net.TopOutMessage;
+import com.team10.tetris.net.FinalScoreMessage;
 
 /**
  * P2P 대전 한 판. JavaFX에 의존하지 않는다. 화면은 키 입력을 {@link #handle}, 경과 시간을 {@link #advance}로 넘긴다.
@@ -39,6 +40,7 @@ import com.team10.tetris.net.TopOutMessage;
  * 모든 메서드와 채널 콜백은 한 스레드(FX 스레드)에서 호출한다고 가정한다.
  */
 public final class P2pMatch {
+    public int landingCount() { return engine.getLandingCount(); }
 
     /** 보드 상태 전송 주기(초당 20회). LAN 지연 200ms 기준보다 충분히 짧다. */
     public static final int BOARD_SEND_INTERVAL_MS = 50;
@@ -67,6 +69,9 @@ public final class P2pMatch {
     /** 서버만: 막힘 판정까지 남은 시간(ms). 대기 중이 아니면 -1. */
     private long topOutDecisionInMs = -1;
     private boolean disconnected;
+    private boolean timeExpired;
+    private Integer peerFinalScore;
+    private long finalScoreWaitMs;
     private VersusResult result;
     private Runnable onChange = () -> { };
 
@@ -107,7 +112,7 @@ public final class P2pMatch {
 
     /** 내 조작. 결과가 나왔으면 무시한다. */
     public void handle(GameCommand command) {
-        if (result != null || engine.isGameOver()) return;
+        if (result != null || engine.isGameOver() || timeExpired) return;
         controller.handle(command);
         afterLocalChange();
     }
@@ -116,17 +121,26 @@ public final class P2pMatch {
     public void advance(int elapsedMs) {
         if (elapsedMs < 0) throw new IllegalArgumentException("Negative elapsed time");
         if (result != null) return;
-        controller.advance(elapsedMs);
+        if (timeExpired) {
+            finalScoreWaitMs += elapsedMs;
+            if (finalScoreWaitMs >= 5000) channel.close();
+            return;
+        }
+        controller.advance(remainingMs >= 0 ? (int) Math.min(elapsedMs, remainingMs) : elapsedMs);
         if (remainingMs > 0) remainingMs = Math.max(0, remainingMs - elapsedMs);
         sinceSentMs += elapsedMs;
         if (sinceSentMs >= BOARD_SEND_INTERVAL_MS) sendBoard();
         afterLocalChange();
+        if (result == null && remainingMs == 0 && topOutDecisionInMs < 0 && !engine.isGameOver()) {
+            timeExpired = true;
+            sendBoard();
+            if (role == P2pRole.CLIENT) channel.send(new FinalScoreMessage(engine.getScore()));
+            else if (peerFinalScore != null) decideTimeUp();
+        }
         if (result != null || role != P2pRole.SERVER) return;
         if (topOutDecisionInMs >= 0) {
             topOutDecisionInMs = Math.max(0, topOutDecisionInMs - elapsedMs);
             if (topOutDecisionInMs == 0) decideTopOut();
-        } else if (remainingMs == 0) {
-            decideTimeUp();
         }
     }
 
@@ -167,7 +181,7 @@ public final class P2pMatch {
 
     /** 결과 판정을 기다리는 중인지 (내가 막혔거나, 서버가 막힘 유예 시간 중). */
     public boolean waitingForResult() {
-        return result == null && (engine.isGameOver() || topOutDecisionInMs >= 0);
+        return result == null && (engine.isGameOver() || topOutDecisionInMs >= 0 || timeExpired);
     }
 
     /** 연결이 끊겼는지. 끊겼으면 대기실이 아니라 P2P 첫 화면으로 가야 한다. */
@@ -214,6 +228,10 @@ public final class P2pMatch {
     /** 서버만: 어느 쪽이든 막히면 유예 시간을 시작하고, 유예 중 양쪽 다 막히면 바로 무승부. */
     private void onTopOut() {
         if (result != null) return;
+        if (timeExpired) {
+            decideTopOut();
+            return;
+        }
         if (engine.isGameOver() && peerToppedOut) {
             decideTopOut();
         } else if (topOutDecisionInMs < 0) {
@@ -230,7 +248,7 @@ public final class P2pMatch {
 
     private void decideTimeUp() {
         int mine = engine.getScore();
-        int theirs = opponent == null ? 0 : opponent.score();
+        int theirs = peerFinalScore;
         int comparison = Integer.compare(mine, theirs);
         finish(new VersusResult(comparison == 0 ? null : comparison > 0 ? PlayerSide.PLAYER1 : PlayerSide.PLAYER2,
                 VersusResult.Reason.TIME_UP));
@@ -242,8 +260,13 @@ public final class P2pMatch {
                 opponentSequence = board.sequence();
                 opponent = board.snapshot();
             }
+        } else if (message instanceof FinalScoreMessage finalScore) {
+            if (role == P2pRole.SERVER && config.rule() == VersusRule.TIME_LIMIT && peerFinalScore == null) {
+                peerFinalScore = finalScore.score();
+                if (result == null && timeExpired && topOutDecisionInMs < 0) decideTimeUp();
+            }
         } else if (message instanceof AttackMessage attack) {
-            if (result == null && !engine.isGameOver()) engine.receiveAttack(attack.lines());
+            if (result == null && !engine.isGameOver() && !timeExpired) engine.receiveAttack(attack.lines());
             afterLocalChange();
         } else if (message instanceof TopOutMessage) {
             if (role != P2pRole.SERVER) return;

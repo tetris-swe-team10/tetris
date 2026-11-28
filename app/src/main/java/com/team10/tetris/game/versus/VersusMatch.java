@@ -23,6 +23,9 @@ public interface VersusMatch {
 
     GameSnapshot snapshot(PlayerSide player);
 
+    /** 화면 연출용 착지 횟수. 계측하지 않는 구현에서는 효과음을 내지 않는다. */
+    default int landingCount(PlayerSide player) { return 0; }
+
     /** 시간제한 모드의 남은 시간(ms). 다른 모드에서는 -1 */
     long remainingTimeMs();
 

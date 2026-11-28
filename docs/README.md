@@ -25,6 +25,7 @@
 
 | 기능 | 문서 |
 | --- | --- |
+| 블록 고정 시 착지 효과음(demo-main) | [landing-sound.md](landing-sound.md) |
 | 점수·난이도·생성 확률·기록 형식 | [scoring-difficulty.md](scoring-difficulty.md) |
 | 설정 저장·초기화·조작 키·기본 속도 | [settings.md](settings.md) |
 | 고스트와 범위 안내선 | [ghost-block.md](ghost-block.md) |

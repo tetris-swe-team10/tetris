@@ -35,6 +35,8 @@ public final class LocalVersusView extends BorderPane {
     private static final double GAUGE_INNER = 417;
 
     private final VersusMatch match;
+    private final com.team10.tetris.audio.LandingSound[] landingSounds = {
+            new com.team10.tetris.audio.LandingSound(), new com.team10.tetris.audio.LandingSound()};
     private final BoardRenderer renderer;
     private final Canvas[] boards = {new Canvas(200,400),new Canvas(200,400)};
     private final Canvas[] next = {new Canvas(84,84),new Canvas(84,84)};
@@ -342,6 +344,7 @@ public final class LocalVersusView extends BorderPane {
     public void redraw() {
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); GameSnapshot s=match.snapshot(side);
+            landingSounds[i].observe(match.landingCount(side));
             renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawHold(hold[i],s);
             scores[i].setText("점수 "+String.format("%06d",s.score())+"  ·  삭제 "+s.totalClearedLines()+"줄");
             int pending=Math.min(AttackLines.MAX_PENDING_LINES,s.pendingAttack().size());
