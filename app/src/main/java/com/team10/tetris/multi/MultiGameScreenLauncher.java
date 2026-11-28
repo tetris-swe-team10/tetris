@@ -1,0 +1,40 @@
+package com.team10.tetris.multi;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+
+import com.team10.tetris.input.GameKeyBindings;
+import com.team10.tetris.multi.MultiProtocol.MatchStart;
+import com.team10.tetris.net.ConnectionChannel;
+import com.team10.tetris.ui.BlockPalette;
+import com.team10.tetris.ui.CanvasBoardRenderer;
+
+import javafx.scene.Parent;
+
+/**
+ * 실제 다인 대전 게임 화면을 띄우는 {@link MultiGameLauncher}. {@link #start} 안에서 게임 핸들러를 설치하고
+ * 첫 보드 상태를 보낸 뒤 반환한다. 모두의 속도가 같도록 낙하 속도 설정은 적용하지 않고 대전 기본값을 쓴다.
+ */
+public final class MultiGameScreenLauncher implements MultiGameLauncher {
+
+    private final Consumer<Parent> showScreen;
+    private final GameKeyBindings keys;
+    private final boolean colorBlind;
+
+    public MultiGameScreenLauncher(Consumer<Parent> showScreen, GameKeyBindings keys, boolean colorBlind) {
+        this.showScreen = Objects.requireNonNull(showScreen);
+        this.keys = Objects.requireNonNull(keys);
+        this.colorBlind = colorBlind;
+    }
+
+    @Override
+    public void start(ConnectionChannel channel, int myId, MatchStart start, Exit exit) {
+        MultiMatch match = new MultiMatch(channel, myId, start);
+        match.install();
+        CanvasBoardRenderer renderer = new CanvasBoardRenderer();
+        renderer.setPalette(BlockPalette.of(colorBlind));
+        MultiGameView view = new MultiGameView(match, renderer, keys, exit::returnToLobby, exit::leave);
+        showScreen.accept(view);
+        view.requestFocus();
+    }
+}

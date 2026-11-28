@@ -1,0 +1,42 @@
+/*
+ * 다인 대전 게임 화면. p2p-game.css(V12 Wall Siege E1~E4) 위에 다인 대전에만 있는 부품을 더한다.
+ * 색은 Wall Siege 값(금색 #e0b060, 붉은색 #8e2418/#a84636, 글자 #f2e6d0, 보조 글자 #b8a890)만 쓴다.
+ */
+.multi-opponent-name { -fx-text-fill: #f2e6d0; -fx-font-size: 15px; -fx-text-overrun: ellipsis; }
+.p2p-board-frame.multi-target { -fx-border-color: #e0b060; }
+.multi-attacked {
+    -fx-background-color: rgba(142, 36, 24, 0.9);
+    -fx-background-radius: 3;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 0;
+}
+.multi-out-small {
+    -fx-background-color: rgba(18, 12, 10, 0.82);
+    -fx-background-radius: 3;
+    -fx-text-fill: #e0b060;
+    -fx-font-size: 18px;
+    -fx-text-alignment: center;
+    -fx-padding: 8 0;
+}
+.multi-out-big {
+    -fx-background-color: rgba(18, 12, 10, 0.85);
+    -fx-background-radius: 4;
+    -fx-text-fill: #e0b060;
+    -fx-font-size: 24px;
+    -fx-text-alignment: center;
+    -fx-padding: 16 8;
+}
+.multi-incoming {
+    -fx-background-color: #3a1410;
+    -fx-border-color: #a84636;
+    -fx-border-width: 1;
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 10;
+}
+.multi-log { -fx-text-fill: #f2e6d0; -fx-font-size: 13px; -fx-font-weight: bold; }
