@@ -68,6 +68,8 @@ public final class LocalVersusMatch implements VersusMatch {
         }
     }
     public GameSnapshot snapshot(PlayerSide player) { return engines[player.ordinal()].snapshot(); }
+    @Override public String clearBanner(PlayerSide player) { return engines[player.ordinal()].getClearBanner(); }
+    @Override public int clearBannerSeq(PlayerSide player) { return engines[player.ordinal()].getClearBannerSeq(); }
     public long remainingTimeMs() { return remaining; }
     public Optional<VersusResult> result() { return Optional.ofNullable(result); }
     public void pause() {

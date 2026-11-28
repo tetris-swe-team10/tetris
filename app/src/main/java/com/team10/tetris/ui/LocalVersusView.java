@@ -44,6 +44,7 @@ public final class LocalVersusView extends BorderPane {
     private final Region[] gaugeFill = {new Region(),new Region()};
     private final Label[] gaugeText = {new Label(),new Label()};
     private final Label[] scores = {new Label(),new Label()};
+    private final ClearBanner[] banners = {new ClearBanner(126,170,208),new ClearBanner(626,170,208)};
     private final Label clock = new Label(), clockCaption = new Label();
     private final Pane keyRow = new Pane();
     private final Set<KeyCode> held = new HashSet<>();
@@ -101,6 +102,7 @@ public final class LocalVersusView extends BorderPane {
             at(gaugeText[i],(i==0?358:606)-30,512);
             nodes.addAll(List.of(name,scores[i],frame,boards[i],nextPanel,holdPanel,gauge,gaugeBox,gaugeText[i]));
         }
+        nodes.addAll(List.of(banners));
         nodes.addAll(centerPanel());
         nodes.addAll(rulesPanel());
         Label escHint=new Label("ESC 양쪽 일시정지");
@@ -345,6 +347,7 @@ public final class LocalVersusView extends BorderPane {
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); GameSnapshot s=match.snapshot(side);
             landingSounds[i].observe(match.landingCount(side));
+            banners[i].update(match.clearBannerSeq(side),match.clearBanner(side));
             renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawHold(hold[i],s);
             scores[i].setText("점수 "+String.format("%06d",s.score())+"  ·  삭제 "+s.totalClearedLines()+"줄");
             int pending=Math.min(AttackLines.MAX_PENDING_LINES,s.pendingAttack().size());

@@ -32,6 +32,10 @@ public interface VersusMatch {
     /** 끝났으면 결과, 진행 중이면 empty */
     Optional<VersusResult> result();
 
+    /** 시연용 T-스핀·백투백·콤보 알림 글과 순번. 지원하지 않는 구현은 빈 글. */
+    default String clearBanner(PlayerSide player) { return ""; }
+    default int clearBannerSeq(PlayerSide player) { return 0; }
+
     void pause();
 
     void resume();
