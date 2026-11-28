@@ -64,6 +64,7 @@ public final class MultiRoom {
     private int nextId = 1;
     private VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
     private Match match;
+    private long nextRoundId;
     private boolean closed;
     private Runnable onClosed = () -> { };
 
@@ -93,6 +94,7 @@ public final class MultiRoom {
 
     /** 경과 시간. 시간제한 게임의 남은 시간을 줄인다. */
     public void advance(int elapsedMs) {
+        if (elapsedMs < 0) throw new IllegalArgumentException("Negative elapsed time");
         closingRejected.replaceAll((channel, left) -> left - elapsedMs);
         List<ConnectionChannel> due = closingRejected.entrySet().stream()
                 .filter(entry -> entry.getValue() <= 0).map(Map.Entry::getKey).toList();
@@ -101,8 +103,28 @@ public final class MultiRoom {
             channel.close();
         });
         if (match == null || match.remainingMs < 0) return;
+        if (match.finalizing) {
+            match.finalWaitMs += elapsedMs;
+            if (match.finalWaitMs >= 5000) {
+                for (int id : List.copyOf(match.awaitingFinal)) {
+                    Seat seat = seats.get(id);
+                    if (seat != null) seat.channel.close();
+                    if (match == null) break;
+                }
+            }
+            return;
+        }
         match.remainingMs = Math.max(0, match.remainingMs - elapsedMs);
-        if (match.remainingMs == 0) finishByScore();
+        if (match.remainingMs == 0) {
+            match.finalizing = true;
+            match.awaitingFinal.addAll(match.alive);
+            long round = match.roundId;
+            for (int id : List.copyOf(match.alive)) {
+                Seat seat = seats.get(id);
+                if (seat != null) seat.channel.send(new MultiProtocol.CollectFinalScores(round));
+                if (match == null) break;
+            }
+        }
     }
 
     /** 방을 닫고 모든 연결을 끊는다. */
@@ -175,8 +197,14 @@ public final class MultiRoom {
             onBoard(seat, board);
         } else if (message instanceof SendAttack attack) {
             onAttack(seat, attack);
+        } else if (message instanceof MultiProtocol.FinalScore score) {
+            if (match != null && match.finalizing && match.roundId == score.roundId()
+                    && match.awaitingFinal.remove(seat.id)) {
+                match.scores.put(seat.id, score.score());
+                if (match.awaitingFinal.isEmpty()) finishByScore();
+            }
         } else if (message instanceof ToppedOut toppedOut) {
-            if (match != null && match.alive.contains(seat.id)) {
+            if (match != null && !match.finalizing && match.alive.contains(seat.id)) {
                 match.scores.put(seat.id, toppedOut.score());
                 eliminate(seat.id, false);
             }
@@ -244,6 +272,10 @@ public final class MultiRoom {
             return;
         }
         if (match != null && match.alive.contains(seat.id)) eliminate(seat.id, true);
+        if (match != null && match.finalizing) {
+            match.awaitingFinal.remove(seat.id);
+            if (match.awaitingFinal.isEmpty()) finishByScore();
+        }
         if (!closed) broadcastRoster();
     }
 
@@ -252,6 +284,7 @@ public final class MultiRoom {
     private void startMatch() {
         List<PlayerInfo> roster = players();
         match = new Match(roster, config);
+        match.roundId = ++nextRoundId;
         for (Seat seat : seats.values()) {
             seat.ready = false;
             seat.inLobby = false;
@@ -261,7 +294,7 @@ public final class MultiRoom {
 
     private void onBoard(Seat from, BoardStateMessage board) {
         if (match == null || !match.participants.containsKey(from.id)) return;
-        match.scores.put(from.id, board.snapshot().score());
+        if (!match.finalizing) match.scores.put(from.id, board.snapshot().score());
         match.pending.put(from.id, board.snapshot().pendingAttack().size());
         match.routedSinceBoard.put(from.id, 0);
         PlayerBoard forwarded = new PlayerBoard(from.id, board.sequence(), board.snapshot());
@@ -271,7 +304,7 @@ public final class MultiRoom {
     }
 
     private void onAttack(Seat from, SendAttack attack) {
-        if (match == null || !match.alive.contains(from.id) || attack.lines().isEmpty()) return;
+        if (match == null || match.finalizing || !match.alive.contains(from.id) || attack.lines().isEmpty()) return;
         Integer target = chooseTarget(from.id, attack.targetId());
         if (target == null) return;
         match.routedSinceBoard.merge(target, attack.lines().size(), Integer::sum);
@@ -383,6 +416,9 @@ public final class MultiRoom {
         final Map<Integer, Integer> routedSinceBoard = new HashMap<>();
         final Map<Integer, Integer> lastTarget = new HashMap<>();
         long remainingMs;
+        long roundId, finalWaitMs;
+        boolean finalizing;
+        final Set<Integer> awaitingFinal = new LinkedHashSet<>();
 
         Match(List<PlayerInfo> roster, VersusConfig config) {
             for (PlayerInfo player : roster) {

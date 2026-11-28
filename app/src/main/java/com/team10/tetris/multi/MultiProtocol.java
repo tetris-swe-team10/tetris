@@ -88,6 +88,13 @@ public final class MultiProtocol {
     public record BackToLobby() implements NetMessage {
     }
 
+    /** 서버 마감 요청의 라운드 번호를 그대로 돌려주는 확정 점수. */
+    public record FinalScore(long roundId, int score) implements NetMessage {
+        public FinalScore { if (score < 0) throw new IllegalArgumentException("Negative score"); }
+    }
+
+    public record CollectFinalScores(long roundId) implements NetMessage { }
+
     // ---- 서버 → 참가자 ----
 
     /** 입장 허락과 내 번호. */

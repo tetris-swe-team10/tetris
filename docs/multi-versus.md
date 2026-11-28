@@ -41,3 +41,7 @@
 - `MultiScreensUiTest` 4개(uiTest): P2P 첫 화면의 다인 대전 입구, 첫 화면·대기실(인원 부족 안내)·게임·결과가 960x640·640x900·1920x1080에서 버튼이 화면 안. 캡처 `app/build/ui-smoke/multi-*.png`.
 - 영향 확인: `P2pConnectScreenTest`, `StartScreenLayoutTest`, `GameFlowTest`, `AppFontsViewTest`, `SettingsAdditionsUiTest`, `AppControllerTest`, `SocketConnectionChannel*Test`, `P2pLobbyLocalhostTest`, `P2pConnectLocalhostTest`.
 - **여러 PC로 직접 플레이한 확인은 아직 하지 않았다.** 같은 와이파이 PC 2~4대로 시연 전에 확인한다.
+
+## 2026-11-28 리뷰 보완
+
+시간제한 마감 시 생존자에게 라운드 번호가 있는 최종 점수 요청을 보낸다. 참가자는 입력/낙하를 동결하고 이미 완성한 행의 점수를 정산한 후 답한다. 서버는 현재 라운드의 생존자별 첫 확정 점수만 반영하며, 중복·지난 라운드 응답·마감 뒤 보드 점수/공격은 반영하지 않는다. 5초 미응답자는 연결을 닫고 탈락 처리한다(기존 방장 연결 종료 시 방 종료 규칙은 유지). 정상 응답자 전원을 모은 뒤 순위를 확정한다.
