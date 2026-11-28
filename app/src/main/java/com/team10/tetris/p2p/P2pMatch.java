@@ -133,6 +133,8 @@ public final class P2pMatch {
         afterLocalChange();
         if (result == null && remainingMs == 0 && topOutDecisionInMs < 0 && !engine.isGameOver()) {
             timeExpired = true;
+            // 마감 전에 완성한 행은 낙하를 더 진행하지 않고 삭제·보너스만 정산한다.
+            engine.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
             sendBoard();
             if (role == P2pRole.CLIENT) channel.send(new FinalScoreMessage(engine.getScore()));
             else if (peerFinalScore != null) decideTimeUp();
@@ -201,7 +203,7 @@ public final class P2pMatch {
 
     /** 엔진이 만든 공격 줄을 상대에게 보낸다. */
     void sendAttack(AttackLines lines) {
-        if (result == null) channel.send(new AttackMessage(lines));
+        if (result == null && !timeExpired) channel.send(new AttackMessage(lines));
     }
 
     private PlayerSide mySide() {

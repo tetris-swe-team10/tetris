@@ -29,6 +29,47 @@ import com.team10.tetris.net.TopOutMessage;
 
 /** P2P 대전 진행: 보드 동기화, 공격, 서버 판정, 시간제한, 끊김. 연결된 가짜 채널로 양쪽을 함께 돌린다. */
 class P2pMatchTest {
+    @Test void pendingLineAndAllClearPointsAreSettledBeforeBothFinalScores() {
+        for (P2pRole role : P2pRole.values()) for (boolean allClear : new boolean[]{false, true}) {
+            var timed = new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 1);
+            Board board = new Board();
+            for (int r = 18; r < 20; r++) for (int c = 0; c < 10; c++)
+                if (c != 3 && c != 4) board.setCell(r, c, 1);
+            if (!allClear) board.setCell(0, 0, 1);
+            var engine = new com.team10.tetris.game.GameEngine(board,
+                    new com.team10.tetris.game.Tetromino(com.team10.tetris.game.TetrominoType.O, 18, 3),
+                    com.team10.tetris.game.GameConfig.DEFAULT,
+                    () -> new com.team10.tetris.game.Tetromino(com.team10.tetris.game.TetrominoType.O, 0, 3),
+                    new com.team10.tetris.game.StandardScoringPolicy());
+            engine.setBaseDropIntervalMs(1_000_000);
+            var channel = new FakeConnectionChannel();
+            var match = new P2pMatch(channel, role, timed, engine);
+            match.install();
+            match.advance(900);
+            match.handle(GameCommand.HARD_DROP);
+            assertEquals(com.team10.tetris.game.GameState.CLEARING, engine.getState());
+            assertEquals(0, engine.getScore());
+            match.advance(100);
+            int expected = allClear ? 1500 : 300;
+            assertEquals(expected, engine.getScore(), role + " " + allClear);
+            assertEquals(2, engine.getTotalClearedLines());
+            assertTrue(channel.sentMessages().stream().noneMatch(AttackMessage.class::isInstance),
+                    "Score settlement must not send an attack after the deadline");
+            if (role == P2pRole.CLIENT) {
+                var finalScore = channel.sentMessages().stream()
+                        .filter(com.team10.tetris.net.FinalScoreMessage.class::isInstance)
+                        .map(com.team10.tetris.net.FinalScoreMessage.class::cast).findFirst().orElseThrow();
+                assertEquals(expected, finalScore.score());
+            } else {
+                channel.receiveFromPeer(new com.team10.tetris.net.FinalScoreMessage(expected - 1));
+                assertEquals(P2pMatch.Outcome.WIN, match.outcome().orElseThrow());
+            }
+            match.handle(GameCommand.HARD_DROP);
+            match.advance(100);
+            assertEquals(expected, engine.getScore());
+        }
+    }
+
     private static com.team10.tetris.game.GameEngine slowEngine(VersusConfig config) {
         var engine = P2pMatch.engineFor(config);
         engine.setBaseDropIntervalMs(1_000_000);
