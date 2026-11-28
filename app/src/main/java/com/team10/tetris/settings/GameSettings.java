@@ -101,6 +101,27 @@ public final class GameSettings {
         catch (IOException exception) { System.err.println("프로필을 저장하지 못했습니다: " + exception.getMessage()); }
     }
 
+    /**
+     * 프로필을 저장하고 **저장에 성공했을 때만** 화면이 쓰는 캐시를 바꾼다. 실패하면 IOException을 그대로 던지고 캐시와 파일은 그대로다.
+     * 온라인 서버가 준 프로필을 받아 저장하는 쪽(Codex의 OnlineProfileSync)이 저장 성공을 확인해야 할 때 쓴다.
+     * (저장 실패를 로그만 남기고 넘어가는 {@link #updateProfile}·{@link #setNickname}과 다르다.)
+     */
+    public void saveProfile(GuestProfile changed) throws IOException {
+        profileStore.save(Objects.requireNonNull(changed));
+        profile = changed;
+    }
+
+    /**
+     * 설정·상점이 보는 캐시와 **같은 값을 읽고 쓰는** {@link ProfileStore}. 서버 연결부가 별도 파일 저장소를 새로 만들어
+     * 화면에 오래된 프로필이 남지 않도록 이것을 넘긴다. load는 {@link #getProfile}, save는 {@link #saveProfile}에 위임한다.
+     */
+    public ProfileStore profileStore() {
+        return new ProfileStore() {
+            @Override public GuestProfile load() { return getProfile(); }
+            @Override public void save(GuestProfile changed) throws IOException { saveProfile(changed); }
+        };
+    }
+
     public int getDemoItemLines() { return demoItemLines; }
     public void setDemoItemLines(int lines) {
         if (lines < 1 || lines > 100) throw new IllegalArgumentException("Expected 1..100 lines");
