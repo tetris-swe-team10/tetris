@@ -1,5 +1,7 @@
 # 게스트 프로필과 서버 연동 약속 (Claude ↔ Codex)
 
+> **단일 계약이 우선한다(D-018/D-019, 2026-11-28).** 서버 연동의 유일한 기준은 [profile-online-contract.md](https://github.com/tetris-swe-team10/tetris/blob/main/docs/coordination/profile-online-contract.md)(main)이다. 이 문서와 다르면 그쪽을 따른다. 특히 로컬 점수 필드는 `coins`가 아니라 **`points`**(게임 점수, 서버로 올리거나 서버 값으로 덮어쓰지 않음)이고, 서버 전송용 자료형은 토큰 없는 `OnlineProtocol.PublicProfile`이다. 아래 내용 중 「서버가 코인·보유 스킨을 기준으로 덮어쓴다」는 설명은 이 단일 계약으로 대체됐다.
+
 가입 없이 쓰는 게스트 프로필의 저장 규칙. 서버·랭킹·구매를 맡는 쪽(Codex)이 이 약속에 맞춰 붙인다. 이슈 #139.
 
 ## 프로필 값 (`profile/GuestProfile`)
