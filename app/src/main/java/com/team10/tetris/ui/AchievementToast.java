@@ -31,14 +31,24 @@ public final class AchievementToast {
     }
 
     public static Popup show(Window owner, Achievement achievement) {
+        return showCard(owner, "★", "도전과제 달성!", achievement.title(), achievement.description());
+    }
+
+    /** 게임이 끝나 코인을 받았을 때 같은 모양의 작은 알림을 띄운다. 0 이하면 아무것도 하지 않는다. */
+    public static void showCoins(Window owner, int coins) {
+        if (coins <= 0) return;
+        showCard(owner, "◆", "코인 획득!", "+" + coins + " 코인", "상점에서 스킨을 살 수 있어요.");
+    }
+
+    private static Popup showCard(Window owner, String markText, String headText, String nameText, String descriptionText) {
         Objects.requireNonNull(owner);
-        Label mark = new Label("★");
+        Label mark = new Label(markText);
         mark.getStyleClass().add("achievement-mark");
-        Label head = new Label("도전과제 달성!");
+        Label head = new Label(headText);
         head.getStyleClass().add("achievement-head");
-        Label name = new Label(achievement.title());
+        Label name = new Label(nameText);
         name.getStyleClass().add("achievement-name");
-        Label description = new Label(achievement.description());
+        Label description = new Label(descriptionText);
         description.getStyleClass().add("achievement-description");
         HBox card = new HBox(14, mark, new VBox(2, head, name, description));
         card.getStyleClass().add("achievement-toast");

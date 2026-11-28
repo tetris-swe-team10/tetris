@@ -85,6 +85,14 @@ public final class GameSettings {
 
     public String getNickname() { return getProfile().nickname(); }
 
+    /** 프로필을 바꾸고 바로 저장한다(코인·스킨). 저장에 실패해도 이번 실행에서는 바뀐 값을 쓴다. */
+    public void updateProfile(java.util.function.UnaryOperator<GuestProfile> change) {
+        GuestProfile changed = change.apply(getProfile());
+        profile = changed;
+        try { profileStore.save(changed); }
+        catch (IOException exception) { System.err.println("프로필을 저장하지 못했습니다: " + exception.getMessage()); }
+    }
+
     /** 닉네임을 바꾸고 바로 저장한다. 규칙({@link Nickname})에 맞지 않으면 IllegalArgumentException. */
     public void setNickname(String nickname) {
         GuestProfile changed = getProfile().withNickname(nickname);

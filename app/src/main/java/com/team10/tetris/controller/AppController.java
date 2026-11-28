@@ -111,6 +111,7 @@ public final class AppController {
                 StartMenuAction.LOCAL_VERSUS, this::showVersusSelection,
                 StartMenuAction.P2P_VERSUS, this::showP2pConnect,
                 StartMenuAction.OPEN_SETTINGS, this::showSettingsScreen,
+                StartMenuAction.OPEN_SHOP, this::showShop,
                 StartMenuAction.OPEN_SCOREBOARD, this::showScoreboard,
                 StartMenuAction.EXIT, Platform::exit), MenuKeyBindings.defaults());
     }
@@ -141,6 +142,7 @@ public final class AppController {
                 outcome -> {
                     menuMusic.pause();
                     AchievementToast.showAll(stage, achievements.recordP2pResult(outcome));
+                    if (outcome == com.team10.tetris.p2p.P2pMatch.Outcome.WIN) rewardCoins(com.team10.tetris.shop.ShopRules.P2P_WIN);
                 });
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
         P2pLobbyScreen view = new P2pLobbyScreen(lobby);
@@ -170,7 +172,10 @@ public final class AppController {
         LocalVersusView view = new LocalVersusView(
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
                 () -> showVersus(config), this::showStartMenu);
-        view.setOnFinished(result -> menuMusic.pause());
+        view.setOnFinished(result -> {
+            menuMusic.pause();
+            if (!result.isDraw()) rewardCoins(com.team10.tetris.shop.ShopRules.LOCAL_VERSUS_WIN);
+        });
         showScreen(view);
     }
 
@@ -199,6 +204,17 @@ public final class AppController {
         view.setOnMainMenuRequested(this::showStartMenu);
         view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config, engine.snapshot()));
         return view;
+    }
+
+    private void showShop() {
+        showScreen(new com.team10.tetris.shop.ShopScreen(settings, this::showStartMenu));
+    }
+
+    /** 코인을 지급하고 알림을 띄운다(받을 게 없으면 아무것도 하지 않는다). */
+    private void rewardCoins(int coins) {
+        if (coins <= 0) return;
+        settings.updateProfile(profile -> com.team10.tetris.shop.ShopRules.earn(profile, coins));
+        AchievementToast.showCoins(stage, coins);
     }
 
     private void showScoreboard() {
@@ -286,6 +302,7 @@ public final class AppController {
         showScreen(view);
         view.showResult(score, clearedLines, config, finalBoard);
         AchievementToast.showAll(stage, achievements.recordScore(score));
+        rewardCoins(com.team10.tetris.shop.ShopRules.coinsForLines(clearedLines));
     }
 
     private void showScreen(Parent screen) {

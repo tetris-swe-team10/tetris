@@ -57,6 +57,7 @@ public final class LocalProfileStore implements ProfileStore {
         properties.setProperty("nickname", profile.nickname());
         properties.setProperty("ownedSkins", String.join(",", profile.ownedSkins().stream().sorted().toList()));
         properties.setProperty("equippedSkin", profile.equippedSkin());
+        properties.setProperty("coins", Integer.toString(profile.coins()));
         if (profile.serverToken() != null) properties.setProperty("serverToken", profile.serverToken());
         write(properties);
         cached = profile;
@@ -72,7 +73,10 @@ public final class LocalProfileStore implements ProfileStore {
                 .filter(name -> !name.isEmpty()).forEach(owned::add);
         String equipped = properties.getProperty("equippedSkin", GuestProfile.DEFAULT_SKIN).trim();
         if (!owned.contains(equipped)) equipped = GuestProfile.DEFAULT_SKIN;
-        return new GuestProfile(id, nickname, owned, equipped, properties.getProperty("serverToken"));
+        int coins = 0;
+        try { coins = Math.max(0, Integer.parseInt(properties.getProperty("coins", "0").trim())); }
+        catch (NumberFormatException broken) { /* 깨진 값은 0 */ }
+        return new GuestProfile(id, nickname, owned, equipped, properties.getProperty("serverToken"), coins);
     }
 
     /** 읽어 온 값이 복구 없이 그대로 쓰였는가(아니면 고친 내용을 파일에도 반영한다). */
