@@ -101,6 +101,7 @@ public final class OnlineHubScreen extends BorderPane {
             gameShown = false; roomState = null; roomControls.setDisable(true);
             listen(); notice.setText("접속 중…");
             if (saved.isPresent()) client.send(new Login(saved.get().id(), saved.get().token()));
+            // shortcut: 독립 접속 화면은 UUID를 만든다. Claude 로컬 프로필 연동 시 기존 UUID를 사용한다.
             else client.send(new Register(UUID.randomUUID(), nickname.getText()));
         } catch (IOException | IllegalArgumentException failure) { notice.setText("접속 정보를 확인해 주세요: " + failure.getMessage()); }
     }

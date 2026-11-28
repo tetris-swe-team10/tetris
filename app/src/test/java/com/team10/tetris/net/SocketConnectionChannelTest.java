@@ -81,6 +81,16 @@ class SocketConnectionChannelTest {
         return channel;
     }
 
+    @Test void dedicatedHandshakeCannotAccumulateUnboundedOutgoingMessages() throws Exception {
+        try (ServerSocket waiting = new ServerSocket(0)) {
+            var channel = SocketConnectionChannel.connectDedicated("127.0.0.1", waiting.getLocalPort(), 2000, false, ui);
+            opened.add(channel);
+            // 서버 인사 없이 쓰기 스레드가 시작되지 않는 동안에도 큐 제한을 적용한다.
+            for (int i = 0; i < 33; i++) channel.send(new Text("queued"));
+            assertEquals(ConnectionState.DISCONNECTED, channel.state());
+        }
+    }
+
     /** 연결된 서버·클라이언트 한 쌍. [0]=서버, [1]=클라이언트 */
     private SocketConnectionChannel[] connectedPair() throws Exception {
         SocketConnectionChannel server = server();

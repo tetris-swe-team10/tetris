@@ -301,7 +301,7 @@ public final class SocketConnectionChannel implements ConnectionChannel {
             long now = System.nanoTime();
             if (message instanceof ConnectionHealth.Ping ping) {
                 health.received(now);
-                outbox.add(new ConnectionHealth.Pong(ping.sentNanos()));
+                send(new ConnectionHealth.Pong(ping.sentNanos()));
             } else if (message instanceof ConnectionHealth.Pong pong) {
                 health.pong(pong.sentNanos(), now);
                 updateLagState();
@@ -355,7 +355,7 @@ public final class SocketConnectionChannel implements ConnectionChannel {
             return;
         }
         Long ping = health.tick(now);
-        if (ping != null) outbox.add(new ConnectionHealth.Ping(ping));
+        if (ping != null) send(new ConnectionHealth.Ping(ping));
         updateLagState();
     }
 

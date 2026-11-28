@@ -119,6 +119,7 @@ public final class AccountRepository {
     }
 
     private void persist(Data next) throws IOException {
+        // shortcut: 계정 전체를 한 파일에 저장한다. 이용자가 늘면 트랜잭션 DB로 교체한다.
         Files.createDirectories(file.getParent());
         Path temp = Files.createTempFile(file.getParent(), "accounts-", ".tmp");
         try {
