@@ -70,6 +70,7 @@ public final class PauseSettingsPane extends StackPane {
         StackPane.setAlignment(scrollPane, Pos.CENTER);
         getChildren().add(scrollPane);
 
+        com.team10.tetris.ui.GameView.applyV13Fonts(content);
         SettingsNavigation.install(this, content, scrollPane);
         setFocusTraversable(true);
         setOnKeyPressed(event -> {

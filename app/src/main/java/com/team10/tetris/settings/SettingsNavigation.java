@@ -89,6 +89,13 @@ final class SettingsNavigation {
                 event.consume();
             } else if (command == MenuCommand.CONFIRM) {
                 if (current == null) focus(available.get(0), content, scrollPane);
+                else if (current instanceof ToggleButton toggle && toggle.isSelected()
+                        && toggle.getParent() != null && toggle.getParent().getStyleClass().contains("settings-switch-row")) {
+                    // 켜기/끄기 줄: 이미 선택된 칸에서 Enter는 반대 칸을 고른다.
+                    toggle.getParent().getChildrenUnmodifiable().stream()
+                            .filter(other -> other != toggle && other instanceof ToggleButton)
+                            .findFirst().ifPresent(other -> ((ToggleButton) other).fire());
+                }
                 else if (current instanceof ButtonBase button) button.fire();
                 else if (current instanceof ComboBox<?> combo) combo.show();
                 event.consume();

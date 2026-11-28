@@ -10,6 +10,7 @@ import com.team10.tetris.achievement.AchievementManager;
 import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameEngine;
+import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.GameMode;
 import com.team10.tetris.game.versus.LocalVersusMatch;
 import com.team10.tetris.game.versus.VersusConfig;
@@ -41,6 +42,7 @@ import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.PauseSettingsPane;
 import com.team10.tetris.settings.SettingsScreen;
+import com.team10.tetris.ui.V13Dialog;
 import com.team10.tetris.ui.GameOverView;
 import com.team10.tetris.ui.GameView;
 import com.team10.tetris.ui.AchievementToast;
@@ -236,7 +238,8 @@ public final class AppController {
         GameEngine engine = new GameEngine(config);
         GameView view = new GameView(engine, settings);
         view.setOnSettingsRequested(() -> showPauseSettings(view));
-        view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config));
+        view.setOnMainMenuRequested(this::showStartMenu);
+        view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config, engine.snapshot()));
         return view;
     }
 
@@ -277,48 +280,53 @@ public final class AppController {
         stage.centerOnScreen();
     }
 
+    /** 점수 초기화: V13 확인 창(3-3)에서 삭제를 고르면 기록을 지우고 완료 창(5-3)을 띄운다. 기본 선택은 취소다. */
     private void resetScores() {
-        ButtonType confirmReset = new ButtonType("예", ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancelReset = new ButtonType("아니요", ButtonBar.ButtonData.CANCEL_CLOSE);
-        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
-                "저장된 모든 점수를 삭제할까요?", confirmReset, cancelReset);
-        confirmation.initOwner(stage);
-        confirmation.setHeaderText("점수 초기화");
-        styleDialog(confirmation.getDialogPane(), "score-reset-dialog");
-        ButtonType selected = confirmation.showAndWait().orElse(cancelReset);
-        if (!isResetConfirmed(selected)) return;
-        Alert result;
+        Runnable[] close = new Runnable[1];
+        close[0] = showOverlay(V13Dialog.confirm("점수 초기화",
+                "저장된 게임 기록을 모두 삭제합니다. 되돌릴 수 없어요. 계속할까요?", "취소", "삭제",
+                () -> close[0].run(), () -> { close[0].run(); clearScores(); }));
+    }
+
+    private void clearScores() {
+        Runnable[] close = new Runnable[1];
+        V13Dialog result;
         try {
             scoreboardManager.clear();
-            result = new Alert(Alert.AlertType.INFORMATION);
-            result.setHeaderText("점수가 초기화되었습니다.");
+            result = V13Dialog.notice("점수가 초기화되었습니다",
+                    "저장된 게임 기록을 모두 지웠어요. 스코어보드가 비어 있는 상태로 돌아갑니다.", "확인", () -> close[0].run());
         } catch (IOException exception) {
-            result = new Alert(Alert.AlertType.ERROR);
-            result.setHeaderText("점수를 초기화하지 못했습니다.");
-            result.setContentText(exception.getMessage());
+            result = V13Dialog.notice("점수를 초기화하지 못했습니다.", String.valueOf(exception.getMessage()), "확인",
+                    () -> close[0].run());
         }
-        result.initOwner(stage);
-        styleDialog(result.getDialogPane(), "score-reset-dialog");
-        result.showAndWait();
+        close[0] = showOverlay(result);
     }
 
-    static boolean isResetConfirmed(ButtonType selected) {
-        return selected != null && selected.getButtonData() == ButtonBar.ButtonData.OK_DONE;
+    /** 지금 화면 위에 확인 창을 올린다. 창이 떠 있는 동안 키 입력은 창이 모두 받는다. 돌려주는 닫기 동작은 원래 화면을 되돌린다. */
+    private Runnable showOverlay(V13Dialog dialog) {
+        Parent base = scene.getRoot();
+        StackPane host = new StackPane();
+        scene.setRoot(host);
+        host.getChildren().addAll(base, dialog.overlay());
+        javafx.event.EventHandler<javafx.scene.input.KeyEvent> filter = event -> {
+            dialog.handleKey(event.getCode());
+            event.consume();
+        };
+        host.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, filter);
+        return () -> {
+            host.removeEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, filter);
+            host.getChildren().clear();
+            scene.setRoot(base);
+            base.requestFocus();
+        };
     }
 
-    private void styleDialog(DialogPane pane, String styleClass) {
-        pane.getStylesheets().add(Objects.requireNonNull(
-                App.class.getResource("/com/team10/tetris/dialog.css")).toExternalForm());
-        pane.getStyleClass().addAll("tetris-dialog", styleClass);
-    }
-
-    private void showGameOver(int score, int clearedLines, GameConfig config) {
+    private void showGameOver(int score, int clearedLines, GameConfig config, GameSnapshot finalBoard) {
         GameOverView view = new GameOverView(scoreboardManager);
         view.setOnRestart(() -> showScreen(createGameView(config)));
         view.setOnMainMenu(this::showStartMenu);
-        view.setOnExit(Platform::exit);
         showScreen(view);
-        view.showResult(score, clearedLines, config);
+        view.showResult(score, clearedLines, config, finalBoard);
         AchievementToast.showAll(stage, achievements.recordScore(score));
     }
 

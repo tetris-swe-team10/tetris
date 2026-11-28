@@ -12,16 +12,13 @@
     -fx-background-position: center bottom;
     -fx-background-repeat: no-repeat;
 }
-.start-screen .eyebrow {
-    -fx-text-fill: #e0b060;
-    -fx-font-size: 12px;
-    -fx-font-weight: bold;
+.start-screen .start-shade {
+    -fx-background-color: linear-gradient(to right, rgba(18, 12, 10, 0.62), rgba(18, 12, 10, 0));
 }
-.start-screen .guide {
-    -fx-text-fill: #f2e6d0;
-    -fx-font-size: 14px;
-    -fx-font-weight: bold;
-}
+.start-screen .title { -fx-text-fill: #f2e6d0; -fx-font-size: 196px; }
+.start-screen .eyebrow { -fx-text-fill: #e0b060; -fx-font-size: 22px; }
+.start-screen .guide { -fx-text-fill: #f2e6d0; -fx-font-size: 12px; }
+.start-screen .credit { -fx-text-fill: #b8a890; -fx-font-size: 12px; }
 .start-screen .menu {
     -fx-background-color: rgba(26, 20, 17, 0.92);
     -fx-border-color: #6a5240;
@@ -40,8 +37,8 @@
     -fx-cursor: hand;
     -fx-padding: 0;
     -fx-text-fill: #f2e6d0;
-    -fx-font-family: "Black Han Sans";
-    -fx-font-size: 22px;
+    -fx-font-family: "Hahmlet Black";
+    -fx-font-size: 19px;
 }
 .start-screen .menu-button:selected {
     -fx-background-color: #8e2418;
@@ -50,3 +47,6 @@
 .start-screen .menu-button:disabled {
     -fx-opacity: 0.45;
 }
+.start-screen .menu-button:selected { -fx-effect: dropshadow(gaussian, rgba(224, 176, 96, 0.5), 10, 0, 0, 0); }
+.start-screen .menu-exit { -fx-background-color: #3a1612; -fx-border-color: #cf3529; }
+.start-screen .menu-exit:selected { -fx-background-color: #8e2418; -fx-border-color: #e0b060; }

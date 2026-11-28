@@ -24,19 +24,25 @@ public final class KeyBindingDialog extends Dialog<GameKeyBindings> {
         getDialogPane().getStylesheets().add(java.util.Objects.requireNonNull(
                 getClass().getResource("/com/team10/tetris/dialog.css")).toExternalForm());
         getDialogPane().getStyleClass().add("tetris-dialog");
+        getDialogPane().getStylesheets().add(java.util.Objects.requireNonNull(getClass().getResource("/com/team10/tetris/game-screen.css")).toExternalForm());
         draft.putAll(current.asMap());
         Label instructions = new Label("변경할 조작을 선택한 뒤 사용할 키를 누르세요.\nESC는 키 입력 취소, SPACE는 바로 내리기입니다.\nEnter·Tab·1~4 및 보조 키는 고정 기능으로 사용합니다.");
         instructions.setWrapText(true);
         instructions.setStyle("-fx-text-fill: #E8EEF2;");
         Label message = new Label();
         message.setId("key-binding-message"); message.setWrapText(true); message.setStyle("-fx-text-fill: #98A2B3;");
-        VBox content = new VBox(12, instructions);
+        Label title = new Label("키 변경");
+        title.getStyleClass().add("v13-modal-title-small");
+        Label caption = new Label("KEY BINDING");
+        caption.getStyleClass().add("v13-modal-eyebrow");
+        VBox content = new VBox(12, title, caption, instructions);
         content.setPrefWidth(400);
         content.setStyle("-fx-padding: 20;");
         for (GameCommand action : GameKeyBindings.ACTIONS) {
             Button button = new Button();
             button.setId("bind-" + action.name().toLowerCase(java.util.Locale.ROOT));
             button.setMaxWidth(Double.MAX_VALUE);
+            button.getStyleClass().add("v13-bind-button");
             buttons.put(action, button);
             update(action);
             button.setOnAction(event -> {
@@ -47,7 +53,10 @@ public final class KeyBindingDialog extends Dialog<GameKeyBindings> {
             });
             content.getChildren().add(button);
         }
-        content.getChildren().add(message);
+        Label fixed = new Label("고정   SPACE 바로 내리기 · C 보관 · ESC 일시정지");
+        fixed.getStyleClass().add("v13-dim");
+        content.getChildren().addAll(fixed, message);
+        com.team10.tetris.ui.GameView.applyV13Fonts(content);
         getDialogPane().setContent(content);
         ButtonType apply = new ButtonType("적용", ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().addAll(apply, ButtonType.CANCEL);

@@ -477,7 +477,6 @@ public final class P2pGameView extends BorderPane {
             panel = panel(500, 420);
             Label title = new Label(resultText(outcome, result));
             title.getStyleClass().addAll("p2p-result-title", outcome == P2pMatch.Outcome.WIN ? "p2p-result-win" : "p2p-result-other");
-            title.setStyle(DISPLAY_FONT);
             title.setPrefWidth(496);
             title.setAlignment(Pos.CENTER);
             at(title, 0, 52);
@@ -494,7 +493,6 @@ public final class P2pGameView extends BorderPane {
                 at(row, 28, 160 + 72 * i);
                 Label name = new Label(names[i]);
                 name.getStyleClass().add("p2p-result-name");
-                name.setStyle(DISPLAY_FONT);
                 at(name, 16, 17);
                 Label detail = new Label(scoreText(snapshots[i]));
                 detail.getStyleClass().add("p2p-result-detail");
@@ -518,6 +516,7 @@ public final class P2pGameView extends BorderPane {
             overlayButtons.add(lobby);
             overlayButtons.add(start);
         }
+        com.team10.tetris.ui.GameView.applyV13Fonts(panel); // V13 6-2: 결과 제목·이름 글꼴
         overlay.getChildren().setAll(panel);
         overlayButtons.get(0).requestFocus();
     }
