@@ -288,6 +288,11 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         drawBlock(gc, col * cell + 1, row * cell + 1, cell - 2, style);
     }
 
+    /** 설정 미리보기처럼 보드 밖에서 블록 한 칸을 그린다. */
+    public static void drawSwatch(GraphicsContext gc, double x, double y, double size, BlockStyle style) {
+        drawBlock(gc, x, y, size, style);
+    }
+
     // 블록 한 칸: 채우기 → 무늬 → 외곽선
     private static void drawBlock(GraphicsContext gc, double x, double y, double size, BlockStyle style) {
         gc.setFill(style.fill());

@@ -14,6 +14,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.control.Separator;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.Node;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -38,7 +39,7 @@ public final class SettingsPanel extends VBox {
         this.onKeyChangeRequested = onKeyChangeRequested;
 
         getStyleClass().add("settings-panel");
-        setSpacing(12);
+        setSpacing(4);
         setMinWidth(0);
         setMinHeight(VBox.USE_PREF_SIZE);
 
@@ -53,11 +54,8 @@ public final class SettingsPanel extends VBox {
 
         getChildren().addAll(
                 createDropSpeedSection(),
-                new Separator(),
                 createDisplayModeSection(),
-                new Separator(),
                 createControlsSection(onKeyChangeRequested),
-                new Separator(),
                 createToggleSection(
                         "색맹 모드",
                         "색상 외에도 블록을 쉽게 구분할 수 있도록 표시합니다.",
@@ -78,9 +76,9 @@ public final class SettingsPanel extends VBox {
                             demoItems.setManaged(enabled);
                         }),
                 demoItems,
-                new Separator(),
                 createScoreSection(),
                 persistenceStatus);
+        com.team10.tetris.ui.GameView.applyV13Fonts(this);
     }
 
     private VBox createDemoItemSection() {
@@ -104,8 +102,7 @@ public final class SettingsPanel extends VBox {
         });
         HBox row = new HBox(12, less, value, more);
         row.setAlignment(Pos.CENTER_LEFT);
-        section.getChildren().add(row);
-        return section;
+        return rowOf(section, row);
     }
 
     private VBox createDropSpeedSection() {
@@ -119,6 +116,8 @@ public final class SettingsPanel extends VBox {
 
         for (DropSpeed speed : DropSpeed.values()) {
             ToggleButton button = new ToggleButton(speed.label());
+            button.getStyleClass().add("v13-seg");
+            button.setMinWidth(Region.USE_PREF_SIZE);
             button.setToggleGroup(group);
             button.setSelected(speed == settings.getDropSpeed());
             button.setMaxWidth(Double.MAX_VALUE);
@@ -130,8 +129,17 @@ public final class SettingsPanel extends VBox {
             choices.getChildren().add(button);
         }
 
-        section.getChildren().add(choices);
-        return section;
+        return rowOf(section, choices);
+    }
+
+    /** V13 설정 줄: 왼쪽에 제목·설명, 오른쪽에 조작 도구. */
+    private static VBox rowOf(VBox text, Node control) {
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox row = new HBox(16, text, spacer, control);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("settings-row");
+        return new VBox(row);
     }
 
     private VBox createDisplayModeSection() {
@@ -191,8 +199,8 @@ public final class SettingsPanel extends VBox {
             }
         });
 
-        section.getChildren().add(modes);
-        return section;
+        modes.setPrefWidth(236);
+        return rowOf(section, modes);
     }
 
     private VBox createControlsSection(Runnable onKeyChangeRequested) {
@@ -213,8 +221,7 @@ public final class SettingsPanel extends VBox {
             });
             changeButton.requestFocus();
         });
-        section.getChildren().add(changeButton);
-        return section;
+        return rowOf(section, changeButton);
     }
 
     private VBox createToggleSection(
@@ -237,6 +244,7 @@ public final class SettingsPanel extends VBox {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox row = new HBox(16, text, spacer, toggle);
         row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("settings-row");
         return new VBox(row);
     }
 
@@ -288,12 +296,7 @@ public final class SettingsPanel extends VBox {
         resetButton.getStyleClass().add("danger-button");
         resetButton.setOnAction(event -> onScoreReset.run());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox resetRow = new HBox(spacer, resetButton);
-        resetRow.setAlignment(Pos.CENTER_RIGHT);
-        section.getChildren().add(resetRow);
-        return section;
+        return rowOf(section, resetButton);
     }
 
     private VBox createSection(String title, String description) {

@@ -487,18 +487,20 @@ public class GameView extends BorderPane {
      * V13 글꼴을 글자 칸에 직접 지정한다. 공통 글꼴 규칙(fonts.css의 `*`)이 CSS 클래스의 글꼴 이름보다 먼저 적용되는
      * 것이 확인돼, 기존 화면처럼 인라인으로 지정한다(글자 크기·색은 CSS 클래스가 정한다).
      */
-    static void applyV13Fonts(Node root) {
+    public static void applyV13Fonts(Node root) {
         String family = null;
         if (root instanceof javafx.scene.control.Labeled labeled) {
             var classes = labeled.getStyleClass();
-            if (classes.contains("v13-title")) family = AppFonts.TITLE_FAMILY;
+            if (classes.contains("v13-title") || classes.contains("settings-title")) family = AppFonts.TITLE_FAMILY;
             else if (classes.contains("v13-modal-title") || classes.contains("v13-modal-title-small")) family = AppFonts.TITLE_FAMILY;
             else if (classes.contains("v13-cap") || classes.contains("v13-num-big") || classes.contains("v13-num-mid")
-                    || classes.contains("v13-status") || classes.contains("v13-modal-eyebrow")
+                    || classes.contains("v13-status") || classes.contains("v13-modal-eyebrow") || classes.contains("settings-eyebrow")
                     || classes.contains("v13-modal-num")) family = AppFonts.NUMERIC_FAMILY;
             else if (classes.contains("v13-head") || classes.contains("v13-sub") || classes.contains("v13-button")
                     || classes.contains("v13-penalty") || classes.contains("v13-modal-button")
-                    || classes.contains("v13-chip")) family = AppFonts.HEADING_FAMILY;
+                    || classes.contains("v13-chip") || classes.contains("settings-section-title") || classes.contains("primary-button")
+                    || classes.contains("secondary-button") || classes.contains("danger-button") || classes.contains("switch-button")
+                    || classes.contains("v13-seg")) family = AppFonts.HEADING_FAMILY;
             if (family != null) labeled.setStyle("-fx-font-family: '" + family + "'; " + labeled.getStyle());
         }
         if (root instanceof javafx.scene.Parent parent)
