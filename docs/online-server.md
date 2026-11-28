@@ -48,7 +48,7 @@ java -Djavax.net.ssl.keyStore=C:\private\server.p12 -Djavax.net.ssl.keyStorePass
 
 | 요청 | 응답/동작 |
 | --- | --- |
-| 최초 `Register(localProfile.id(), nickname)` | `Registered(id, token, account)`, `Catalog` |
+| 최초 `Register(UUID.fromString(localProfile.id()), nickname)` | `Registered(id, token, account)`, `Catalog` |
 | 재접속 `Login(id, token)` | `Profile(account)`, `Catalog` |
 | `GetProfile`, `Rename(nickname)` | `Profile`; 닉네임 변경은 방 밖에서만 허용 |
 | `BuySkin(skinId)`, `EquipSkin(skinId)` | 서버가 보유·잔액 확인/저장 후 `Profile` 반환 |
@@ -59,11 +59,17 @@ java -Djavax.net.ssl.keyStore=C:\private\server.p12 -Djavax.net.ssl.keyStorePass
 
 오류는 `Error(code, message)`다. 전용 코드는 `AUTH_REQUIRED`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `ROOM_IN_PROGRESS`, `NOT_OWNER`, `NOT_READY`, `STORE_FAILED`이며 나머지 잘못된 요청은 `INVALID_REQUEST`다. 연결 실패는 `ConnectionState.DISCONNECTED`로 전달한다.
 
-현재 기능 확인용 `OnlineHubScreen`은 첫 서버 접속 시 UUID를 생성하고, 서버별 자격 증명을 사용자 홈 `.team10-tetris/online-credentials.properties`에 저장한다. Claude의 로컬 `ProfileStore` 연결 시 최초 Register에 기존 게스트 UUID를 넘기고 Profile 응답을 로컬 캐시로 저장한다. 비밀 토큰은 GuestProfile에 넣지 않는다. 서버 주소 표기가 바뀌면 현재 자격 증명 키도 달라지므로 같은 주소 표기를 유지한다. 토큰 분실 시 UUID만으로 복구할 수 없다.
+D-018/D-019에 따라 `OnlineHubScreen`은 Claude 소유 ProfileStore의 기존 ID를 사용한다. `OnlineProfileSync.authentication(serverKey, nickname)`이 등록/로그인 요청을 만들고, `registered`/`update`가 응답을 로컬 저장소에 반영한다. 일반 응답은 토큰이 없는 PublicProfile/Account다. 로컬 GuestProfile의 serverToken은 인증 캐시이고 points는 Claude의 오프라인 게임 점수다. points는 보존하며 온라인 Account.coins로 덮어쓰거나 서버로 업로드해 합치지 않는다. 서버의 보유/장착·닉네임을 응답으로 갱신한다. 다른 ID의 응답/기존 자격 증명이면 파일을 보존하고 거부한다. 프로필 저장이 실패해도 재로그인할 수 있도록 발급 자격 증명을 먼저 저장하며 화면에 저장 실패를 알린다.
+
+서버별 자격 증명은 사용자 홈 `.team10-tetris/online-credentials.properties`에 저장한다. 단일 로컬 serverToken 필드를 다른 서버에 자동 전송하지 않는다. 서버 주소 표기가 바뀌면 자격 증명 키도 달라지므로 같은 표기를 유지한다. 이전 Codex 접속 화면에서 만든 서버 ID와 기존 로컬 프로필 ID가 다르면 자동으로 합치거나 새 계정을 만들지 않는다. 두 파일을 보존하고 계정을 확인해야 한다. 토큰 분실 시 UUID만으로 복구할 수 없다.
+
+기본 화면은 같은 홈 폴더의 LocalProfileStore를 쓴다. Claude의 설정/상점처럼 메모리 캐시가 있는 화면에서는 **동일한 캐시를 갱신하는 ProfileStore를 생성자의 마지막 인자로 주입**한다. `OnlineHubScreen(show, back, keys, colorBlind, credentials, profiles)`이다. UI 스레드의 동기 load/save 안에서 서버 응답을 기다리지 않는다. Claude GameSettings의 캐시 연결은 R-A-005의 후속 작업이며 이번 서버 브랜치에 설정/상점 구현을 통째로 가져오지 않았다.
 
 ## 첫 버전 기본값과 한계
 
-다음 수치는 **구현 기본값이며 팀 합의·과제 원문 요구사항이 아니다.** 최초 MMR 1000, Elo K=32, MMR 하한 0, 1위 10코인·그 외 5코인, 기본 리바이 무료·아르민 20코인이다. 동률 1위도 10코인이다. 유료 결제·자동 매칭·게스트 중복 생성/승부 조작 방지 시스템은 없다. 경쟁전도 방을 만들어 입장하는 방식이다.
+다음 수치는 **구현 기본값이며 팀 합의·과제 원문 요구사항이 아니다.** 최초 MMR 1000, Elo K=32, MMR 하한 0, 1위 10코인·그 외 5코인, 기본 default 무료·아르민 20코인이다. 동률 1위도 10코인이다. Claude 오프라인 상점의 판매 목록/가격을 온라인 권한으로 가져오지 않으며 해당 UI 카탈로그 연결은 별도다. 유료 결제·자동 매칭·게스트 중복 생성/승부 조작 방지 시스템은 없다. 경쟁전도 방을 만들어 입장하는 방식이다.
+
+초기 #141의 4필드 GuestProfile을 저장한 서버 파일도 호환 입력기로 읽는다. ID·토큰 해시·코인·MMR·기존 보유/장착·완료 경기 ID를 유지하고 default만 기본 보유에 추가한다. 기존 levi 보유/장착은 제거하지 않는다. 원본을 `.v1.bak`으로 한 번 보관한 뒤 이후 저장부터 새 PublicProfile 형식을 사용한다. 손상 파일을 삭제해 초기화하지 않는다. 새 서버/클라이언트는 같은 빌드 버전을 사용한다.
 
 계정은 서버 파일에 저장하고 토큰은 SHA-256 해시로 보관한다. 한 서버 프로세스가 파일 하나를 단독 사용한다. 원자적 파일 교체를 사용하므로 지원하는 로컬 파일시스템이 필요하다. 서버를 끄면 진행 중 게임/방은 복구하지 않는다. 결과 저장이 계속 실패하는 동안 서버까지 종료하면 미저장 결과는 복구할 수 없다. 운영 백업과 파일 접근 권한은 운영자가 관리한다. 계정 수가 커지면 파일 전체 저장 방식은 DB로 교체해야 한다.
 
@@ -73,6 +79,6 @@ Claude 소유인 채팅·이모티콘 UI, 상점·스킨 UI, 음량/소리·V13 
 
 관련 단위/실제 TCP 테스트에서 인증·잘못된 방 코드·준비/시작·권한·클라이언트 결과 위조 거부·게임 종료·전원 재대전·방장 이전·구매/장착·서버 재시작 복구·MMR 중복 반영 방지·디스크 저장 실패를 확인했다. TLS는 임시 인증서로 신뢰 연결 성공과 잘못된 서버 이름 거부를 확인했다. UI 테스트는 실제 서버에 두 화면을 연결하여 입장→시작→결과→재대전을 확인했다.
 
-기존 P2P `SocketConnectionChannelTest`, 다인 대전 `MultiRoomTest`/`MultiFinalScoreTest`/`MultiLocalhostTest`, 관련 화면 테스트도 선별 검증했다. 최종 송신 제한 보완까지 서로 다른 테스트 59건이 통과했다(중복 실행 제외). Windows에서 실제 ZIP을 풀어 JAVA_HOME만 설정된 환경의 start-server.bat 실행과 Unix 스크립트 LF/실행 권한도 확인했다. macOS/Linux 실제 실행은 하지 않았다.
+초기 서버 구현에서는 기존 P2P/다인전/관련 화면까지 서로 다른 테스트 59건이 통과했다. 이는 계약 변경 전 기록이며 새 변경의 전체 회귀/커버리지로 사용하지 않는다. D-018/D-019에서는 PublicProfile·기존 파일 호환·프로필 연결·실제 TCP 구매/재시작·인증/TLS/자격 증명 12건과 화면 2건, 총 14건을 선별 통과했다. UI 테스트의 결과 확인/Space 입력 경쟁도 한 FX 작업으로 묶었다. serverZip 빌드 성공. Windows ZIP 실행과 Unix 스크립트 LF/권한은 초기 배포 검증 기록이다. macOS/Linux 실제 실행은 하지 않았다.
 
 전체 테스트·공식 커버리지·최소 사양 측정·실제 두 PC 지연·최종 디자인/스피커 확인은 별도다.

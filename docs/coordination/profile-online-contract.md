@@ -1,6 +1,6 @@
 # 프로필 단일 계약 — Claude / Codex
 
-2026-11-28 · D-018 · 사용자가 Codex에 기준 선택을 위임하여 확정. Claude의 확인과 코드 반영은 별도다.
+2026-11-28 · D-018 / D-019 · 사용자가 Codex에 기준 선택을 위임하여 확정. Claude의 확인과 최종 UI 반영은 별도다.
 
 **로컬 프로필은 Claude 구현으로 통일한다.** 이 문서가 유일한 연동 기준이다. 기존 Codex의 4필드/Optional 초안과 Claude의 docs/profile-contract.md에서 다른 설명은 이 결정으로 대체한다. 이미 설정·로컬 저장·상점에서 사용하는 모델을 유지하는 것이 수정 범위가 작다.
 
@@ -10,7 +10,7 @@
 
 ```java
 record GuestProfile(String id, String nickname, Set<String> ownedSkins,
-                    String equippedSkin, String serverToken, int coins) {}
+                    String equippedSkin, String serverToken, int points) {}
 interface ProfileStore {
     GuestProfile load();
     void save(GuestProfile profile) throws IOException;
@@ -21,11 +21,11 @@ interface ProfileStore {
 - 닉네임: Claude의 Nickname.clean/isValid 규칙으로 공백 정리·제어 문자 제거 후 1~12자(현재 Java String.length 기준). 서버도 같은 규칙으로 다시 검증한다. 중복/금칙어 정책을 이번에 새로 추가하지 않는다.
 - 스킨: 불변 보유 집합에 `default`를 항상 포함하고 장착은 보유 항목만 허용한다. Codex의 초기 기본값 `levi`는 대체 대상이다. 기존 자산을 단순 이름 변경만으로 삭제하거나 구매 권한으로 승격하지 않는다. 판매 목록·가격 변경은 별도다.
 - serverToken: 서버 발급 비밀 또는 null. 로컬 저장용이며 로그에서는 가린다. GuestProfile 전체를 채팅·순위표·상대 보드·서버 요청으로 직렬화하지 않는다.
-- coins: 0 이상인 오프라인 값/온라인 응답의 표시 캐시다. 온라인 잔액 증명이 아니다. MMR은 서버 Account에만 둔다.
+- points: 0 이상인 Claude의 로컬 게임 점수다. 동시 진행된 상점 변경(bc28c93~81c61e1)에 맞춰 D-019에서 초기 coins 필드를 대체했다. 서버 로그인/구매 응답으로 이 값을 덮어쓰지 않는다. 온라인 Account.coins/MMR의 증명이 아니며 서버로 업로드해 합치지 않는다. 온라인 재화 정책을 게임 점수로 통합하는 것은 별도 결정/구현이다.
 - load: 없으면 생성·저장을 시도한 뒤 직접 반환한다. Optional/checked IOException을 추가하지 않는다. 저장 실패는 알리고 영구 보존 성공으로 표시하지 않는다. 같은 실행 중에는 동일 ID를 유지한다.
-- save: 로컬 파일 저장이며 실패하면 IOException. 이 동기 메서드 안에서 네트워크 응답을 기다리지 않는다. 기존 5인자 생성자는 coins=0 호환용으로 유지할 수 있다.
+- save: 로컬 파일 저장이며 실패하면 IOException. 이 동기 메서드 안에서 네트워크 응답을 기다리지 않는다. 기존 5인자 생성자는 points=0 호환용으로 유지할 수 있다.
 
-확인 근거: PR #140 HEAD 63e571f는 5필드다. 전달받아 확인한 Claude 작업 폴더에는 coins를 추가한 6필드와 5인자 호환 생성자가 있다. **6필드로 확정**하며 원격 반영/테스트 완료를 대신 주장하지 않는다.
+확인 근거: PR #140 HEAD 63e571f는 5필드다. Claude의 원격 A-claude-shop 81c61e1에는 points 포함 6필드와 5인자 호환 생성자가 있다. Codex는 이 커밋의 profile 파일 4개를 동일한 Git blob으로 채택했다. Claude의 별도 D-018 확인을 대신 주장하지 않는다.
 
 ## 서버 연결 — Codex 소유
 
@@ -41,7 +41,7 @@ interface ProfileStore {
 
 | 담당 | 소유 파일 | 다음 조치 |
 | --- | --- | --- |
-| Claude | profile/, 설정·상점·스킨 UI, docs/profile-contract.md | 위 계약 유지. docs/profile-contract.md 상단에 이 문서 링크와 D-018 우선 명시. coins의 원격 반영 여부 기록 |
+| Claude | profile/, 설정·상점·스킨 UI, docs/profile-contract.md | 위 계약 유지. docs/profile-contract.md 상단에 이 문서 링크와 D-018/D-019 우선 명시. 공유 필드 변경은 이 문서에 먼저 기록 |
 | Codex | server/, OnlineProtocol, 서버 저장/네트워크 연결·테스트 | 중복 profile 타입 제거, 토큰 없는 PublicProfile 연결, 12자/default 적용, 저장 호환 처리 |
 | 공용 | AppController 등의 진입점 | 필요한 연결만 수정. 상대의 디자인/음량 변경을 통째로 가져오지 않음 |
 
@@ -56,7 +56,8 @@ interface ProfileStore {
 
 - [x] 사용자 위임으로 단일 계약 결정·문서화: A/Codex, 2026-11-28
 - [ ] Claude 확인/원격 코드 반영: Claude가 작성
-- [ ] Codex #141 중복 타입 제거·서버 연결·저장 호환 수정
-- [ ] 로컬→서버→구매/장착→재접속 통합 검증
+- [x] Codex #141의 독립 타입을 Claude 동일 파일로 교체, 토큰 없는 PublicProfile/OnlineProfileSync 연결·기존 파일 호환 구현
+- [x] LocalProfileStore→실제 TCP 서버→구매/장착→서버/로컬 재시작 복구 자동 검증
+- [ ] Claude 최종 설정/상점 메모리 캐시까지 동일 ProfileStore로 연결 및 동료 리뷰
 
 문서 확정은 양쪽 구현/확인 완료를 뜻하지 않는다. 현행 서버 설명 중 다른 내용은 위 후속 수정에서 갱신한다: [온라인 서버](https://github.com/tetris-swe-team10/tetris/blob/A-codex/docs/online-server.md).

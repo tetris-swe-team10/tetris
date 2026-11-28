@@ -11,7 +11,7 @@ import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.multi.MultiProtocol.PlayerInfo;
 import com.team10.tetris.multi.MultiProtocol.Standing;
 import com.team10.tetris.net.NetMessage;
-import com.team10.tetris.profile.GuestProfile;
+import com.team10.tetris.profile.Nickname;
 
 /** 전용 서버 메시지. 기존 P2P 메시지를 바꾸거나 클라이언트 점수를 결과로 받지 않는다. */
 public final class OnlineProtocol {
@@ -35,7 +35,18 @@ public final class OnlineProtocol {
     public record Rematch(boolean agree) implements NetMessage { }
     public record Leaderboard(int limit) implements NetMessage { }
 
-    public record Account(GuestProfile profile, int coins, int rating, int rankedGames,
+    /** 토큰을 가진 로컬 GuestProfile을 일반 응답/저장 형식으로 사용하지 않는다. */
+    public record PublicProfile(UUID id, String nickname, Set<String> ownedSkins, String equippedSkin) implements Serializable {
+        public PublicProfile {
+            java.util.Objects.requireNonNull(id);
+            if (!Nickname.isValid(nickname)) throw new IllegalArgumentException("Nickname: 1..12 characters");
+            nickname = Nickname.clean(nickname);
+            ownedSkins = Set.copyOf(ownedSkins);
+            if (!ownedSkins.contains("default") || !ownedSkins.contains(equippedSkin))
+                throw new IllegalArgumentException("Default and equipped skin must be owned");
+        }
+    }
+    public record Account(PublicProfile profile, int coins, int rating, int rankedGames,
             int wins, int losses, int draws) implements Serializable { }
     /** token은 저장용 자격 증명이며 로그·화면에 출력하지 않는다. */
     public record Registered(UUID id, String token, Account account) implements NetMessage {

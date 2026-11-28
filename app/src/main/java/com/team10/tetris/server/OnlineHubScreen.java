@@ -2,7 +2,6 @@ package com.team10.tetris.server;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.UUID;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -14,6 +13,7 @@ import com.team10.tetris.game.versus.*;
 import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.multi.MultiGameView;
 import com.team10.tetris.net.*;
+import com.team10.tetris.profile.*;
 import com.team10.tetris.server.OnlineProtocol.*;
 import com.team10.tetris.ui.*;
 
@@ -31,6 +31,8 @@ public final class OnlineHubScreen extends BorderPane {
     private final GameKeyBindings keys;
     private final boolean colorBlind;
     private final GuestCredentials credentials;
+    private final ProfileStore profiles;
+    private OnlineProfileSync profileSync;
     private OnlineClient client;
     private RoomState roomState;
     private String serverKey;
@@ -41,11 +43,18 @@ public final class OnlineHubScreen extends BorderPane {
                 ".team10-tetris", "online-credentials.properties")));
     }
     public OnlineHubScreen(Consumer<Parent> show, Runnable back, GameKeyBindings keys, boolean colorBlind, GuestCredentials credentials) {
-        this.show = show; this.keys = keys; this.colorBlind = colorBlind; this.credentials = credentials;
+        this(show, back, keys, colorBlind, credentials, new LocalProfileStore(Path.of(System.getProperty("user.home"),
+                ".team10-tetris", "profile.properties")));
+    }
+    public OnlineHubScreen(Consumer<Parent> show, Runnable back, GameKeyBindings keys, boolean colorBlind,
+            GuestCredentials credentials, ProfileStore profiles) {
+        this.show = show; this.keys = keys; this.colorBlind = colorBlind; this.credentials = credentials; this.profiles = profiles;
+        nickname.setText(profiles.load().nickname());
         setId("online-hub"); AppFonts.apply(this);
         host.setId("online-host"); port.setId("online-port"); nickname.setId("online-nickname");
         code.setId("online-room-code"); mode.setId("online-room-mode"); account.setId("online-account");
         roster.setId("online-roster");
+        notice.setId("online-notice");
         getStylesheets().add(java.util.Objects.requireNonNull(getClass().getResource("/com/team10/tetris/online-server.css")).toExternalForm());
         getStyleClass().add("online-hub"); setPadding(new Insets(24));
         host.setPromptText("서버 주소"); host.setPrefColumnCount(15); port.setPrefColumnCount(5);
@@ -93,16 +102,17 @@ public final class OnlineHubScreen extends BorderPane {
     }
     private void connect() {
         try {
-            if (client != null) client.close();
+            OnlineClient previous = client; client = null;
+            if (previous != null) previous.close();
             String address = host.getText().strip(); int serverPort = Integer.parseInt(port.getText().strip());
             serverKey = address + ":" + serverPort + ":" + tls.isSelected();
-            var saved = credentials.load(serverKey);
+            var nextSync = new OnlineProfileSync(profiles, credentials);
+            NetMessage authentication = nextSync.authentication(serverKey, nickname.getText());
             client = OnlineClient.connect(address, serverPort, tls.isSelected(), Platform::runLater);
+            profileSync = nextSync;
             gameShown = false; roomState = null; roomControls.setDisable(true);
             listen(); notice.setText("접속 중…");
-            if (saved.isPresent()) client.send(new Login(saved.get().id(), saved.get().token()));
-            // shortcut: 독립 접속 화면은 UUID를 만든다. Claude 로컬 프로필 연동 시 기존 UUID를 사용한다.
-            else client.send(new Register(UUID.randomUUID(), nickname.getText()));
+            client.send(authentication);
         } catch (IOException | IllegalArgumentException failure) { notice.setText("접속 정보를 확인해 주세요: " + failure.getMessage()); }
     }
     private void listen() {
@@ -112,9 +122,10 @@ public final class OnlineHubScreen extends BorderPane {
     }
     private void receive(NetMessage message) {
         if (message instanceof Registered registered) {
-            try { credentials.save(serverKey, registered.id(), registered.token()); }
-            catch (IOException failure) { notice.setText("로그인 정보 저장 실패. 종료 전에 저장 경로를 확인해 주세요."); }
-            updateAccount(registered.account()); send(new ListRooms());
+            displayAccount(registered.account());
+            try { profileSync.registered(registered); notice.setText("연결되었습니다."); }
+            catch (IOException | SecurityException failure) { notice.setText("프로필 저장/확인 실패: " + failure.getMessage()); }
+            send(new ListRooms());
         } else if (message instanceof Profile profile) { updateAccount(profile.account()); send(new ListRooms()); }
         else if (message instanceof Rooms list) rooms.getItems().setAll(list.rooms());
         else if (message instanceof OnlineProtocol.Error error) notice.setText(error.message());
@@ -145,8 +156,12 @@ public final class OnlineHubScreen extends BorderPane {
         show.accept(game);
     }
     private void updateAccount(Account value) {
+        displayAccount(value);
+        try { profileSync.update(value); notice.setText("연결되었습니다."); }
+        catch (IOException | SecurityException failure) { notice.setText("프로필 저장/확인 실패: " + failure.getMessage()); }
+    }
+    private void displayAccount(Account value) {
         account.setText(value.profile().nickname() + " · " + value.rating() + " MMR · " + value.coins() + " 코인");
-        notice.setText("연결되었습니다.");
     }
     private void send(NetMessage message) { if (client == null) notice.setText("서버에 먼저 접속해 주세요."); else client.send(message); }
     private void disconnect() {

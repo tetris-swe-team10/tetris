@@ -26,6 +26,8 @@ public final class GuestCredentials {
         Files.createDirectories(file.getParent());
         Path temporary = Files.createTempFile(file.getParent(), "guest-", ".tmp");
         try {
+            try { Files.setPosixFilePermissions(temporary, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")); }
+            catch (UnsupportedOperationException windows) { /* Windows는 사용자 폴더 권한을 따른다. */ }
             try (OutputStream out = Files.newOutputStream(temporary)) { p.store(out, "Server guest credentials: keep private"); }
             Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally { Files.deleteIfExists(temporary); }

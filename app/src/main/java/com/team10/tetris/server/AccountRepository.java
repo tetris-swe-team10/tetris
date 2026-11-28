@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.security.*;
 import java.util.*;
-import com.team10.tetris.profile.GuestProfile;
 import com.team10.tetris.server.OnlineProtocol.*;
 
 /** 서버가 소유하는 프로필·재화·구매·레이팅. 저장 성공 전 메모리 상태도 바꾸지 않는다. */
@@ -15,15 +14,19 @@ public final class AccountRepository {
     private final Path file;
     private Data data = new Data(new HashMap<>(), new HashSet<>());
     private final SecureRandom random = new SecureRandom();
-    public static final List<Skin> SKINS = List.of(new Skin("levi", "리바이", 0), new Skin("armin", "아르민", 20));
+    public static final List<Skin> SKINS = List.of(new Skin("default", "기본", 0), new Skin("armin", "아르민", 20));
 
     public AccountRepository(Path file) throws IOException {
         this.file = file.toAbsolutePath();
         if (Files.exists(this.file)) {
-            try (var in = new ObjectInputStream(Files.newInputStream(this.file))) {
+            try (var in = new AccountInput(Files.newInputStream(this.file))) {
                 in.setObjectInputFilter(ObjectInputFilter.Config.createFilter(
                         "maxdepth=32;maxarray=100000;com.team10.tetris.**;java.lang.*;java.util.*;!*"));
                 data = (Data) in.readObject();
+                if (in.legacy) {
+                    Path backup = this.file.resolveSibling(this.file.getFileName() + ".v1.bak");
+                    if (!Files.exists(backup)) Files.copy(this.file, backup);
+                }
             } catch (ClassNotFoundException | ClassCastException e) { throw new IOException("Invalid account store", e); }
         }
     }
@@ -33,7 +36,7 @@ public final class AccountRepository {
         if (data.accounts.containsKey(id)) throw new IllegalArgumentException("ID already registered; restore its token");
         byte[] secret = new byte[32]; random.nextBytes(secret);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
-        var profile = new GuestProfile(id, nickname, Set.of("levi"), "levi");
+        var profile = new PublicProfile(id, nickname, Set.of("default"), "default");
         var account = new Account(profile, 0, 1000, 0, 0, 0, 0);
         Map<UUID, Stored> next = new HashMap<>(data.accounts);
         next.put(id, new Stored(account, hash(token)));
@@ -52,25 +55,25 @@ public final class AccountRepository {
     public synchronized Account get(UUID id) { return Objects.requireNonNull(data.accounts.get(id), "Unknown account").account; }
 
     public synchronized Account rename(UUID id, String nickname) throws IOException {
-        Account a = get(id); GuestProfile p = a.profile();
-        return replace(id, new Account(new GuestProfile(id, nickname, p.ownedSkins(), p.equippedSkin()),
+        Account a = get(id); PublicProfile p = a.profile();
+        return replace(id, new Account(new PublicProfile(id, nickname, p.ownedSkins(), p.equippedSkin()),
                 a.coins(), a.rating(), a.rankedGames(), a.wins(), a.losses(), a.draws()));
     }
 
     public synchronized Account buy(UUID id, String skinId) throws IOException {
         Skin skin = SKINS.stream().filter(s -> s.id().equals(skinId)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Unknown skin"));
-        Account a = get(id); GuestProfile p = a.profile();
+        Account a = get(id); PublicProfile p = a.profile();
         if (p.ownedSkins().contains(skinId)) return a;
         if (a.coins() < skin.price()) throw new IllegalArgumentException("Not enough coins");
         Set<String> owned = new HashSet<>(p.ownedSkins()); owned.add(skinId);
-        return replace(id, new Account(new GuestProfile(id, p.nickname(), owned, p.equippedSkin()),
+        return replace(id, new Account(new PublicProfile(id, p.nickname(), owned, p.equippedSkin()),
                 a.coins() - skin.price(), a.rating(), a.rankedGames(), a.wins(), a.losses(), a.draws()));
     }
 
     public synchronized Account equip(UUID id, String skin) throws IOException {
-        Account a = get(id); GuestProfile p = a.profile();
-        return replace(id, new Account(new GuestProfile(id, p.nickname(), p.ownedSkins(), skin),
+        Account a = get(id); PublicProfile p = a.profile();
+        return replace(id, new Account(new PublicProfile(id, p.nickname(), p.ownedSkins(), skin),
                 a.coins(), a.rating(), a.rankedGames(), a.wins(), a.losses(), a.draws()));
     }
 
@@ -132,5 +135,30 @@ public final class AccountRepository {
     private static String hash(String token) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8))); }
         catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+    }
+
+    /** PR #141 초기 계정 파일의 4필드 타입만 읽고, 비밀이 없는 새 전송 타입으로 변환한다. */
+    private record LegacyProfile(UUID id, String nickname, Set<String> ownedSkins, String equippedSkin) implements Serializable { }
+    private static final class AccountInput extends ObjectInputStream {
+        boolean legacy;
+        AccountInput(InputStream input) throws IOException { super(input); enableResolveObject(true); }
+        @Override protected ObjectStreamClass readClassDescriptor() throws IOException, ClassNotFoundException {
+            ObjectStreamClass descriptor = super.readClassDescriptor();
+            if (descriptor.getName().equals("com.team10.tetris.profile.GuestProfile")
+                    && descriptor.getFields().length == 4 && descriptor.getField("id") != null
+                    && "Ljava/util/UUID;".equals(descriptor.getField("id").getTypeString())) {
+                legacy = true;
+                return ObjectStreamClass.lookup(LegacyProfile.class);
+            }
+            return descriptor;
+        }
+        @Override protected Object resolveObject(Object value) throws IOException {
+            if (value instanceof LegacyProfile old) {
+                Set<String> owned = new HashSet<>(old.ownedSkins()); owned.add("default");
+                try { return new PublicProfile(old.id(), old.nickname(), owned, old.equippedSkin()); }
+                catch (RuntimeException invalid) { throw new InvalidObjectException("Invalid legacy account profile"); }
+            }
+            return value;
+        }
     }
 }

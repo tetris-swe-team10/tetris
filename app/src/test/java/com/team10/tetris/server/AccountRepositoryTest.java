@@ -9,6 +9,28 @@ import org.junit.jupiter.api.io.TempDir;
 class AccountRepositoryTest {
     @TempDir Path dir;
 
+    @Test void preContractFileKeepsIdTokenAssetsAndHistoryAfterUpgrade() throws Exception {
+        Path file = dir.resolve("accounts.bin");
+        try (var input = getClass().getResourceAsStream("/com/team10/tetris/server/accounts-v1.bin")) {
+            Files.copy(Objects.requireNonNull(input), file);
+        }
+        byte[] original = Files.readAllBytes(file);
+        UUID id = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        var repository = new AccountRepository(file);
+        var account = repository.authenticate(id, "legacy-test-token");
+        assertEquals(Set.of("default", "levi", "armin"), account.profile().ownedSkins());
+        assertEquals("armin", account.profile().equippedSkin());
+        assertEquals(20, account.coins()); assertEquals(1016, account.rating());
+        assertEquals(1, account.rankedGames());
+        assertArrayEquals(original, Files.readAllBytes(file.resolveSibling("accounts.bin.v1.bak")));
+        repository.finish(UUID.fromString("00000000-0000-0000-0000-000000000002"), Map.of(id, 1), false);
+        assertEquals(20, repository.get(id).coins(), "Completed match IDs survive migration");
+        repository.rename(id, "가".repeat(12));
+        var reopened = new AccountRepository(file).authenticate(id, "legacy-test-token");
+        assertEquals("가".repeat(12), reopened.profile().nickname());
+        assertEquals(20, reopened.coins());
+    }
+
     @Test void authPurchaseEquipAndRestartPreserveServerOwnedData() throws Exception {
         Path file = dir.resolve("accounts.bin");
         var repository = new AccountRepository(file);
