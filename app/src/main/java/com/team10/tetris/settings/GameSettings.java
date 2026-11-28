@@ -85,7 +85,7 @@ public final class GameSettings {
 
     public String getNickname() { return getProfile().nickname(); }
 
-    /** 프로필을 바꾸고 바로 저장한다(코인·스킨). 저장에 실패해도 이번 실행에서는 바뀐 값을 쓴다. */
+    /** 프로필을 바꾸고 바로 저장한다(점수·스킨). 저장에 실패해도 이번 실행에서는 바뀐 값을 쓴다. */
     public void updateProfile(java.util.function.UnaryOperator<GuestProfile> change) {
         GuestProfile changed = change.apply(getProfile());
         profile = changed;

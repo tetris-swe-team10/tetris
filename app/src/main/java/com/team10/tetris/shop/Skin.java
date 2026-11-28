@@ -8,7 +8,7 @@ import java.util.Objects;
  * @param id          저장에 쓰는 이름(영문 소문자·하이픈). 한 번 정하면 바꾸지 않는다
  * @param name        화면에 보이는 이름
  * @param description 한 줄 설명
- * @param price       코인 값(기본 스킨은 0)
+ * @param price       필요한 점수(기본 스킨은 0)
  * @param tint        1인 게임 배경 위에 덮는 색(#rrggbb). 기본 스킨은 null(덮지 않음)
  * @param tintOpacity 덮는 색의 진하기 0~1
  */

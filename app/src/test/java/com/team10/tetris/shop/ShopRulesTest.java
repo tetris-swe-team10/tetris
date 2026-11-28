@@ -16,12 +16,12 @@ import com.team10.tetris.shop.ShopRules.Result;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 상점 규칙: 코인 지급, 구매, 장착, 저장. */
+/** 상점 규칙: 점수 지급, 구매, 장착, 저장. */
 class ShopRulesTest {
     @TempDir Path temp;
 
-    private static GuestProfile rich(int coins) {
-        return GuestProfile.create().withCoins(coins);
+    private static GuestProfile rich(int points) {
+        return GuestProfile.create().withPoints(points);
     }
 
     @Test
@@ -38,14 +38,15 @@ class ShopRulesTest {
     @Test
     void earningAddsCoinsButNeverNegativeOrAboveTheCap() {
         GuestProfile profile = rich(5);
-        assertEquals(15, ShopRules.earn(profile, 10).coins());
-        assertEquals(5, ShopRules.earn(profile, 0).coins());
-        assertEquals(5, ShopRules.earn(profile, -50).coins(), "음수로 잔액이 줄지 않는다");
-        assertEquals(5 + ShopRules.MAX_REWARD, ShopRules.earn(profile, 1_000_000).coins(), "한 번에 받는 양은 상한까지");
-        assertEquals(Integer.MAX_VALUE, ShopRules.earn(rich(Integer.MAX_VALUE - 1), 500).coins(), "잔액이 넘치지 않는다");
-        assertEquals(0, ShopRules.coinsForLines(0));
-        assertEquals(7, ShopRules.coinsForLines(7));
-        assertEquals(0, ShopRules.coinsForLines(-3));
+        assertEquals(15, ShopRules.earn(profile, 10).points());
+        assertEquals(5, ShopRules.earn(profile, 0).points());
+        assertEquals(5, ShopRules.earn(profile, -50).points(), "음수로 잔액이 줄지 않는다");
+        assertEquals(5 + ShopRules.MAX_REWARD, ShopRules.earn(profile, 1_000_000).points(), "한 번에 받는 양은 상한까지");
+        assertEquals(Integer.MAX_VALUE, ShopRules.earn(rich(Integer.MAX_VALUE - 1), 500).points(), "잔액이 넘치지 않는다");
+        assertEquals(0, ShopRules.pointsForScore(0));
+        assertEquals(2345, ShopRules.pointsForScore(2345), "그 판의 점수 그대로");
+        assertEquals(0, ShopRules.pointsForScore(-3));
+        assertEquals(ShopRules.MAX_REWARD, ShopRules.pointsForScore(Integer.MAX_VALUE));
     }
 
     @Test
@@ -53,13 +54,13 @@ class ShopRulesTest {
         Skin skin = SkinCatalog.find("crimson-dusk").orElseThrow();
         var outcome = ShopRules.buy(rich(skin.price() + 7), skin.id());
         assertEquals(Result.BOUGHT, outcome.result());
-        assertEquals(7, outcome.profile().coins());
+        assertEquals(7, outcome.profile().points());
         assertTrue(outcome.profile().ownedSkins().contains(skin.id()));
         assertEquals("default", outcome.profile().equippedSkin(), "사기만 하고 끼우지는 않는다");
 
         var again = ShopRules.buy(outcome.profile(), skin.id());
         assertEquals(Result.ALREADY_OWNED, again.result());
-        assertEquals(7, again.profile().coins(), "이미 가진 것은 코인을 쓰지 않는다");
+        assertEquals(7, again.profile().points(), "이미 가진 것은 점수을 쓰지 않는다");
     }
 
     @Test
@@ -67,16 +68,16 @@ class ShopRulesTest {
         Skin skin = SkinCatalog.find("golden-hour").orElseThrow();
         GuestProfile poor = rich(skin.price() - 1);
         var short1 = ShopRules.buy(poor, skin.id());
-        assertEquals(Result.NOT_ENOUGH_COINS, short1.result());
+        assertEquals(Result.NOT_ENOUGH_POINTS, short1.result());
         assertSame(poor, short1.profile(), "실패하면 프로필이 그대로");
         assertFalse(short1.changed());
         assertEquals(Result.UNKNOWN_SKIN, ShopRules.buy(rich(9999), "no-such-skin").result());
-        assertEquals(Result.BOUGHT, ShopRules.buy(rich(skin.price()), skin.id()).result(), "딱 맞는 코인으로도 살 수 있다");
+        assertEquals(Result.BOUGHT, ShopRules.buy(rich(skin.price()), skin.id()).result(), "딱 맞는 점수으로도 살 수 있다");
     }
 
     @Test
     void equippingNeedsAnOwnedSkin() {
-        GuestProfile owner = ShopRules.buy(rich(100), "midnight").profile();
+        GuestProfile owner = ShopRules.buy(rich(5000), "midnight").profile();
         assertEquals(Result.NOT_OWNED, ShopRules.equip(owner, "forest").result());
         var equipped = ShopRules.equip(owner, "midnight");
         assertEquals(Result.EQUIPPED, equipped.result());
@@ -87,30 +88,30 @@ class ShopRulesTest {
     }
 
     @Test
-    void coinsAndSkinsSurviveARestart() throws Exception {
+    void pointsAndSkinsSurviveARestart() throws Exception {
         Path settingsFile = temp.resolve("settings.properties");
         GameSettings settings = new GameSettings(new SettingsManager(settingsFile));
-        settings.updateProfile(p -> ShopRules.earn(p, 60));
+        settings.updateProfile(p -> ShopRules.earn(p, 3000));
         var bought = ShopRules.buy(settings.getProfile(), "forest");
         settings.updateProfile(p -> bought.profile());
         settings.updateProfile(p -> ShopRules.equip(p, "forest").profile());
 
         GameSettings next = new GameSettings(new SettingsManager(settingsFile));
-        assertEquals(10, next.getProfile().coins());
+        assertEquals(500, next.getProfile().points());
         assertEquals("forest", next.getProfile().equippedSkin());
         assertTrue(next.getProfile().ownedSkins().contains("forest"));
         next.resetDefaults();
-        assertEquals(10, new GameSettings(new SettingsManager(settingsFile)).getProfile().coins(), "설정 초기화는 코인을 지우지 않는다");
+        assertEquals(500, new GameSettings(new SettingsManager(settingsFile)).getProfile().points(), "설정 초기화는 점수을 지우지 않는다");
     }
 
     @Test
     void brokenOrNegativeCoinsInTheFileBecomeZeroAndNegativeProfilesAreRejected() throws Exception {
         String id = GuestProfile.create().id();
         Path file = temp.resolve("profile.properties");
-        Files.writeString(file, "id=" + id + "\ncoins=-5\n", StandardCharsets.UTF_8);
-        assertEquals(0, new LocalProfileStore(file).load().coins());
-        Files.writeString(file, "id=" + id + "\ncoins=abc\n", StandardCharsets.UTF_8);
-        assertEquals(0, new LocalProfileStore(file).load().coins());
+        Files.writeString(file, "id=" + id + "\npoints=-5\n", StandardCharsets.UTF_8);
+        assertEquals(0, new LocalProfileStore(file).load().points());
+        Files.writeString(file, "id=" + id + "\npoints=abc\n", StandardCharsets.UTF_8);
+        assertEquals(0, new LocalProfileStore(file).load().points());
         assertThrows(IllegalArgumentException.class, () -> rich(-1));
     }
 }

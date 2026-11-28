@@ -16,10 +16,10 @@ public final class SkinCatalog {
 
     private static final List<Skin> ALL = List.of(
             DEFAULT,
-            new Skin("crimson-dusk", "붉은 노을", "성벽이 붉게 물드는 저녁 하늘.", 30, "#c2402a", 0.24),
-            new Skin("midnight", "한밤 성벽", "푸른 밤공기가 감도는 어두운 성벽.", 30, "#2a4fa0", 0.32),
-            new Skin("forest", "숲의 성벽", "이끼 낀 초록빛 성벽.", 50, "#2f8a4a", 0.26),
-            new Skin("golden-hour", "황금 노을", "금빛으로 번지는 해질녘.", 80, "#d4a020", 0.26));
+            new Skin("crimson-dusk", "붉은 노을", "성벽이 붉게 물드는 저녁 하늘.", 1000, "#c2402a", 0.24),
+            new Skin("midnight", "한밤 성벽", "푸른 밤공기가 감도는 어두운 성벽.", 1000, "#2a4fa0", 0.32),
+            new Skin("forest", "숲의 성벽", "이끼 낀 초록빛 성벽.", 2500, "#2f8a4a", 0.26),
+            new Skin("golden-hour", "황금 노을", "금빛으로 번지는 해질녘.", 4000, "#d4a020", 0.26));
 
     private SkinCatalog() { }
 

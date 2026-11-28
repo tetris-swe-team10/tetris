@@ -34,10 +34,10 @@ public final class AchievementToast {
         return showCard(owner, "★", "도전과제 달성!", achievement.title(), achievement.description());
     }
 
-    /** 게임이 끝나 코인을 받았을 때 같은 모양의 작은 알림을 띄운다. 0 이하면 아무것도 하지 않는다. */
-    public static void showCoins(Window owner, int coins) {
-        if (coins <= 0) return;
-        showCard(owner, "◆", "코인 획득!", "+" + coins + " 코인", "상점에서 스킨을 살 수 있어요.");
+    /** 게임이 끝나 점수를 쌓았을 때 같은 모양의 작은 알림을 띄운다. 0 이하면 아무것도 하지 않는다. */
+    public static void showPoints(Window owner, int points) {
+        if (points <= 0) return;
+        showCard(owner, "◆", "점수 적립!", "+" + points + "점", "상점에서 스킨을 살 수 있어요.");
     }
 
     private static Popup showCard(Window owner, String markText, String headText, String nameText, String descriptionText) {

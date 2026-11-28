@@ -67,7 +67,7 @@ class ShopScreenUiTest {
     void keysSelectBuyAndEquipAndEverythingIsSaved() throws Exception {
         onFx(() -> {
             GameSettings settings = settings();
-            settings.updateProfile(p -> ShopRules.earn(p, 40));
+            settings.updateProfile(p -> ShopRules.earn(p, 1500));
             AtomicInteger back = new AtomicInteger();
             ShopScreen shop = new ShopScreen(settings, back::incrementAndGet);
             Scene scene = new Scene(shop, 1180, 750);
@@ -75,7 +75,7 @@ class ShopScreenUiTest {
             shop.layout();
             assertEquals(SkinCatalog.all().size(), shop.actionButtons().size());
             assertEquals(0, shop.selectedIndex(), "처음에는 장착 중인 스킨(기본)이 선택돼 있다");
-            assertEquals("40", shop.coinsLabel().getText());
+            assertEquals("1500", shop.pointsLabel().getText());
             assertEquals("장착 중", shop.actionButtons().get(0).getText());
             assertTrue(shop.actionButtons().get(0).isDisabled());
             assertEquals("구매", shop.actionButtons().get(1).getText());
@@ -87,14 +87,14 @@ class ShopScreenUiTest {
             press(scene, KeyCode.LEFT);
             assertEquals(SkinCatalog.all().size() - 1, shop.selectedIndex(), "맨 앞에서 ←는 맨 뒤로");
             press(scene, KeyCode.ENTER);
-            assertTrue(shop.messageLabel().getText().contains("코인이 부족"), "황금 노을(80)은 40코인으로 못 산다");
-            assertEquals("40", shop.coinsLabel().getText());
+            assertTrue(shop.messageLabel().getText().contains("점수가 부족"), "황금 노을(4000)은 1500점으로 못 산다");
+            assertEquals("1500", shop.pointsLabel().getText());
 
             press(scene, KeyCode.RIGHT); // 맨 앞(기본)으로
-            press(scene, KeyCode.RIGHT); // 붉은 노을(30)
+            press(scene, KeyCode.RIGHT); // 붉은 노을(1000)
             press(scene, KeyCode.ENTER);
             assertTrue(shop.messageLabel().getText().contains("샀어요"));
-            assertEquals("10", shop.coinsLabel().getText());
+            assertEquals("500", shop.pointsLabel().getText());
             assertEquals("장착", shop.actionButtons().get(1).getText(), "산 뒤에는 장착 버튼");
             assertEquals("crimson-dusk", SkinCatalog.all().get(1).id());
             assertEquals("default", settings.getProfile().equippedSkin(), "사면 바로 끼우지는 않는다");
@@ -113,7 +113,7 @@ class ShopScreenUiTest {
     void mouseButtonsBuyAndNothingSpillsPastTheDesignArea() throws Exception {
         onFx(() -> {
             GameSettings settings = settings();
-            settings.updateProfile(p -> ShopRules.earn(p, 100));
+            settings.updateProfile(p -> ShopRules.earn(p, 3000));
             ShopScreen shop = new ShopScreen(settings, () -> { });
             Scene scene = new Scene(shop, 1180, 750);
             shop.applyCss();
@@ -138,7 +138,7 @@ class ShopScreenUiTest {
             new Scene(plain, 1180, 750);
             assertEquals(0, tints(plain), "기본 스킨은 덮지 않는다");
 
-            settings.updateProfile(p -> ShopRules.earn(p, 100));
+            settings.updateProfile(p -> ShopRules.earn(p, 3000));
             settings.updateProfile(p -> ShopRules.buy(p, "midnight").profile());
             settings.updateProfile(p -> ShopRules.equip(p, "midnight").profile());
             GameView tinted = new GameView(new GameEngine(GameConfig.DEFAULT), settings);

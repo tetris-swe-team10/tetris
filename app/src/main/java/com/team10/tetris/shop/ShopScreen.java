@@ -34,7 +34,7 @@ public final class ShopScreen extends BorderPane {
     private final Runnable onBack;
     private final List<Skin> skins = SkinCatalog.all();
     private final List<Card> cards = new ArrayList<>();
-    private final Label coinsLabel = new Label();
+    private final Label pointsLabel = new Label();
     private final Label message = new Label();
     private int selected;
 
@@ -63,20 +63,20 @@ public final class ShopScreen extends BorderPane {
         Label title = new Label("상점");
         title.getStyleClass().add("v13-title");
         title.relocate(LEFT, 62);
-        Pane coinPanel = new Pane();
-        coinPanel.getStyleClass().add("v13-panel");
-        size(coinPanel, 240, 84);
-        coinPanel.relocate(860, 66);
-        Label coinCaption = new Label("보유 코인");
-        coinCaption.getStyleClass().add("v13-cap");
-        coinCaption.relocate(20, 10);
-        coinsLabel.getStyleClass().addAll("v13-num-mid", "fs-30");
-        coinsLabel.relocate(20, 30);
-        coinPanel.getChildren().addAll(coinCaption, coinsLabel);
-        Label intro = new Label("스킨은 게임 능력과 상관없이 모양만 바꿉니다. 코인은 플레이로 모읍니다.  ※ 지금 스킨은 테스트용 임시 이미지입니다.");
+        Pane pointPanel = new Pane();
+        pointPanel.getStyleClass().add("v13-panel");
+        size(pointPanel, 240, 84);
+        pointPanel.relocate(860, 66);
+        Label pointCaption = new Label("보유 점수");
+        pointCaption.getStyleClass().add("v13-cap");
+        pointCaption.relocate(20, 10);
+        pointsLabel.getStyleClass().addAll("v13-num-mid", "fs-30");
+        pointsLabel.relocate(20, 30);
+        pointPanel.getChildren().addAll(pointCaption, pointsLabel);
+        Label intro = new Label("스킨은 게임 능력과 상관없이 모양만 바꿉니다. 점수는 1인 게임을 하면 쌓입니다.  ※ 지금 스킨은 테스트용 임시 이미지입니다.");
         intro.getStyleClass().add("v13-dim");
         intro.relocate(LEFT + 2, 150);
-        nodes.addAll(List.of(eyebrow, title, coinPanel, intro));
+        nodes.addAll(List.of(eyebrow, title, pointPanel, intro));
 
         for (int i = 0; i < skins.size(); i++) nodes.add(buildCard(i));
 
@@ -204,22 +204,22 @@ public final class ShopScreen extends BorderPane {
         return switch (outcome.result()) {
             case BOUGHT -> "「" + skin.name() + "」을(를) 샀어요. 한 번 더 Enter를 누르면 장착합니다.";
             case EQUIPPED -> "「" + skin.name() + "」을(를) 장착했어요. 다음 게임부터 적용됩니다.";
-            case NOT_ENOUGH_COINS -> "코인이 부족해요. 필요 " + skin.price() + " · 보유 " + before.coins() + "";
+            case NOT_ENOUGH_POINTS -> "점수가 부족해요. 필요 " + skin.price() + " · 보유 " + before.points() + "";
             case ALREADY_EQUIPPED -> "이미 장착한 스킨이에요.";
             case ALREADY_OWNED -> "이미 가진 스킨이에요.";
             case NOT_OWNED, UNKNOWN_SKIN -> "이 스킨은 지금 쓸 수 없어요.";
         };
     }
 
-    /** 코인·카드 상태·선택 표시를 프로필 기준으로 다시 맞춘다. */
+    /** 점수·카드 상태·선택 표시를 프로필 기준으로 다시 맞춘다. */
     private void refresh() {
         GuestProfile profile = settings.getProfile();
-        coinsLabel.setText(String.valueOf(profile.coins()));
+        pointsLabel.setText(String.valueOf(profile.points()));
         for (int i = 0; i < cards.size(); i++) {
             Card card = cards.get(i);
             boolean owned = profile.ownedSkins().contains(card.skin().id());
             boolean equipped = profile.equippedSkin().equals(card.skin().id());
-            card.status().setText(equipped ? "● 장착 중" : owned ? "보유 중" : "◆ " + card.skin().price() + " 코인");
+            card.status().setText(equipped ? "● 장착 중" : owned ? "보유 중" : "◆ " + card.skin().price() + "점");
             card.action().setText(equipped ? "장착 중" : owned ? "장착" : "구매");
             card.action().setDisable(equipped);
             var classes = card.pane().getStyleClass();
@@ -244,5 +244,5 @@ public final class ShopScreen extends BorderPane {
     int selectedIndex() { return selected; }
     List<Button> actionButtons() { return cards.stream().map(Card::action).toList(); }
     Label messageLabel() { return message; }
-    Label coinsLabel() { return coinsLabel; }
+    Label pointsLabel() { return pointsLabel; }
 }
