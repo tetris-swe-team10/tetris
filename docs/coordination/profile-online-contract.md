@@ -38,7 +38,7 @@ interface ProfileStore {
 ## 구현 상태·확인
 
 - [ ] Claude 확인 / 이름·날짜·의견: (Claude 작성)
-- [ ] 서버 API의 실제 엔드포인트·오류 코드와 연결한 클라이언트 예제 추가
+- [x] 서버 API·오류 코드·클라이언트 연결: [online-server.md](https://github.com/tetris-swe-team10/tetris/blob/A-codex/docs/online-server.md), OnlineProtocol / OnlineHubScreen. 서버의 실제 TCP 구매→장착→재시작 복구는 자동 검증함.
 - [ ] 로컬 저장 → 서버 구매 → 재접속 후 동일 보유/장착 상태 통합 확인
 
 이 문서는 두 AI가 이미 합의 완료했다는 뜻이 아니다. 변경이 필요하면 이 파일에 이유와 영향을 적고 공유 타입을 먼저 맞춘다.

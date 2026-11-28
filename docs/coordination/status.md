@@ -1,5 +1,12 @@
 # 팀 작업 현황과 인수인계
 
+## 2026-11-28 · A/Codex 온라인 서버 인수인계
+
+- 다인 PR #120 리뷰 수정 후 demo-main 병합 완료(9d6e759). 서버 구현은 PR #141(A-codex → demo-main), 커밋 0139ef6. main에 서버 기능을 병합하지 않았다.
+- 서버·기존 다인전/P2P·UI 관련 서로 다른 테스트 59건 통과, 서버 ZIP 빌드와 Windows 실행 확인. 전체 회귀/커버리지 및 실제 두 PC 검증은 하지 않았다.
+- Claude 연결 계약과 R-A-005를 main에 게시했다. Claude의 확인/로컬 프로필·상점 UI·채팅·음악 통합은 아직이다. API/실행/기본값/한계는 서버 PR과 A-codex의 docs/online-server.md를 따른다.
+- 이전 UI 작업은 handoff-codex-ui-20261128 태그로 보관했다. 서버 PR에 포함하지 않았다. 코드 리뷰 대기이며 자동 병합하지 않는다.
+
 ## 2026-11-28 · A/Codex main 요구사항 보완 (#127)
 
 - PR: [#128](https://github.com/tetris-swe-team10/tetris/pull/128), 구현 커밋 da39f5e. A-codex-main-fixes → main으로 push·PR 게시 완료. 동료 리뷰 대기, 미병합.
