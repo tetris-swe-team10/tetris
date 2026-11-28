@@ -12,6 +12,7 @@ import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.control.Separator;
+import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.Node;
@@ -152,26 +153,32 @@ public final class SettingsPanel extends VBox {
         return rowOf(section, choices);
     }
 
-    /** 음량: 끔·25·50·75·100% 다섯 칸에서 가장 가까운 칸을 고른다. 칸 선택이라 기존 키 이동(←→↑↓)이 그대로 통한다. */
+    /** 음량: 0~100을 5 단위로 움직이는 슬라이더와 현재 값. 마우스로 끌거나 ←→로 5씩 바꾼다. */
     private VBox createVolumeSection(String title, String description, int current, Consumer<Integer> onChanged) {
         VBox text = createSection(title, description);
-        ToggleGroup group = new ToggleGroup();
-        HBox choices = new HBox(4);
-        choices.getStyleClass().add("settings-choice-row");
-        int[] steps = {0, 25, 50, 75, 100};
-        int nearest = steps[0];
-        for (int step : steps) if (Math.abs(step - current) < Math.abs(nearest - current)) nearest = step;
-        for (int step : steps) {
-            ToggleButton button = new ToggleButton(step == 0 ? "끔" : step + "%");
-            button.getStyleClass().add("v13-seg");
-            button.setToggleGroup(group);
-            button.setMinWidth(56);
-            button.setSelected(step == nearest);
-            button.setOnAction(event -> { button.setSelected(true); onChanged.accept(step); });
-            choices.getChildren().add(button);
-        }
-        return rowOf(text, choices);
+        Slider slider = new Slider(0, 100, current);
+        slider.getStyleClass().add("volume-slider");
+        slider.setMajorTickUnit(5);
+        slider.setMinorTickCount(0);
+        slider.setSnapToTicks(true);
+        slider.setBlockIncrement(5);
+        slider.setPrefWidth(200);
+        slider.setFocusTraversable(true);
+        Label value = new Label(volumeText((int) current));
+        value.getStyleClass().add("settings-section-title");
+        value.setMinWidth(56);
+        value.setAlignment(Pos.CENTER_RIGHT);
+        slider.valueProperty().addListener((observable, before, after) -> {
+            int volume = (int) Math.round(after.doubleValue());
+            value.setText(volumeText(volume));
+            if (volume != (int) Math.round(before.doubleValue())) onChanged.accept(volume);
+        });
+        HBox control = new HBox(12, slider, value);
+        control.setAlignment(Pos.CENTER_RIGHT);
+        return rowOf(text, control);
     }
+
+    private static String volumeText(int volume) { return volume == 0 ? "끔" : volume + "%"; }
 
     /** V13 설정 줄: 왼쪽에 제목·설명, 오른쪽에 조작 도구. */
     private static VBox rowOf(VBox text, Node control) {
