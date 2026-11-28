@@ -94,3 +94,36 @@
 }
 .v13-button:hover { -fx-border-color: #e0b060; }
 .v13-button:disabled { -fx-opacity: 0.45; }
+
+/* V13 가운데 창: 일시정지(1-2) · 현재 결과(4-1) */
+.v13-modal-dim { -fx-background-color: rgba(8, 5, 4, 0.6); }
+.v13-modal-card {
+    -fx-background-color: #1a1411;
+    -fx-border-color: #8a6a4a;
+    -fx-border-width: 2;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.7), 24, 0, 0, 10);
+}
+.v13-modal-eyebrow { -fx-font-family: "Cinzel Black"; -fx-font-size: 12px; -fx-text-fill: #e0b060; }
+.v13-modal-title { -fx-font-family: "East Sea Dokdo"; -fx-font-size: 64px; -fx-text-fill: #f2e6d0; }
+.v13-modal-title-small { -fx-font-family: "East Sea Dokdo"; -fx-font-size: 46px; -fx-text-fill: #f2e6d0; }
+.v13-modal-hint { -fx-font-family: "Noto Sans KR"; -fx-font-size: 12px; -fx-text-fill: #f2e6d0; }
+.v13-modal-num { -fx-font-family: "Cinzel Black"; -fx-font-size: 36px; -fx-text-fill: #f2e6d0; }
+.v13-modal-button {
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 2;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-family: "Hahmlet Black";
+    -fx-font-size: 20px;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.v13-modal-button.v13-modal-selected {
+    -fx-background-color: #8f2519;
+    -fx-border-color: #e0b060;
+    -fx-effect: dropshadow(gaussian, rgba(224, 176, 96, 0.5), 12, 0, 0, 0);
+}

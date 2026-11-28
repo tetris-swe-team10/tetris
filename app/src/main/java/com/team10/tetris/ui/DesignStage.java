@@ -40,6 +40,12 @@ public final class DesignStage extends Pane {
         return layer;
     }
 
+    /** {@link #layer}로 만든 층을 없앤다(가운데 창을 닫을 때). */
+    public void removeLayer(Pane layer) {
+        layers.remove(layer);
+        getChildren().remove(layer);
+    }
+
     /** 창 전체를 덮는 층. 마우스 입력은 아래로 통과시킨다. */
     public void fullBleed(Region region) {
         region.setMouseTransparent(true);

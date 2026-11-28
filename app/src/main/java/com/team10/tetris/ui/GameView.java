@@ -27,8 +27,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.Pane;
 import javafx.scene.Node;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonType;
 
 public class GameView extends BorderPane {
 
@@ -58,7 +56,7 @@ public class GameView extends BorderPane {
     private final Label speedLabel = new Label();
     private final Region statusDot = new Region();
     private final Pane controlRows = new Pane();
-    private Pane controlsPanel, demoPanel, itemPanel;
+    private Pane controlsPanel, demoPanel, itemPanel, modalLayer;
     private final Label modeLabel = new Label();
     private final javafx.scene.layout.Pane speedGauge = new javafx.scene.layout.Pane();
     private final Region speedFill = new Region();
@@ -71,6 +69,11 @@ public class GameView extends BorderPane {
     private int seenLandings = -1, seenCleared = -1;
 
     private boolean settingsOpen = false;
+    /** 열려 있는 가운데 창(일시정지 메뉴·현재 결과). 없으면 null. */
+    private V13Modal modal;
+    private DesignStage stage;
+    private Runnable onMainMenuRequested;
+    private boolean resumeAfterModal;
     private GameSettings gameSettings;
     private boolean gameOverNotified = false;
 
@@ -267,6 +270,7 @@ public class GameView extends BorderPane {
         Region dim = new Region();
         dim.getStyleClass().add("game-dim");
         DesignStage designStage = new DesignStage(V13_WIDTH, V13_HEIGHT);
+        stage = designStage;
         designStage.fullBleed(sky);
         designStage.fullBleed(wall);
         designStage.fullBleed(dim);
@@ -291,6 +295,11 @@ public class GameView extends BorderPane {
         setFocusTraversable(true);
 
         setOnKeyPressed(event -> {
+            if (modal != null) {
+                handleModalKey(event.getCode());
+                event.consume();
+                return;
+            }
             if (settingsOpen) {
                 event.consume();
                 return;
@@ -300,7 +309,9 @@ public class GameView extends BorderPane {
             var action = GameKeyInput.resolve(event.getCode(), modifierDown, bindings, engine.isItemDemoEnabled());
             if (action.isEmpty()) return;
             switch (action.get()) {
-                case GameKeyInput.Action.OpenSettings open -> requestSettings();
+                case GameKeyInput.Action.OpenSettings open -> {
+                    if (onMainMenuRequested != null) openPauseMenu(); else requestSettings();
+                }
                 case GameKeyInput.Action.DemoItem demo -> engine.requestDemoItem(demo.number());
                 case GameKeyInput.Action.Command command -> controller.handle(command.command());
             }
@@ -378,6 +389,53 @@ public class GameView extends BorderPane {
         checkGameOver();
     }
 
+    /** 설정하면 ESC가 시안의 일시정지 메뉴(게임 계속·설정·시작 화면)를 연다. 설정하지 않으면 바로 설정으로 간다. */
+    public void setOnMainMenuRequested(Runnable callback) {
+        onMainMenuRequested = callback;
+    }
+
+    private void openPauseMenu() {
+        if (engine.isGameOver() || settingsOpen || modal != null) return;
+        showModal(V13Modal.pause(() -> closeModal(true), () -> { closeModal(false); requestSettings(); },
+                () -> { closeModal(false); onMainMenuRequested.run(); }), true);
+    }
+
+    private void showModal(V13Modal created, boolean resume) {
+        resumeAfterModal = resume;
+        modal = created;
+        gameLoop.stop();
+        controller.pause();
+        gameLoop.resetClock();
+        modalLayer = stage.layer(created);
+        applyV13Fonts(created);
+        redraw();
+    }
+
+    /** 가운데 창을 닫는다. resume이 참이고 창을 열 때 게임이 돌고 있었으면 이어서 진행한다. */
+    private void closeModal(boolean resume) {
+        if (modal == null) return;
+        stage.removeLayer(modalLayer);
+        modal = null;
+        modalLayer = null;
+        if (resume && resumeAfterModal && !engine.isGameOver()) {
+            controller.resume();
+            if (getScene() != null) gameLoop.start();
+        }
+        gameLoop.resetClock();
+        redraw();
+        requestFocus();
+    }
+
+    private void handleModalKey(javafx.scene.input.KeyCode code) {
+        switch (code) {
+            case UP -> modal.move(-1);
+            case DOWN -> modal.move(1);
+            case ENTER, SPACE -> modal.activate();
+            case ESCAPE -> closeModal(true);
+            default -> { }
+        }
+    }
+
     private void requestSettings() {
         if (engine.isGameOver() || settingsOpen) {
             return;
@@ -434,10 +492,12 @@ public class GameView extends BorderPane {
         if (root instanceof javafx.scene.control.Labeled labeled) {
             var classes = labeled.getStyleClass();
             if (classes.contains("v13-title")) family = AppFonts.TITLE_FAMILY;
+            else if (classes.contains("v13-modal-title") || classes.contains("v13-modal-title-small")) family = AppFonts.TITLE_FAMILY;
             else if (classes.contains("v13-cap") || classes.contains("v13-num-big") || classes.contains("v13-num-mid")
-                    || classes.contains("v13-status")) family = AppFonts.NUMERIC_FAMILY;
+                    || classes.contains("v13-status") || classes.contains("v13-modal-eyebrow")
+                    || classes.contains("v13-modal-num")) family = AppFonts.NUMERIC_FAMILY;
             else if (classes.contains("v13-head") || classes.contains("v13-sub") || classes.contains("v13-button")
-                    || classes.contains("v13-penalty")) family = AppFonts.HEADING_FAMILY;
+                    || classes.contains("v13-penalty") || classes.contains("v13-modal-button")) family = AppFonts.HEADING_FAMILY;
             if (family != null) labeled.setStyle("-fx-font-family: '" + family + "'; " + labeled.getStyle());
         }
         if (root instanceof javafx.scene.Parent parent)
@@ -508,18 +568,9 @@ public class GameView extends BorderPane {
     }
 
     private void showCurrentResult() {
-        boolean resume = !engine.isPaused() && !engine.isGameOver();
-        controller.pause();
-        Alert result = new Alert(Alert.AlertType.INFORMATION,
-                "SCORE  " + engine.getScore() + "\nLINES  " + engine.getTotalClearedLines(), ButtonType.OK);
-        AppFonts.apply(result.getDialogPane());
-        result.setTitle("현재 결과");
-        result.setHeaderText("현재 게임 기록");
-        if (getScene() != null && getScene().getWindow() != null) result.initOwner(getScene().getWindow());
-        result.showAndWait();
-        if (resume) controller.resume();
-        gameLoop.resetClock();
-        redraw(); requestFocus();
+        if (modal != null || settingsOpen) return;
+        showModal(V13Modal.result(engine.getScore(), engine.getTotalClearedLines(), () -> closeModal(true)),
+                !engine.isPaused() && !engine.isGameOver());
     }
 
     /** 보드를 그리는 캔버스. 테스트와 연출이 보드 그림을 읽을 때 쓴다. */

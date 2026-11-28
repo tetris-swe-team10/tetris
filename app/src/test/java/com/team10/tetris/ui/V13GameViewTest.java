@@ -74,4 +74,70 @@ class V13GameViewTest {
             assertTrue(view.lookupAll(".v13-panel").stream().anyMatch(n -> n.isVisible()));
         });
     }
+
+    private static void press(GameView view, javafx.scene.input.KeyCode code) {
+        view.fireEvent(new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", code,
+                false, false, false, false));
+    }
+
+    @Test void escapeOpensThePauseMenuAndItsThreeChoicesWork() throws Exception {
+        fx(() -> {
+            GameEngine engine = new GameEngine(GameConfig.DEFAULT);
+            GameView view = new GameView(engine);
+            int[] home = {0};
+            view.setOnMainMenuRequested(() -> home[0]++);
+            Scene scene = new Scene(view, 1180, 750);
+            view.applyCss(); view.layout();
+            press(view, javafx.scene.input.KeyCode.ESCAPE);
+            view.applyCss(); view.layout();
+            assertNotNull(view.lookup(".v13-modal-card"), "ESC로 일시정지 메뉴가 열린다");
+            assertEquals(GameState.PAUSED, engine.getState());
+            assertEquals(3, view.lookupAll(".v13-modal-button").size());
+            assertEquals(AppFonts.TITLE_FAMILY, ((Label) view.lookup(".v13-modal-title")).getFont().getFamily());
+            capture(scene, "v13-pause-menu");
+            press(view, javafx.scene.input.KeyCode.ESCAPE);
+            assertNull(view.lookup(".v13-modal-card"), "ESC를 다시 누르면 닫히고");
+            assertEquals(GameState.PLAYING, engine.getState(), "멈췄던 게임이 이어진다");
+            press(view, javafx.scene.input.KeyCode.ESCAPE);
+            press(view, javafx.scene.input.KeyCode.ENTER);
+            assertEquals(GameState.PLAYING, engine.getState(), "첫 항목(게임 계속)");
+            press(view, javafx.scene.input.KeyCode.ESCAPE);
+            press(view, javafx.scene.input.KeyCode.UP);
+            press(view, javafx.scene.input.KeyCode.ENTER);
+            assertEquals(1, home[0], "위로 한 칸 돌면 마지막 항목(시작 화면)");
+        });
+    }
+
+    @Test void pauseMenuSettingsChoiceOpensTheSettingsCallback() throws Exception {
+        fx(() -> {
+            GameView view = new GameView(new GameEngine(GameConfig.DEFAULT));
+            int[] settings = {0};
+            view.setOnMainMenuRequested(() -> { });
+            view.setOnSettingsRequested(() -> settings[0]++);
+            new Scene(view, 1180, 750);
+            press(view, javafx.scene.input.KeyCode.ESCAPE);
+            press(view, javafx.scene.input.KeyCode.DOWN);
+            press(view, javafx.scene.input.KeyCode.ENTER);
+            assertEquals(1, settings[0]);
+            assertNull(view.lookup(".v13-modal-card"));
+        });
+    }
+
+    @Test void resultButtonShowsTheCurrentRecordAndResumesOnConfirm() throws Exception {
+        fx(() -> {
+            GameEngine engine = new GameEngine(GameConfig.DEFAULT);
+            GameView view = new GameView(engine);
+            Scene scene = new Scene(view, 1180, 750);
+            view.applyCss(); view.layout();
+            ((javafx.scene.control.Button) view.lookupAll(".v13-button").iterator().next()).fire();
+            view.applyCss(); view.layout();
+            assertNotNull(view.lookup(".v13-modal-card"));
+            assertEquals(GameState.PAUSED, engine.getState());
+            assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label) n).getText().equals("000000")));
+            capture(scene, "v13-result-card");
+            press(view, javafx.scene.input.KeyCode.ENTER);
+            assertNull(view.lookup(".v13-modal-card"));
+            assertEquals(GameState.PLAYING, engine.getState());
+        });
+    }
 }

@@ -192,6 +192,7 @@ public final class AppController {
         GameEngine engine = new GameEngine(config);
         GameView view = new GameView(engine, settings);
         view.setOnSettingsRequested(() -> showPauseSettings(view));
+        view.setOnMainMenuRequested(this::showStartMenu);
         view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config));
         return view;
     }
