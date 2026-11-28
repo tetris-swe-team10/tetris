@@ -51,6 +51,9 @@ public final class P2pGameView extends BorderPane {
     private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
 
     private final P2pMatch match;
+    private final com.team10.tetris.ui.AttackEffect attackEffect = new com.team10.tetris.ui.AttackEffect(
+            new javafx.geometry.Rectangle2D(130, 90, 240, 480),
+            new javafx.geometry.Rectangle2D(650, 90, 160, 320));
     private final com.team10.tetris.audio.LandingSound landingSound = new com.team10.tetris.audio.LandingSound();
     private final BoardRenderer renderer;
     private final GameKeyBindings keys;
@@ -162,6 +165,7 @@ public final class P2pGameView extends BorderPane {
         stage.fullBleed(wall);
         stage.fullBleed(dim);
         stage.layer(nodes.toArray(new Node[0]));
+        stage.layer(attackEffect).setMouseTransparent(true);
         stage.fullBleed(overlayDim);
         stage.layer(overlay);
         designStage = stage;
@@ -324,6 +328,7 @@ public final class P2pGameView extends BorderPane {
 
     /** 한 프레임: 경과 시간 진행과 누르고 있는 키 반복. */
     void advanceFrame(int elapsedMs) {
+        attackEffect.advance(elapsedMs);
         match.advance(elapsedMs);
         shake.advance(elapsedMs);
         glow.advance(elapsedMs);
@@ -358,6 +363,8 @@ public final class P2pGameView extends BorderPane {
 
     /** 현재 상태로 다시 그린다. */
     public void redraw() {
+        attackEffect.observe(0, match.sentAttackLines());
+        attackEffect.observe(1, match.receivedAttackLines());
         landingSound.observe(match.landingCount());
         GameSnapshot mine = match.mySnapshot();
         clearBanner.update(match.myClearBannerSeq(), match.myClearBanner());

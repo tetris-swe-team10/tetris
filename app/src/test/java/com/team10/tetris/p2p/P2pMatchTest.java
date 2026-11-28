@@ -159,6 +159,10 @@ class P2pMatchTest {
     void attackLinesTravelToOpponentEngine() {
         P2pMatch[] m = pair(NORMAL);
         m[0].sendAttack(oneLine());
+        assertEquals(1, m[0].sentAttackLines());
+        assertEquals(1, m[1].receivedAttackLines());
+        assertEquals(0, m[1].sentAttackLines());
+        assertEquals(0, m[0].receivedAttackLines());
         assertEquals(1, m[1].mySnapshot().pendingAttack().size(), "상대 엔진의 대기 공격으로 들어감");
         assertTrue(m[0].mySnapshot().pendingAttack().isEmpty());
     }

@@ -69,6 +69,9 @@ public final class P2pMatch {
     /** 서버만: 막힘 판정까지 남은 시간(ms). 대기 중이 아니면 -1. */
     private long topOutDecisionInMs = -1;
     private boolean disconnected;
+    private long sentAttackLines, receivedAttackLines;
+    public long sentAttackLines() { return sentAttackLines; }
+    public long receivedAttackLines() { return receivedAttackLines; }
     private boolean timeExpired;
     private Integer peerFinalScore;
     private long finalScoreWaitMs;
@@ -208,7 +211,10 @@ public final class P2pMatch {
 
     /** 엔진이 만든 공격 줄을 상대에게 보낸다. */
     void sendAttack(AttackLines lines) {
-        if (result == null) channel.send(new AttackMessage(lines));
+        if (result == null && !timeExpired && !lines.isEmpty()) {
+            sentAttackLines += lines.size();
+            channel.send(new AttackMessage(lines));
+        }
     }
 
     private PlayerSide mySide() {
@@ -273,7 +279,10 @@ public final class P2pMatch {
                 if (result == null && timeExpired && topOutDecisionInMs < 0) decideTimeUp();
             }
         } else if (message instanceof AttackMessage attack) {
-            if (result == null && !engine.isGameOver() && !timeExpired) engine.receiveAttack(attack.lines());
+            if (result == null && !engine.isGameOver() && !timeExpired) {
+                receivedAttackLines += attack.lines().size();
+                engine.receiveAttack(attack.lines());
+            }
             afterLocalChange();
         } else if (message instanceof TopOutMessage) {
             if (role != P2pRole.SERVER) return;

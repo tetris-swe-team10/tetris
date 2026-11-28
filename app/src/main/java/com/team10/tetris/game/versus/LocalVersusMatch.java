@@ -17,6 +17,8 @@ public final class LocalVersusMatch implements VersusMatch {
     private VersusResult result;
     private record Delivery(int receiver, AttackLines lines) {}
     private final List<Delivery> deliveries = new ArrayList<>();
+    private final long[] sentAttackLines = new long[2];
+    @Override public long sentAttackLines(PlayerSide player) { return sentAttackLines[player.ordinal()]; }
 
     public LocalVersusMatch(VersusConfig config) {
         this(config, engine(config), engine(config));
@@ -54,7 +56,10 @@ public final class LocalVersusMatch implements VersusMatch {
     }
     private void deliverAttacks() {
         // 같은 시각의 공격은 양쪽 시간 진행 후 전달해 엔진 호출 순서에 따른 유불리를 없앤다.
-        for (Delivery delivery : deliveries) engines[delivery.receiver()].receiveAttack(delivery.lines());
+        for (Delivery delivery : deliveries) {
+            sentAttackLines[1 - delivery.receiver()] += delivery.lines().size();
+            engines[delivery.receiver()].receiveAttack(delivery.lines());
+        }
         deliveries.clear();
     }
     private void checkResult() {

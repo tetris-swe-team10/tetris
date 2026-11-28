@@ -24,7 +24,9 @@ class ModernRulesTest {
     }
 
     @Test void onlyNormalUsesTheBag() {
-        assertEquals(10, Difficulty.NORMAL.weight(TetrominoType.I), "Normal은 1/7과 같은 가중치라 확률이 바뀌지 않는다");
+        int total = java.util.Arrays.stream(TetrominoType.values()).mapToInt(Difficulty.NORMAL::weight).sum();
+        assertEquals(1.0 / 7, (double) Difficulty.NORMAL.weight(TetrominoType.I) / total, 1e-12,
+                "가중치의 단위와 무관하게 Normal의 I 확률은 1/7이다");
         for (Difficulty d : Difficulty.values()) {
             GameEngine engine = new GameEngine(new GameConfig(GameMode.NORMAL, d));
             assertTrue(engine.isModernRules());

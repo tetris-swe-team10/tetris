@@ -35,6 +35,9 @@ public final class LocalVersusView extends BorderPane {
     private static final double GAUGE_INNER = 417;
 
     private final VersusMatch match;
+    private final AttackEffect attackEffect = new AttackEffect(
+            new javafx.geometry.Rectangle2D(120, 84, 200, 400),
+            new javafx.geometry.Rectangle2D(620, 84, 200, 400));
     private final com.team10.tetris.audio.LandingSound[] landingSounds = {
             new com.team10.tetris.audio.LandingSound(), new com.team10.tetris.audio.LandingSound()};
     private final BoardRenderer renderer;
@@ -121,6 +124,7 @@ public final class LocalVersusView extends BorderPane {
         DesignStage stage=new DesignStage();
         stage.fullBleed(sky); stage.fullBleed(wall); stage.fullBleed(dim);
         stage.layer(nodes.toArray(new Node[0]));
+        stage.layer(attackEffect).setMouseTransparent(true);
         stage.fullBleed(overlayDim);
         stage.layer(pauseOverlay,resultOverlay);
         designStage=stage;
@@ -171,6 +175,7 @@ public final class LocalVersusView extends BorderPane {
     public void setOnFinished(Consumer<VersusResult> onFinished) { this.onFinished=onFinished; }
 
     void advanceFrame(int elapsedMs) {
+        if (!paused) attackEffect.advance(elapsedMs);
         match.advance(elapsedMs);
         if(!paused) for(KeyCode code:List.copyOf(held)) {
             if(!repeatAfterMs.containsKey(code)) continue;
@@ -346,6 +351,7 @@ public final class LocalVersusView extends BorderPane {
     public void redraw() {
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); GameSnapshot s=match.snapshot(side);
+            attackEffect.observe(i, match.sentAttackLines(side));
             landingSounds[i].observe(match.landingCount(side));
             banners[i].update(match.clearBannerSeq(side),match.clearBanner(side));
             renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawHold(hold[i],s);

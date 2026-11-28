@@ -22,6 +22,7 @@ public interface VersusMatch {
     void advance(int elapsedMs);
 
     GameSnapshot snapshot(PlayerSide player);
+    default long sentAttackLines(PlayerSide player) { return 0; }
 
     /** 화면 연출용 착지 횟수. 계측하지 않는 구현에서는 효과음을 내지 않는다. */
     default int landingCount(PlayerSide player) { return 0; }
