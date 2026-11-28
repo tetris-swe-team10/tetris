@@ -5,6 +5,8 @@ import java.util.Objects;
 import com.team10.tetris.input.GameKeyBindings;
 
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 
 /** 모든 설정 화면과 게임이 공유하는 설정 상태. */
@@ -12,6 +14,11 @@ public final class GameSettings {
     private final SettingsManager settingsManager;
     private final BooleanProperty colorBlindMode =
             new SimpleBooleanProperty(this, "colorBlindMode", false);
+
+    private final IntegerProperty bgmVolume =
+            new SimpleIntegerProperty(this, "bgmVolume", SettingsData.DEFAULT_BGM_VOLUME);
+    private int effectVolume = SettingsData.DEFAULT_EFFECT_VOLUME;
+    private int attackVolume = SettingsData.DEFAULT_ATTACK_VOLUME;
 
     private DropSpeed dropSpeed = DropSpeed.NORMAL;
     private DisplayMode displayMode = DisplayMode.WINDOWED;
@@ -24,7 +31,8 @@ public final class GameSettings {
     public GameKeyBindings getKeyBindings() { return keyBindings; }
     public void setKeyBindings(GameKeyBindings keys) { keyBindings = Objects.requireNonNull(keys); }
     public SettingsData snapshot() {
-        return new SettingsData(isColorBlindMode(), dropSpeed, displayMode, demoMode, demoItemLines, keyBindings, screenShake);
+        return new SettingsData(isColorBlindMode(), dropSpeed, displayMode, demoMode, demoItemLines, keyBindings, screenShake,
+                bgmVolume.get(), effectVolume, attackVolume);
     }
     public void save() throws IOException { settingsManager.saveSettings(snapshot()); }
     public void resetDefaults() throws IOException {
@@ -39,8 +47,30 @@ public final class GameSettings {
             dropSpeed = data.dropSpeed(); displayMode = data.displayMode();
             demoMode = data.demoMode(); demoItemLines = data.demoItemLines(); keyBindings = data.keyBindings();
             screenShake = data.screenShake();
+            effectVolume = data.effectVolume(); attackVolume = data.attackVolume();
+            bgmVolume.set(data.bgmVolume());
         } finally { loading = false; }
     }
+    /** 음량(0~100). 바꾸면 바로 저장한다. 배경음은 값이 바뀔 때마다 알림을 받고, 효과음·공격음은 쓰는 쪽이 읽어 간다. */
+    public IntegerProperty bgmVolumeProperty() { return bgmVolume; }
+    public int getBgmVolume() { return bgmVolume.get(); }
+    public void setBgmVolume(int volume) { bgmVolume.set(checkVolume(volume)); saveVolumes(); }
+    public int getEffectVolume() { return effectVolume; }
+    public void setEffectVolume(int volume) { effectVolume = checkVolume(volume); saveVolumes(); }
+    public int getAttackVolume() { return attackVolume; }
+    public void setAttackVolume(int volume) { attackVolume = checkVolume(volume); saveVolumes(); }
+
+    private static int checkVolume(int volume) {
+        if (volume < 0 || volume > 100) throw new IllegalArgumentException("Expected volume 0..100");
+        return volume;
+    }
+
+    private void saveVolumes() {
+        if (loading) return;
+        try { settingsManager.saveVolumes(bgmVolume.get(), effectVolume, attackVolume); }
+        catch (IOException exception) { System.err.println("음량 설정을 저장하지 못했습니다: " + exception.getMessage()); }
+    }
+
     public int getDemoItemLines() { return demoItemLines; }
     public void setDemoItemLines(int lines) {
         if (lines < 1 || lines > 100) throw new IllegalArgumentException("Expected 1..100 lines");

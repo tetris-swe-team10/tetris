@@ -90,6 +90,12 @@ public final class SettingsPanel extends VBox {
                             demoItems.setManaged(enabled);
                         }),
                 demoItems,
+                createVolumeSection("배경음 음량", "메뉴와 게임 배경음의 크기입니다.",
+                        settings.getBgmVolume(), settings::setBgmVolume),
+                createVolumeSection("착지음 음량", "블록 착지 효과음의 크기입니다. 효과음이 들어오면 적용됩니다.",
+                        settings.getEffectVolume(), settings::setEffectVolume),
+                createVolumeSection("공격음 음량", "공격 효과음의 크기입니다. 효과음이 들어오면 적용됩니다.",
+                        settings.getAttackVolume(), settings::setAttackVolume),
                 createScoreSection(),
                 persistenceStatus);
         com.team10.tetris.ui.GameView.applyV13Fonts(this);
@@ -144,6 +150,27 @@ public final class SettingsPanel extends VBox {
         }
 
         return rowOf(section, choices);
+    }
+
+    /** 음량: 끔·25·50·75·100% 다섯 칸에서 가장 가까운 칸을 고른다. 칸 선택이라 기존 키 이동(←→↑↓)이 그대로 통한다. */
+    private VBox createVolumeSection(String title, String description, int current, Consumer<Integer> onChanged) {
+        VBox text = createSection(title, description);
+        ToggleGroup group = new ToggleGroup();
+        HBox choices = new HBox(4);
+        choices.getStyleClass().add("settings-choice-row");
+        int[] steps = {0, 25, 50, 75, 100};
+        int nearest = steps[0];
+        for (int step : steps) if (Math.abs(step - current) < Math.abs(nearest - current)) nearest = step;
+        for (int step : steps) {
+            ToggleButton button = new ToggleButton(step == 0 ? "끔" : step + "%");
+            button.getStyleClass().add("v13-seg");
+            button.setToggleGroup(group);
+            button.setMinWidth(56);
+            button.setSelected(step == nearest);
+            button.setOnAction(event -> { button.setSelected(true); onChanged.accept(step); });
+            choices.getChildren().add(button);
+        }
+        return rowOf(text, choices);
     }
 
     /** V13 설정 줄: 왼쪽에 제목·설명, 오른쪽에 조작 도구. */

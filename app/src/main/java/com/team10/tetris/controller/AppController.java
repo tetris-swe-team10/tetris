@@ -84,6 +84,8 @@ public final class AppController {
     public void start() {
         StartScreen startScreen = createStartScreen();
         scene = new Scene(startScreen, WINDOW_WIDTH, WINDOW_HEIGHT);
+        menuMusic.setVolume(settings.getBgmVolume() / 100.0);
+        settings.bgmVolumeProperty().addListener((observable, previous, volume) -> menuMusic.setVolume(volume.intValue() / 100.0));
         scene.rootProperty().addListener((observable, previous, current) -> menuMusic.updateForScreen(current));
         stage.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, event -> menuMusic.close());
         addStylesheet("start-screen.css");
