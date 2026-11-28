@@ -204,7 +204,8 @@ class ChatUiTest {
                 peer.sendText("너도 굿게임");
                 view.redraw();
                 settle(scene);
-                assertTrue(lines(panel).stream().anyMatch(line -> line.contains("너도 굿게임")));
+                assertTrue(lines(panel).contains("상대 : 너도 굿게임"), "「이름 : 글」 모양");
+                assertTrue(lines(panel).contains("나 : 굿게임"));
                 capture(scene, "game");
             } finally {
                 stage.close();

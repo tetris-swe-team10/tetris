@@ -262,7 +262,7 @@ public final class ChatPanel extends Pane {
 
     static String describe(Entry entry) {
         String who = entry.mine() ? "나" : "상대";
-        return entry.isEmoji() ? who + "  " + entry.emoji().glyph() + " " + entry.emoji().label() : who + "  " + entry.text();
+        return entry.isEmoji() ? who + " : " + entry.emoji().glyph() + " " + entry.emoji().label() : who + " : " + entry.text();
     }
 
     /** 글이 칸 너비에서 줄바꿈되었을 때의 높이. */
