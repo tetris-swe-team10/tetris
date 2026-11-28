@@ -16,7 +16,7 @@ public final class DesignStage extends Pane {
     public static final double WIDTH = 960, HEIGHT = 640;
     private final List<Pane> layers = new ArrayList<>();
     private final List<Region> fullBleeds = new ArrayList<>();
-    private final double designWidth, designHeight;
+    private double designWidth, designHeight;
 
     public DesignStage() {
         this(WIDTH, HEIGHT);
@@ -38,6 +38,18 @@ public final class DesignStage extends Pane {
         layers.add(layer);
         getChildren().add(layer);
         return layer;
+    }
+
+    /** 시안 크기를 바꾼다(가로↔세로 배치). 이미 만든 층도 새 크기로 맞춘다. */
+    public void setDesignSize(double width, double height) {
+        designWidth = width;
+        designHeight = height;
+        for (Pane layer : layers) {
+            layer.setPrefSize(width, height);
+            layer.setMinSize(width, height);
+            layer.setMaxSize(width, height);
+        }
+        requestLayout();
     }
 
     /** {@link #layer}로 만든 층을 없앤다(가운데 창을 닫을 때). */

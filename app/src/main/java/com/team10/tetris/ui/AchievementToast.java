@@ -44,7 +44,11 @@ public final class AchievementToast {
         card.getStyleClass().add("achievement-toast");
         card.getStylesheets().add(Objects.requireNonNull(AchievementToast.class.getResource(
                 "/com/team10/tetris/achievement-toast.css")).toExternalForm());
+        card.setPrefSize(360, 96);
+        card.setMinSize(360, 96);
+        card.setMaxSize(360, 96);
         AppFonts.apply(card);
+        GameView.applyV13Fonts(card);
 
         Popup popup = new Popup();
         popup.getContent().add(card);

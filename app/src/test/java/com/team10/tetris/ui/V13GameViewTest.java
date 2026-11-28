@@ -140,4 +140,29 @@ class V13GameViewTest {
             assertEquals(GameState.PLAYING, engine.getState());
         });
     }
+
+    @Test void portraitModeUsesTheV13VerticalLayout(@org.junit.jupiter.api.io.TempDir Path temp) throws Exception {
+        fx(() -> {
+            var settings = new com.team10.tetris.settings.GameSettings(
+                    new com.team10.tetris.settings.SettingsManager(temp.resolve("settings.properties")));
+            settings.setDisplayMode(com.team10.tetris.settings.DisplayMode.PORTRAIT);
+            GameView view = new GameView(new GameEngine(GameConfig.DEFAULT), settings);
+            Scene scene = new Scene(view, 640, 900);
+            view.applyCss(); view.layout();
+            var at = view.getBoardCanvas().localToScene(0, 0);
+            assertEquals(36, at.getX(), 1);
+            assertEquals(122, at.getY(), 1);
+            var score = view.lookup(".v13-num-big").localToScene(0, 0);
+            assertTrue(score.getX() > 388, "점수 카드는 보드 오른쪽 위에 줄어들어 놓인다");
+            assertTrue(score.getY() < 200);
+            capture(scene, "v13-game-portrait");
+            // 가운데 창도 세로 크기 가운데에 놓인다
+            ((javafx.scene.control.Button) view.lookupAll(".v13-button").iterator().next()).fire();
+            view.applyCss(); view.layout();
+            var card = view.lookup(".v13-modal-card").localToScene(0, 0);
+            assertEquals((640 - 400) / 2.0, card.getX(), 2);
+            assertEquals((900 - 440) / 2.0, card.getY(), 2);
+            capture(scene, "v13-result-portrait");
+        });
+    }
 }

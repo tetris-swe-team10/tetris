@@ -65,6 +65,15 @@ final class V13Modal extends Pane {
         actions.get(selected).run();
     }
 
+    /** 창 크기가 시안(1180×750)과 다를 때(세로 모드) 어둡게 가림과 카드를 새 크기 가운데로 옮긴다. */
+    void fit(double width, double height) {
+        setPrefSize(width, height);
+        setMinSize(width, height);
+        setMaxSize(width, height);
+        if (getChildren().get(0) instanceof Region dim) dim.setPrefSize(width, height);
+        if (getChildren().size() > 1) getChildren().get(1).relocate((width - 400) / 2, (height - 440) / 2);
+    }
+
     int selectedIndex() { return selected; }
     List<Button> buttons() { return buttons; }
 
