@@ -13,6 +13,7 @@ import com.team10.tetris.net.ConnectionChannel;
 import com.team10.tetris.net.ConnectionState;
 import com.team10.tetris.net.EmojiMessage;
 import com.team10.tetris.net.NetMessage;
+import com.team10.tetris.net.NicknameMessage;
 
 /**
  * 한 연결의 채팅 기록과 보내기 규칙. 연결 통로를 감싸서 채팅·이모티콘 메시지만 가로채고, 나머지 메시지(대기실·게임)는
@@ -27,6 +28,8 @@ public final class ChatSession implements ConnectionChannel {
     public static final int MAX_TEXT = 100;
     public static final int MIN_INTERVAL_MS = 1_000;
     public static final int MAX_LOG = 100;
+    /** 닉네임 길이 상한(프로필의 닉네임 규칙과 같다). */
+    public static final int MAX_NICKNAME = 12;
 
     /** 보내기 결과. */
     public enum Result { SENT, EMPTY, TOO_LONG, TOO_FAST, DISCONNECTED }
@@ -41,7 +44,9 @@ public final class ChatSession implements ConnectionChannel {
     private final Deque<NetMessage> pending = new ArrayDeque<>();
     private final List<Entry> log = new ArrayList<>();
     private Consumer<NetMessage> handler;
-    private Runnable onUpdate = () -> { };
+    private final List<Runnable> updateListeners = new ArrayList<>();
+    private final List<Runnable> nameListeners = new ArrayList<>();
+    private String myNickname, peerNickname;
     private boolean muted;
     private long lastSentMs = Long.MIN_VALUE;
 
@@ -94,6 +99,12 @@ public final class ChatSession implements ConnectionChannel {
         } else if (message instanceof EmojiMessage emoji) {
             ChatEmoji.fromId(emoji.id()).filter(known -> !muted)
                     .ifPresent(known -> record(new Entry(false, null, known, clock.getAsLong())));
+        } else if (message instanceof NicknameMessage nickname) {
+            String name = clean(nickname.nickname());
+            if (!name.isEmpty() && name.length() <= MAX_NICKNAME) {
+                peerNickname = name;
+                nameListeners.forEach(Runnable::run);
+            }
         } else if (handler == null) {
             pending.add(message);
         } else {
@@ -111,7 +122,7 @@ public final class ChatSession implements ConnectionChannel {
     private void record(Entry entry) {
         log.add(entry);
         if (log.size() > MAX_LOG) log.remove(0);
-        onUpdate.run();
+        updateListeners.forEach(Runnable::run);
     }
 
     // ---- 상태 ----
@@ -126,11 +137,27 @@ public final class ChatSession implements ConnectionChannel {
 
     public void setMuted(boolean muted) {
         this.muted = muted;
-        onUpdate.run();
+        updateListeners.forEach(Runnable::run);
     }
 
-    /** 기록이나 끄기 상태가 바뀔 때 부른다. */
-    public void setOnUpdate(Runnable onUpdate) { this.onUpdate = onUpdate == null ? () -> { } : onUpdate; }
+    /** 기록이나 끄기 상태가 바뀔 때 부른다(여러 곳이 등록할 수 있다). */
+    public void addOnUpdate(Runnable listener) { updateListeners.add(Objects.requireNonNull(listener)); }
+
+    /** 내 닉네임을 정하고 상대에게 알린다. 비었거나 {@value #MAX_NICKNAME}자를 넘으면 무시한다. */
+    public void setMyNickname(String raw) {
+        String name = clean(raw);
+        if (name.isEmpty() || name.length() > MAX_NICKNAME) return;
+        myNickname = name;
+        if (channel.state() != ConnectionState.DISCONNECTED) channel.send(new NicknameMessage(name));
+        nameListeners.forEach(Runnable::run);
+    }
+
+    /** 화면에 보일 내 이름·상대 이름. 닉네임을 모르면 「나」·「상대」. */
+    public String myName() { return myNickname != null ? myNickname : "나"; }
+    public String peerName() { return peerNickname != null ? peerNickname : "상대"; }
+
+    /** 내·상대 닉네임이 바뀔 때만 부른다(화면의 이름 표시를 다시 그리기 위해). */
+    public void addOnNameChange(Runnable listener) { nameListeners.add(Objects.requireNonNull(listener)); }
 
     // ---- ConnectionChannel: 채팅이 아닌 메시지는 그대로 전달 ----
 

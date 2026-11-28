@@ -96,7 +96,7 @@ public final class ChatPanel extends Pane {
             emojiButtons.add(button);
             getChildren().add(button);
         }
-        session.setOnUpdate(this::render);
+        session.addOnUpdate(this::render);
         sceneProperty().addListener((observable, old, scene) -> {
             if (scene == null) refresh.stop(); else refresh.play();
         });
@@ -240,7 +240,7 @@ public final class ChatPanel extends Pane {
         for (int i = entries.size() - 1; i >= 0; i--) {
             Entry entry = entries.get(i);
             if (gameMode && now - entry.atMs() > GAME_VISIBLE_MS) break;
-            String text = describe(entry);
+            String text = describe(entry, session.myName(), session.peerName());
             double height = measure(text);
             if (used + height > messageHeight) break;
             Label line = new Label(text);
@@ -260,8 +260,8 @@ public final class ChatPanel extends Pane {
         return lines;
     }
 
-    static String describe(Entry entry) {
-        String who = entry.mine() ? "나" : "상대";
+    static String describe(Entry entry, String myName, String peerName) {
+        String who = entry.mine() ? myName : peerName;
         return entry.isEmoji() ? who + " : " + entry.emoji().glyph() + " " + entry.emoji().label() : who + " : " + entry.text();
     }
 
