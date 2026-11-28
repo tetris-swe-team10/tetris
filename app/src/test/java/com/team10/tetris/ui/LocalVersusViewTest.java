@@ -62,6 +62,34 @@ class LocalVersusViewTest {
         }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
         assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
     }
+    @Test void clearingFourLinesShakesAndGlowsOnlyThatPlayersBoard() throws Exception {
+        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
+        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
+        Platform.runLater(()->{try {
+            var cfg=VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL);
+            var gc=new GameConfig(GameMode.NORMAL,Difficulty.NORMAL);
+            var first=new GameEngine(gc); var second=new GameEngine(gc);
+            var match=new LocalVersusMatch(cfg,first,second);
+            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
+            root.setFinishClip(null);
+            new Scene(root,960,640); root.applyCss(); root.layout();
+            var boards=root.lookupAll("Canvas").stream().filter(n->n instanceof javafx.scene.canvas.Canvas c && c.getHeight()>200).toList();
+            root.redraw();
+            assertEquals(0,boards.get(0).getTranslateY());
+            for(int row=16;row<Board.HEIGHT;row++) for(int col=1;col<Board.WIDTH;col++) first.getBoard().setCell(row,col,1);
+            first.setCurrentBlock(new Tetromino(TetrominoType.I,12,0));
+            first.rotateClockwise(); first.hardDrop();
+            boolean shook=false;
+            for(int i=0;i<20;i++){ root.advanceFrame(10); root.redraw(); shook|=boards.get(0).getTranslateY()!=0; }
+            assertTrue(shook,"4줄 삭제 블록이 내려앉으면 그 보드가 흔들린다");
+            assertEquals(0,boards.get(1).getTranslateY(),"상대 보드는 흔들리지 않는다");
+            first.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
+            root.redraw();
+            assertInstanceOf(javafx.scene.effect.Glow.class,boards.get(0).getEffect(),"4줄이 사라지면 그 보드가 빛난다");
+            assertNull(boards.get(1).getEffect());
+        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
+        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
+    }
     @Test void eachPlayerHasAnIndependentHoldKey() throws Exception {
         try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
         CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();

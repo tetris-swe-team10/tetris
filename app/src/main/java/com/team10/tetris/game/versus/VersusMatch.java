@@ -33,6 +33,9 @@ public interface VersusMatch {
     default String clearBanner(PlayerSide player) { return ""; }
     default int clearBannerSeq(PlayerSide player) { return 0; }
 
+    /** 지금까지 블록이 내려앉은 횟수(화면 흔들림 판정용). 지원하지 않는 구현은 0. */
+    default int landingCount(PlayerSide player) { return 0; }
+
     void pause();
 
     void resume();
