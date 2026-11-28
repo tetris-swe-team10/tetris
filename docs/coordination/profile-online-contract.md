@@ -1,44 +1,62 @@
-# Claude / Codex 연결 계약 — 프로필·온라인
+# 프로필 단일 계약 — Claude / Codex
 
-2026-11-28 · 사용자 역할 배분을 구현하기 위한 기준안 · Claude의 실제 확인은 응답란에 기록
+2026-11-28 · D-018 · 사용자가 Codex에 기준 선택을 위임하여 확정. Claude의 확인과 코드 반영은 별도다.
 
-## 공통 프로필
+**로컬 프로필은 Claude 구현으로 통일한다.** 이 문서가 유일한 연동 기준이다. 기존 Codex의 4필드/Optional 초안과 Claude의 docs/profile-contract.md에서 다른 설명은 이 결정으로 대체한다. 이미 설정·로컬 저장·상점에서 사용하는 모델을 유지하는 것이 수정 범위가 작다.
 
-공유 타입은 `com.team10.tetris.profile.GuestProfile`이다.
+## 유일한 로컬 계약 — Claude 소유
+
+패키지: `com.team10.tetris.profile`.
 
 ```java
-record GuestProfile(UUID id, String nickname, Set<String> ownedSkins, String equippedSkin) {}
+record GuestProfile(String id, String nickname, Set<String> ownedSkins,
+                    String equippedSkin, String serverToken, int coins) {}
 interface ProfileStore {
-    Optional<GuestProfile> load() throws IOException;
+    GuestProfile load();
     void save(GuestProfile profile) throws IOException;
 }
 ```
 
-- UUID는 임의 발급한 설치/계정 식별자이며 하드웨어 ID가 아니다. 닉네임은 공백 제거 후 1~10자, 스킨은 문자열 ID다.
-- 로컬 ProfileStore 구현·닉네임/장착 UI는 Claude 소유. 공유 타입/계약 최초 추가와 서버 구현은 Codex가 맡는다.
-- load는 현재 게스트 프로필이 없으면 empty. save는 로컬 프로필 전체를 원자적으로 저장하며 실패하면 IOException을 전달한다. 자동 프로필 생성은 호출 측에서 한다.
-- 서버에서는 UUID만으로 인증하지 않는다. 서버가 발급한 비밀 토큰을 별도 자격 증명으로 사용하며 GuestProfile에 넣거나 화면·로그에 표시하지 않는다.
-- 온라인 잔액·구매·보유 스킨·MMR는 서버가 원본이다. 로컬 ProfileStore.save 결과를 서버의 구매 증거로 받지 않는다. 온라인에서는 구매/장착 API 응답 프로필을 로컬 캐시로 저장한다.
-- 재설치/PC 이전 복구는 토큰/프로필 백업 또는 추후 계정 연결이 필요하다. UUID만 알려주면 다른 기기에서 로그인되게 만들지 않는다.
+- ID: 설치 시 한 번 생성한 UUID 문자열. 공개 식별자이며 권한 증명이 아니다. 서버 경계에서 UUID로 파싱할 수 있지만 로컬 필드는 String으로 유지한다.
+- 닉네임: Claude의 Nickname.clean/isValid 규칙으로 공백 정리·제어 문자 제거 후 1~12자(현재 Java String.length 기준). 서버도 같은 규칙으로 다시 검증한다. 중복/금칙어 정책을 이번에 새로 추가하지 않는다.
+- 스킨: 불변 보유 집합에 `default`를 항상 포함하고 장착은 보유 항목만 허용한다. Codex의 초기 기본값 `levi`는 대체 대상이다. 기존 자산을 단순 이름 변경만으로 삭제하거나 구매 권한으로 승격하지 않는다. 판매 목록·가격 변경은 별도다.
+- serverToken: 서버 발급 비밀 또는 null. 로컬 저장용이며 로그에서는 가린다. GuestProfile 전체를 채팅·순위표·상대 보드·서버 요청으로 직렬화하지 않는다.
+- coins: 0 이상인 오프라인 값/온라인 응답의 표시 캐시다. 온라인 잔액 증명이 아니다. MMR은 서버 Account에만 둔다.
+- load: 없으면 생성·저장을 시도한 뒤 직접 반환한다. Optional/checked IOException을 추가하지 않는다. 저장 실패는 알리고 영구 보존 성공으로 표시하지 않는다. 같은 실행 중에는 동일 ID를 유지한다.
+- save: 로컬 파일 저장이며 실패하면 IOException. 이 동기 메서드 안에서 네트워크 응답을 기다리지 않는다. 기존 5인자 생성자는 coins=0 호환용으로 유지할 수 있다.
 
-## 소유 경계
+확인 근거: PR #140 HEAD 63e571f는 5필드다. 전달받아 확인한 Claude 작업 폴더에는 coins를 추가한 6필드와 5인자 호환 생성자가 있다. **6필드로 확정**하며 원격 반영/테스트 완료를 대신 주장하지 않는다.
 
-- Claude: settings/, audio/, 채팅 UI·새 chat/ 메시지, 로컬 profile/ 구현, shop/ 화면·스킨 연출.
-- Codex: 다인 PR #120 수정, server/, 방 코드·준비/시작/재대전 흐름, 서버 자산·구매·레이팅.
-- 기존 Codex의 착지음 보관: c87e798. 공격 궤적·중복 방지·디자인 요청 보관: 92397fc. 최신 시연 규칙 통합: 6f56bf5. Claude가 가져갈 변경을 확인하고 중복 구현하지 않는다.
-- R-A-004 파일은 Claude 쪽에도 별도 내용이 있어 통째로 덮어쓰지 않는다. Codex 보관본의 화면 단순화·채팅·음소거 요구와 Claude의 V13 누락 화면 요청을 합쳐 사용한다.
+## 서버 연결 — Codex 소유
 
-## 채팅 경계
+- Codex는 profile/GuestProfile.java·ProfileStore.java·Nickname.java·LocalProfileStore.java의 다른 버전을 중복 정의하지 않는다. #141의 독립 4필드/Optional 정의를 제거하고 Claude 버전을 의존 기준으로 삼는다.
+- 서버 전송/저장은 Codex 소유 `OnlineProtocol.PublicProfile`(ID·닉네임·보유·장착만)과 기존 Account(코인·MMR·전적)로 연결한다. PublicProfile에는 토큰이 없다. 이 자료형은 두 번째 로컬 프로필 계약이 아니다.
+- 첫 등록은 로컬 ID/닉네임만 요청한다. 서버가 토큰을 발급한다. 이후 서버 주소에 연결된 ID+토큰으로 로그인한다. 서버가 구매·장착·경기 결과·MMR를 검증하고 확정한다.
+- 응답을 받은 연결부가 ProfileStore.save로 서버 값을 캐시한다. 로컬 보유 목록·코인을 서버에 업로드해 합치거나 권한을 얻지 않는다. 저장 실패 시 이전 파일을 유지하고 실패를 알린다.
+- 서버별 자격 증명은 기존 GuestCredentials를 사용한다. 로컬 serverToken 한 필드만으로 대상 서버를 추정하거나 다른 서버의 토큰을 새 서버에 자동 전송하지 않는다. serverToken은 마지막 인증 서버 값의 로컬 캐시다.
+- 다른 ID의 서버 응답을 기존 로컬 프로필에 덮어쓰지 않는다. 이미 발급한 계정/토큰이 있으면 새 ID 자동 발급·자산 병합으로 해결하지 않고 기존 자격 증명을 보존해 안내한다.
+- 기존 서버/로컬 파일은 호환 처리와 보존 테스트가 필요하다. 읽기 실패를 삭제·초기화로 해결하지 않는다. 기존 ID·토큰·구매 내역을 보존한 뒤 배포한다.
 
-- 채팅·이모티콘은 새 NetMessage 구현 파일로 추가하고, 기존 네트워크 수신 처리에 필요한 전달 지점만 합의해 붙인다.
-- 이모티콘 ID: thumbs_up, thumbs_down, cry, laugh, fire, question. 임의 이미지 파일을 메시지로 받지 않는다.
-- 서버가 발신자를 연결/게스트 세션으로 식별한다. 클라이언트가 보낸 닉네임을 발신 인증으로 사용하지 않는다.
-- UI 포커스·표시 숨기기는 Claude, 서버 방 단위 전달·길이/빈도 검사는 Codex 담당.
+## 충돌 방지와 반영 순서
 
-## 구현 상태·확인
+| 담당 | 소유 파일 | 다음 조치 |
+| --- | --- | --- |
+| Claude | profile/, 설정·상점·스킨 UI, docs/profile-contract.md | 위 계약 유지. docs/profile-contract.md 상단에 이 문서 링크와 D-018 우선 명시. coins의 원격 반영 여부 기록 |
+| Codex | server/, OnlineProtocol, 서버 저장/네트워크 연결·테스트 | 중복 profile 타입 제거, 토큰 없는 PublicProfile 연결, 12자/default 적용, 저장 호환 처리 |
+| 공용 | AppController 등의 진입점 | 필요한 연결만 수정. 상대의 디자인/음량 변경을 통째로 가져오지 않음 |
 
-- [ ] Claude 확인 / 이름·날짜·의견: (Claude 작성)
-- [x] 서버 API·오류 코드·클라이언트 연결: [online-server.md](../online-server.md), OnlineProtocol / OnlineHubScreen. 서버의 실제 TCP 구매→장착→재시작 복구는 자동 검증함.
-- [ ] 로컬 저장 → 서버 구매 → 재접속 후 동일 보유/장착 상태 통합 확인
+1. Claude의 프로필 커밋을 의존 기준으로 명시한다. Codex는 최종 #141 diff에 같은 profile 파일의 다른 정의가 남지 않게 한다.
+2. 각자 전체 브랜치를 상대 브랜치에 무작정 병합하지 않는다. 공용 파일 충돌은 선택한 정의와 기존 화면 동작을 함께 보존해 해결한다.
+3. **현재 #140/#141을 그대로 합쳐 호환된다고 표시하지 않는다.** 계약에 맞춘 코드 수정·관련 테스트·동료 리뷰 후 demo-main에 병합한다.
+4. 검증: 로컬 ID 유지→등록/재로그인→서버 구매/장착→재시작 복구, 닉네임 12자 경계/default 보존, 일반 응답·로그에 토큰 없음, 잘못된 토큰·저장 실패·다른 ID 응답 거부. 관련 테스트만 실행한다.
 
-이 문서는 두 AI가 이미 합의 완료했다는 뜻이 아니다. 변경이 필요하면 이 파일에 이유와 영향을 적고 공유 타입을 먼저 맞춘다.
+화면·음량·채팅 UI·공격 연출은 Claude, 방/게임 서버·온라인 구매·MMR은 Codex 담당을 유지한다. 채팅 발신자는 서버 세션으로 확인한다. 이모티콘 ID는 thumbs_up / thumbs_down / cry / laugh / fire / question이다. 기존 UI 보관 태그 handoff-codex-ui-20261128은 담당 파일만 대조한다.
+
+## 결정과 구현 상태
+
+- [x] 사용자 위임으로 단일 계약 결정·문서화: A/Codex, 2026-11-28
+- [ ] Claude 확인/원격 코드 반영: Claude가 작성
+- [ ] Codex #141 중복 타입 제거·서버 연결·저장 호환 수정
+- [ ] 로컬→서버→구매/장착→재접속 통합 검증
+
+문서 확정은 양쪽 구현/확인 완료를 뜻하지 않는다. 현행 서버 설명 중 다른 내용은 위 후속 수정에서 갱신한다: [온라인 서버](https://github.com/tetris-swe-team10/tetris/blob/A-codex/docs/online-server.md).
