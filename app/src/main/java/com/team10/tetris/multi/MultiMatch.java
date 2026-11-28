@@ -42,13 +42,13 @@ import com.team10.tetris.p2p.P2pMatch;
  * </ul>
  * 모든 메서드와 채널 콜백은 한 스레드(FX 스레드)에서 호출한다고 가정한다.
  */
-public final class MultiMatch {
+public final class MultiMatch implements MultiGameModel {
 
     /** 화면에 공격 표시를 남겨 두는 시간. */
     public static final int ATTACK_SHOWN_MS = 1_500;
 
     /** 최근 공격 한 건: 누가 누구에게 몇 줄, 받은 뒤 지난 시간. */
-    public record AttackEvent(int fromId, int toId, int lineCount, int ageMs) {
+    public record AttackEvent(int fromId, int toId, int lineCount, int ageMs) implements java.io.Serializable {
     }
 
     private final ConnectionChannel channel;
