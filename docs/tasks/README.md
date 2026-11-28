@@ -9,6 +9,8 @@
 | B 수연 | [B 할 일](B-network-lobby.md) | 공용 렌더러·입력 리팩토링, 두 PC 연결·대기실 |
 | C 서현 | [C 할 일](C-design-p2p-game.md) | 화면 디자인, 연결된 두 PC의 게임 진행·복귀 |
 
+추가 기능 계획과 평가 잔여 항목은 [앞으로 할 일](next-development.md)을 본다.
+
 최종 평가 대비 전체 점검은 [시연 체크리스트](demo-checklist.md)를 본다.
 
 ## 역할 배분 이유
