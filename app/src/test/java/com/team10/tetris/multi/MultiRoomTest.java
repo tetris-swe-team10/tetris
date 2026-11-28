@@ -88,6 +88,20 @@ class MultiRoomTest {
         return players;
     }
 
+    @Test void chatUsesSeatIdentityBroadcastsOnceAndRejectsFastMessages() {
+        Player host = join("ho\nst", true), guest = join("guest", false);
+        host.send(new RoomChat.Send("hello", null));
+        assertEquals(1, host.all(RoomChat.Event.class).size());
+        assertEquals("host", guest.last(RoomChat.Event.class).nickname());
+        assertEquals(host.id, guest.last(RoomChat.Event.class).senderId());
+        host.send(new RoomChat.Send(null, "FIRE"));
+        assertEquals("CHAT_TOO_FAST", host.last(RoomChat.Failure.class).code());
+        assertEquals(1, guest.all(RoomChat.Event.class).size());
+        guest.send(new RoomChat.Send(null, "BOOM"));
+        assertEquals("thumbs_down", host.last(RoomChat.Event.class).emoji());
+        assertEquals(guest.id, host.last(RoomChat.Event.class).senderId());
+    }
+
     private static AttackLines lines(int count) {
         List<Boolean> row = new ArrayList<>(Collections.nCopies(Board.WIDTH, true));
         row.set(0, false);

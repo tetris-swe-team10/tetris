@@ -57,6 +57,7 @@ public final class MultiRoom {
     static final int REJECT_CLOSE_DELAY_MS = 1_000;
 
     private final long hostKey;
+    private long chatSequence;
     private final int minimumPlayers;
     private final boolean transferHost;
     private final Set<ConnectionChannel> waitingJoin = new LinkedHashSet<>();
@@ -191,7 +192,15 @@ public final class MultiRoom {
             if (message instanceof Join join && waitingJoin.contains(channel)) join(channel, join);
             return;
         }
-        if (message instanceof SetReady ready) {
+        if (message instanceof RoomChat.Send chat) {
+            try {
+                var accepted = seat.chat.accept(chat, System.nanoTime());
+                var event = new RoomChat.Event(++chatSequence, seat.id, seat.name, accepted.text(), accepted.emoji());
+                for (Seat target : List.copyOf(seats.values())) target.channel.send(event);
+            } catch (RoomChat.Rejected rejected) {
+                channel.send(new RoomChat.Failure(rejected.code, rejected.getMessage()));
+            }
+        } else if (message instanceof SetReady ready) {
             if (match == null && seat.inLobby && !seat.host) {
                 seat.ready = ready.ready();
                 broadcastRoster();
@@ -254,7 +263,7 @@ public final class MultiRoom {
 
     /** 앞뒤 공백을 지우고 최대 길이로 자른다. 비었으면 "플레이어". */
     static String cleanName(String name) {
-        String trimmed = name == null ? "" : name.strip();
+        String trimmed = name == null ? "" : com.team10.tetris.profile.Nickname.clean(name);
         if (trimmed.isEmpty()) return "플레이어";
         return trimmed.length() > MultiProtocol.MAX_NAME_LENGTH
                 ? trimmed.substring(0, MultiProtocol.MAX_NAME_LENGTH) : trimmed;
@@ -402,6 +411,7 @@ public final class MultiRoom {
         final int id;
         final ConnectionChannel channel;
         final String name;
+        final RoomChat.Limiter chat = new RoomChat.Limiter();
         boolean host;
         boolean ready;
         boolean inLobby = true;

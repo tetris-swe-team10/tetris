@@ -79,6 +79,7 @@ final class ServerRoom {
         if (p.match == null || p.match.finished()) throw new IllegalStateException("No active game");
         p.match.handle(Objects.requireNonNull(command));
     }
+    void chat(UUID id, RoomChat.Send message) { require(id).channel.send(message); }
 
     void rematch(UUID id, boolean agree) {
         if (results.isEmpty() || room.inGame()) throw new IllegalStateException("No completed match");
@@ -151,11 +152,13 @@ final class ServerRoom {
             this.userId = userId; this.send = send; this.channel = channel;
         }
         void lobbyMessage(NetMessage message) {
-            if (message instanceof Welcome welcome) id = welcome.yourId();
+            if (message instanceof RoomChat.Event || message instanceof RoomChat.Failure) send.accept(message);
+            else if (message instanceof Welcome welcome) id = welcome.yourId();
             else if (message instanceof MatchStart start) {
                 if (roundId == null || !results.isEmpty()) beginRound();
                 match = new MultiMatch(channel, id, start);
                 match.setOnChange(() -> observeResult(this));
+                match.setOnChat(send);
                 match.install();
             }
         }

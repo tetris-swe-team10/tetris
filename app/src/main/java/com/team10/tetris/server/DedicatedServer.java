@@ -154,6 +154,7 @@ public final class DedicatedServer implements AutoCloseable {
                 else if (message instanceof Ready ready) requireRoom().ready(id, ready.value());
                 else if (message instanceof Start) requireRoom().start(id);
                 else if (message instanceof Play play) requireRoom().play(id, play.command());
+                else if (message instanceof com.team10.tetris.multi.RoomChat.Send chat) requireRoom().chat(id, chat);
                 else if (message instanceof Rematch rematch) requireRoom().rematch(id, rematch.agree());
                 else throw new IllegalArgumentException("Unsupported server message");
             } catch (RequestFailure invalid) { channel.send(new OnlineProtocol.Error(invalid.code, invalid.getMessage())); }
