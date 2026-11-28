@@ -1,0 +1,608 @@
+package com.team10.tetris.multi;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+
+import com.team10.tetris.game.GameCommand;
+import com.team10.tetris.game.GameSnapshot;
+import com.team10.tetris.game.versus.AttackLines;
+import com.team10.tetris.input.GameKeyBindings;
+import com.team10.tetris.input.GameKeyInput;
+import com.team10.tetris.multi.MultiMatch.AttackEvent;
+import com.team10.tetris.multi.MultiProtocol.PlayerInfo;
+import com.team10.tetris.multi.MultiProtocol.Standing;
+import com.team10.tetris.ui.AppFonts;
+import com.team10.tetris.ui.BoardRenderer;
+import com.team10.tetris.ui.DesignStage;
+import com.team10.tetris.ui.KeyText;
+
+import javafx.animation.AnimationTimer;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.effect.GaussianBlur;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+
+/**
+ * 다인 대전 화면: 왼쪽 큰 내 보드, 가운데 시간·규칙 판, 오른쪽 위에 상대 보드 최대 3개와 아래에 공격 기록.
+ * P2P 게임 화면(V12 Wall Siege E1~E4)과 같은 테마·배치 규칙을 쓴다(960x640 시안 좌표, 스크롤 없음).
+ * 내가 막히면 결과가 나올 때까지 다른 사람의 경기를 보고, 결과가 나오면 순위표와 [대기실로] 버튼을 보여 준다.
+ */
+public final class MultiGameView extends BorderPane {
+
+    private static final int FIRST_REPEAT_MS = 200;
+    private static final int REPEAT_MS = 100;
+    private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
+    private static final double[] OPPONENT_X = {640, 744, 848};
+    private static final int LOG_LINES = 4;
+
+    private final MultiMatch match;
+    private final BoardRenderer renderer;
+    private final GameKeyBindings keys;
+    private final Runnable onBackToLobby;
+    private final Runnable onLeave;
+    private final Canvas myBoard = new Canvas(240, 480);
+    private final Canvas next = new Canvas(84, 84);
+    private final Canvas hold = new Canvas(84, 84);
+    private final Region gaugeFill = new Region();
+    private final Label myScore = new Label();
+    private final Label myOut = new Label();
+    private final Label incoming = new Label();
+    private final Label clockCaption = new Label(), clock = new Label();
+    private final Label latencyChip = new Label();
+    private final Label lagWarning = new Label("연결이 느립니다.\n네트워크 상태를 확인하세요.");
+    private final Region lagBox = new Region();
+    private final List<Opponent> opponents = new ArrayList<>();
+    private final List<Label> logLines = new ArrayList<>();
+    private final Region overlayDim = new Region();
+    private final Pane overlay = new Pane();
+    private final List<Button> overlayButtons = new ArrayList<>();
+    private final Set<KeyCode> held = new HashSet<>();
+    private final Map<KeyCode, Integer> repeatAfterMs = new HashMap<>();
+    private final AnimationTimer timer;
+    private boolean overlayShown;
+
+    /** 상대 한 명의 작은 보드. */
+    private record Opponent(int id, Canvas board, Region frame, Label score, Label pending, Label out, Label attacked) {
+    }
+
+    public MultiGameView(MultiMatch match, BoardRenderer renderer, GameKeyBindings keys,
+            Runnable onBackToLobby, Runnable onLeave) {
+        this.match = Objects.requireNonNull(match);
+        this.renderer = Objects.requireNonNull(renderer);
+        this.keys = Objects.requireNonNull(keys);
+        this.onBackToLobby = Objects.requireNonNull(onBackToLobby);
+        this.onLeave = Objects.requireNonNull(onLeave);
+        AppFonts.apply(this);
+        getStyleClass().add("p2p-game");
+        getStylesheets().add(Objects.requireNonNull(
+                getClass().getResource("/com/team10/tetris/p2p-game.css")).toExternalForm());
+        getStylesheets().add(Objects.requireNonNull(
+                getClass().getResource("/com/team10/tetris/multi-game.css")).toExternalForm());
+
+        List<Node> nodes = new ArrayList<>();
+        nodes.add(at(display(new Label("나 · " + match.nameOf(match.myId())), "p2p-name"), 120, 24));
+        myScore.getStyleClass().add("p2p-score");
+        nodes.add(at(myScore, 120, 52));
+        nodes.add(frame(120, 80, 260, 500));
+        nodes.add(at(myBoard, 130, 90));
+        myOut.getStyleClass().add("multi-out-big");
+        myOut.setStyle(DISPLAY_FONT);
+        myOut.setPrefWidth(240);
+        myOut.setWrapText(true);
+        myOut.setAlignment(Pos.CENTER);
+        myOut.setVisible(false);
+        nodes.add(at(myOut, 130, 280));
+        nodes.add(sidePanel("NEXT", next, 10, 80));
+        nodes.add(sidePanel("HOLD", hold, 10, 240));
+        Region gauge = at(new Region(), 388, 80);
+        gauge.getStyleClass().add("p2p-gauge");
+        size(gauge, 16, 500);
+        gaugeFill.getStyleClass().add("p2p-gauge-fill");
+        gaugeFill.setMouseTransparent(true);
+        nodes.addAll(List.of(gauge, gaugeFill, centerPanel()));
+        latencyChip.getStyleClass().add("p2p-latency");
+        size(latencyChip, 100, 30);
+        latencyChip.setAlignment(Pos.CENTER);
+        nodes.add(at(latencyChip, 420, 296));
+        incoming.getStyleClass().add("multi-incoming");
+        incoming.setPrefWidth(200);
+        incoming.setWrapText(true);
+        nodes.add(at(incoming, 420, 340));
+        lagBox.getStyleClass().add("p2p-lag-box");
+        size(lagBox, 200, 60);
+        lagWarning.getStyleClass().add("p2p-lag-text");
+        nodes.add(at(lagBox, 420, 420));
+        nodes.add(at(lagWarning, 432, 428));
+
+        List<PlayerInfo> others = match.opponents();
+        for (int i = 0; i < others.size() && i < OPPONENT_X.length; i++) {
+            nodes.addAll(opponentNodes(others.get(i), OPPONENT_X[i]));
+        }
+        nodes.add(logPanel());
+        Label controls = new Label(controlsText());
+        controls.getStyleClass().add("p2p-controls");
+        nodes.add(at(controls, 640, 530));
+        Label note = new Label("공격 줄은 받을 줄이 가장 적은 상대에게 자동으로 갑니다.");
+        note.getStyleClass().add("p2p-note");
+        nodes.add(at(note, 640, 556));
+
+        Region sky = new Region();
+        sky.getStyleClass().add("p2p-sky");
+        sky.setEffect(new GaussianBlur(4));
+        sky.setCache(true);
+        Region wall = new Region();
+        wall.getStyleClass().add("p2p-wall");
+        wall.setEffect(new GaussianBlur(4));
+        wall.setCache(true);
+        Region dim = new Region();
+        dim.getStyleClass().add("p2p-dim");
+        overlayDim.getStyleClass().add("p2p-overlay-dim");
+        overlayDim.setVisible(false);
+        overlay.setPickOnBounds(false);
+        overlay.setPrefSize(DesignStage.WIDTH, DesignStage.HEIGHT);
+        DesignStage stage = new DesignStage();
+        stage.fullBleed(sky);
+        stage.fullBleed(wall);
+        stage.fullBleed(dim);
+        stage.layer(nodes.toArray(new Node[0]));
+        stage.fullBleed(overlayDim);
+        stage.layer(overlay);
+        setCenter(stage);
+
+        setFocusTraversable(true);
+        addEventFilter(KeyEvent.KEY_PRESSED, this::onKeyPressed);
+        addEventFilter(KeyEvent.KEY_RELEASED, event -> {
+            held.remove(event.getCode());
+            repeatAfterMs.remove(event.getCode());
+        });
+        timer = new AnimationTimer() {
+            private long previous;
+
+            @Override
+            public void handle(long now) {
+                if (previous == 0) previous = now;
+                int elapsed = (int) Math.min(Integer.MAX_VALUE, (now - previous) / 1_000_000);
+                advanceFrame(elapsed);
+                previous += elapsed * 1_000_000L;
+            }
+        };
+        sceneProperty().addListener((observable, old, scene) -> {
+            held.clear();
+            repeatAfterMs.clear();
+            if (scene == null) {
+                timer.stop();
+            } else {
+                timer.start();
+                requestFocus();
+            }
+        });
+        focusedProperty().addListener((observable, old, focused) -> {
+            if (!focused) {
+                held.clear();
+                repeatAfterMs.clear();
+            }
+        });
+        match.setOnChange(this::redraw);
+        redraw();
+    }
+
+    // ---- 화면 조각 ----
+
+    private Pane centerPanel() {
+        Pane panel = panel(200, 200);
+        Label chip = new Label("● " + match.config().rule().label() + " · " + match.players().size() + "인");
+        chip.getStyleClass().add("p2p-chip");
+        size(chip, 150, 26);
+        chip.setAlignment(Pos.CENTER);
+        at(chip, 25, 14);
+        clockCaption.getStyleClass().add("p2p-caption");
+        center(clockCaption, 58);
+        clock.getStyleClass().add("p2p-clock");
+        clock.setStyle(DISPLAY_FONT);
+        center(clock, 78);
+        Label level = new Label(match.config().difficulty().toString().toUpperCase() + " · 모두 동일");
+        level.getStyleClass().add("p2p-level");
+        center(level, 146);
+        panel.getChildren().addAll(chip, clockCaption, clock, level);
+        return at(panel, 420, 80);
+    }
+
+    private List<Node> opponentNodes(PlayerInfo player, double x) {
+        Label name = new Label(player.name());
+        name.getStyleClass().add("multi-opponent-name");
+        name.setStyle(DISPLAY_FONT);
+        name.setPrefWidth(100);
+        at(name, x, 80);
+        Region frame = frame(x, 106, 100, 196);
+        Canvas board = new Canvas(92, 184);
+        at(board, x + 4, 110);
+        Label score = new Label();
+        score.getStyleClass().add("p2p-score");
+        at(score, x, 308);
+        Label pending = new Label();
+        pending.getStyleClass().add("p2p-note");
+        at(pending, x, 326);
+        Label out = new Label();
+        out.getStyleClass().add("multi-out-small");
+        out.setStyle(DISPLAY_FONT);
+        out.setPrefWidth(92);
+        out.setAlignment(Pos.CENTER);
+        out.setWrapText(true);
+        out.setVisible(false);
+        at(out, x + 4, 180);
+        Label attacked = new Label();
+        attacked.getStyleClass().add("multi-attacked");
+        attacked.setPrefWidth(92);
+        attacked.setAlignment(Pos.CENTER);
+        attacked.setVisible(false);
+        at(attacked, x + 4, 112);
+        opponents.add(new Opponent(player.id(), board, frame, score, pending, out, attacked));
+        return List.of(name, frame, board, score, pending, out, attacked);
+    }
+
+    private Pane logPanel() {
+        Pane panel = panel(304, 150);
+        Label title = at(new Label("공격 기록"), 14, 12);
+        title.getStyleClass().add("p2p-caption-small");
+        panel.getChildren().add(title);
+        for (int i = 0; i < LOG_LINES; i++) {
+            Label line = at(new Label(), 14, 38 + 26 * i);
+            line.getStyleClass().add("multi-log");
+            logLines.add(line);
+            panel.getChildren().add(line);
+        }
+        return at(panel, 640, 360);
+    }
+
+    private Pane sidePanel(String title, Canvas canvas, double x, double y) {
+        Pane panel = panel(100, 150);
+        Label caption = at(new Label(title), 12, 10);
+        caption.getStyleClass().add("p2p-caption-small");
+        at(canvas, 8, 32);
+        panel.getChildren().addAll(caption, canvas);
+        return at(panel, x, y);
+    }
+
+    private static Region frame(double x, double y, double width, double height) {
+        Region frame = at(new Region(), x, y);
+        frame.getStyleClass().add("p2p-board-frame");
+        size(frame, width, height);
+        frame.setMouseTransparent(true);
+        return frame;
+    }
+
+    private static Pane panel(double width, double height) {
+        Pane panel = new Pane();
+        panel.getStyleClass().add("p2p-panel");
+        size(panel, width, height);
+        Region highlight = new Region();
+        highlight.getStyleClass().add("p2p-highlight");
+        size(highlight, width - 4, 1);
+        panel.getChildren().add(highlight);
+        for (double[] corner : new double[][] {{8, 8}, {width - 12, 8}, {8, height - 16}, {width - 12, height - 16}}) {
+            Circle rivet = new Circle(corner[0], corner[1], 2, Color.web("#8a6a4a"));
+            rivet.setMouseTransparent(true);
+            panel.getChildren().add(rivet);
+        }
+        return panel;
+    }
+
+    private String controlsText() {
+        return KeyText.of(keys.keyFor(GameCommand.LEFT)) + " " + KeyText.of(keys.keyFor(GameCommand.RIGHT)) + " 이동  "
+                + KeyText.of(keys.keyFor(GameCommand.ROTATE)) + " 회전  "
+                + KeyText.of(keys.keyFor(GameCommand.DOWN)) + " 내리기  SPACE 바로 내리기  C 보관";
+    }
+
+    // ---- 입력과 진행 ----
+
+    private void leave(boolean toLobby) {
+        if (!match.finished()) return;
+        timer.stop();
+        if (toLobby && !match.disconnected()) onBackToLobby.run();
+        else onLeave.run();
+    }
+
+    private void onKeyPressed(KeyEvent event) {
+        if (match.finished()) {
+            if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
+                leave(true);
+                event.consume();
+            }
+            return;
+        }
+        Optional<GameCommand> command = commandFor(event);
+        if (command.isEmpty()) return;
+        if (held.add(event.getCode())) {
+            match.handle(command.get());
+            if (command.get() != GameCommand.HARD_DROP && command.get() != GameCommand.ROTATE
+                    && command.get() != GameCommand.HOLD) {
+                repeatAfterMs.put(event.getCode(), FIRST_REPEAT_MS);
+            }
+        }
+        redraw();
+        event.consume();
+    }
+
+    private Optional<GameCommand> commandFor(KeyEvent event) {
+        boolean modifier = event.isAltDown() || event.isControlDown() || event.isMetaDown() || event.isShiftDown();
+        return GameKeyInput.resolve(event.getCode(), modifier, keys, false)
+                .filter(GameKeyInput.Action.Command.class::isInstance)
+                .map(action -> ((GameKeyInput.Action.Command) action).command());
+    }
+
+    /** 한 프레임: 경과 시간 진행과 누르고 있는 키 반복. */
+    void advanceFrame(int elapsedMs) {
+        match.advance(elapsedMs);
+        if (!match.finished()) {
+            for (KeyCode code : List.copyOf(held)) {
+                Integer until = repeatAfterMs.get(code);
+                if (until == null) continue;
+                int left = until - elapsedMs;
+                while (left <= 0) {
+                    keys.commandFor(code).ifPresent(match::handle);
+                    left += REPEAT_MS;
+                }
+                repeatAfterMs.put(code, left);
+            }
+        }
+        redraw();
+    }
+
+    // ---- 그리기 ----
+
+    /** 현재 상태로 다시 그린다. */
+    public void redraw() {
+        GameSnapshot mine = match.mySnapshot();
+        renderer.drawBoard(myBoard, mine);
+        renderer.drawNext(next, mine);
+        renderer.drawHold(hold, mine);
+        myScore.setText(scoreText(mine));
+        setGauge(mine);
+        Optional<Integer> myPlace = match.place(match.myId());
+        boolean out = match.iAmOut();
+        myOut.setVisible(out && !match.finished());
+        myOut.setText(myPlace.map(place -> "탈락 · " + place + "위\n다른 사람의 경기를 보는 중").orElse("탈락\n결과를 기다리는 중"));
+        List<AttackEvent> attacks = match.recentAttacks();
+        drawOpponents(attacks);
+        drawIncoming(attacks);
+        drawLog(attacks);
+        drawClock();
+        drawLatency();
+        if (match.finished() && !overlayShown) {
+            overlayShown = true;
+            if (match.disconnected()) showDisconnected();
+            else showStandings(match.standings().orElseThrow());
+        }
+    }
+
+    private void drawOpponents(List<AttackEvent> attacks) {
+        for (Opponent opponent : opponents) {
+            Optional<GameSnapshot> snapshot = match.board(opponent.id());
+            if (snapshot.isPresent()) {
+                renderer.drawBoard(opponent.board(), snapshot.get());
+                opponent.score().setText(String.format("%06d", snapshot.get().score()));
+                int pending = snapshot.get().pendingAttack().size();
+                opponent.pending().setText(pending == 0 ? "대기 공격 없음" : "대기 공격 " + pending + "줄");
+            } else {
+                GraphicsContext g = opponent.board().getGraphicsContext2D();
+                g.setFill(Color.web("#120C0A"));
+                g.fillRect(0, 0, opponent.board().getWidth(), opponent.board().getHeight());
+                opponent.score().setText("------");
+                opponent.pending().setText("보드를 기다리는 중");
+            }
+            Optional<Integer> place = match.place(opponent.id());
+            opponent.out().setVisible(place.isPresent());
+            place.ifPresent(value -> opponent.out().setText(match.leftGame(opponent.id()) ? "나감" : "탈락\n" + value + "위"));
+            int toThem = attacks.stream().filter(event -> event.fromId() == match.myId() && event.toId() == opponent.id())
+                    .mapToInt(AttackEvent::lineCount).sum();
+            opponent.attacked().setVisible(toThem > 0);
+            opponent.attacked().setText("▶ 공격 +" + toThem);
+            opponent.frame().getStyleClass().remove("multi-target");
+            if (toThem > 0) opponent.frame().getStyleClass().add("multi-target");
+        }
+    }
+
+    private void drawIncoming(List<AttackEvent> attacks) {
+        List<String> parts = attacks.stream().filter(event -> event.toId() == match.myId())
+                .map(event -> match.nameOf(event.fromId()) + " +" + event.lineCount() + "줄").toList();
+        incoming.setVisible(!parts.isEmpty());
+        incoming.setText(parts.isEmpty() ? "" : "받은 공격\n" + String.join(" · ", parts));
+    }
+
+    private void drawLog(List<AttackEvent> attacks) {
+        int from = Math.max(0, attacks.size() - LOG_LINES);
+        List<AttackEvent> shown = attacks.subList(from, attacks.size());
+        for (int i = 0; i < LOG_LINES; i++) {
+            Label line = logLines.get(i);
+            if (i < shown.size()) {
+                AttackEvent event = shown.get(shown.size() - 1 - i);
+                line.setText(nameFor(event.fromId()) + " → " + nameFor(event.toId()) + "  " + event.lineCount() + "줄");
+            } else {
+                line.setText(i == 0 && attacks.isEmpty() ? "아직 공격이 없습니다." : "");
+            }
+        }
+    }
+
+    private String nameFor(int id) {
+        return id == match.myId() ? "나" : match.nameOf(id);
+    }
+
+    private static String scoreText(GameSnapshot snapshot) {
+        return "점수 " + String.format("%06d", snapshot.score()) + "  ·  삭제 " + snapshot.totalClearedLines() + "줄";
+    }
+
+    private void setGauge(GameSnapshot snapshot) {
+        double inner = 497;
+        int pending = Math.min(AttackLines.MAX_PENDING_LINES, snapshot.pendingAttack().size());
+        double height = inner * pending / AttackLines.MAX_PENDING_LINES;
+        size(gaugeFill, 12, height);
+        at(gaugeFill, 389.5, 81.5 + inner - height);
+    }
+
+    private void drawClock() {
+        long remaining = match.remainingTimeMs();
+        if (remaining < 0) {
+            clockCaption.setText(match.iAmOut() ? "결과를 기다리는 중" : "시간 제한 없음");
+            clock.setText("--:--");
+        } else if (remaining == 0 && !match.finished()) {
+            clockCaption.setText("결과 확인 중…");
+            clock.setText("00:00");
+        } else {
+            long seconds = (remaining + 999) / 1000;
+            clockCaption.setText("남은 시간");
+            clock.setText(String.format("%02d:%02d", seconds / 60, seconds % 60));
+        }
+    }
+
+    private void drawLatency() {
+        long latency = match.latencyMs();
+        latencyChip.setText("● 지연 " + (latency < 0 ? "--" : latency) + "ms");
+        boolean lagging = match.lagging();
+        latencyChip.getStyleClass().removeAll("p2p-latency-ok", "p2p-latency-lag");
+        latencyChip.getStyleClass().add(lagging ? "p2p-latency-lag" : "p2p-latency-ok");
+        lagBox.setVisible(lagging);
+        lagWarning.setVisible(lagging);
+    }
+
+    // ---- 결과·끊김 창 ----
+
+    /** 내 순위 제목: "1위!" / "3위". */
+    static String placeTitle(List<Standing> standings, int myId) {
+        int place = standings.stream().filter(standing -> standing.playerId() == myId)
+                .mapToInt(Standing::place).findFirst().orElse(standings.size());
+        return place == 1 ? "1위!" : place + "위";
+    }
+
+    private void showStandings(List<Standing> standings) {
+        overlayDim.setVisible(true);
+        overlayButtons.clear();
+        double height = 236 + 64 * standings.size();
+        Pane panel = panel(520, height);
+        Label title = new Label(placeTitle(standings, match.myId()));
+        boolean first = title.getText().equals("1위!");
+        title.getStyleClass().addAll("p2p-result-title", first ? "p2p-result-win" : "p2p-result-other");
+        title.setStyle(DISPLAY_FONT);
+        title.setPrefWidth(516);
+        title.setAlignment(Pos.CENTER);
+        at(title, 0, 36);
+        panel.getChildren().add(title);
+        for (int i = 0; i < standings.size(); i++) {
+            Standing standing = standings.get(i);
+            boolean mine = standing.playerId() == match.myId();
+            Pane row = new Pane();
+            row.getStyleClass().addAll("p2p-result-row", mine ? "p2p-row-win" : "p2p-row-other");
+            size(row, 460, 54);
+            at(row, 30, 130 + 64 * i);
+            Label place = new Label(standing.place() + "위");
+            place.getStyleClass().add("p2p-result-name");
+            place.setStyle(DISPLAY_FONT);
+            at(place, 16, 14);
+            Label name = new Label(standing.name() + (mine ? " (나)" : ""));
+            name.getStyleClass().add("p2p-result-name");
+            name.setStyle(DISPLAY_FONT);
+            at(name, 80, 14);
+            Label score = new Label("점수 " + String.format("%06d", standing.score()));
+            score.getStyleClass().add("p2p-result-detail");
+            at(score, 320, 18);
+            row.getChildren().addAll(place, name, score);
+            panel.getChildren().add(row);
+        }
+        double buttonY = height - 80;
+        Button lobby = button("▶ 대기실로", 220, 48, () -> leave(true));
+        lobby.getStyleClass().add("p2p-primary");
+        at(lobby, 30, buttonY);
+        Button exit = button("방에서 나가기", 220, 48, () -> leave(false));
+        at(exit, 270, buttonY);
+        panel.getChildren().addAll(lobby, exit);
+        at(panel, 220, Math.max(20, (DesignStage.HEIGHT - height) / 2));
+        overlayButtons.add(lobby);
+        overlayButtons.add(exit);
+        overlay.getChildren().setAll(panel);
+        lobby.requestFocus();
+    }
+
+    private void showDisconnected() {
+        overlayDim.setVisible(true);
+        overlayButtons.clear();
+        Pane panel = panel(460, 280);
+        Label title = new Label("연결 끊김");
+        title.getStyleClass().add("p2p-disconnect-title");
+        title.setStyle(DISPLAY_FONT);
+        title.setPrefWidth(456);
+        title.setAlignment(Pos.CENTER);
+        at(title, 0, 34);
+        Label line = new Label("방과의 연결이 끊겼습니다.");
+        line.getStyleClass().add("p2p-disconnect-line");
+        line.setPrefWidth(456);
+        line.setAlignment(Pos.CENTER);
+        at(line, 0, 104);
+        Label sub = new Label("방장이 방을 닫았거나 네트워크가 끊겼습니다.");
+        sub.getStyleClass().add("p2p-note");
+        sub.setPrefWidth(456);
+        sub.setAlignment(Pos.CENTER);
+        at(sub, 0, 134);
+        Button leave = button("▶ 처음 화면으로", 380, 52, () -> leave(false));
+        leave.getStyleClass().add("p2p-primary");
+        at(leave, 38, 190);
+        panel.getChildren().addAll(title, line, sub, leave);
+        at(panel, 250, 180);
+        overlayButtons.add(leave);
+        overlay.getChildren().setAll(panel);
+        leave.requestFocus();
+    }
+
+    private Button button(String text, double width, double height, Runnable action) {
+        Button button = new Button(text);
+        button.getStyleClass().addAll("p2p-button", "p2p-medium");
+        button.setStyle(DISPLAY_FONT);
+        size(button, width, height);
+        button.setOnAction(event -> action.run());
+        return button;
+    }
+
+    /** 결과 창의 버튼(테스트용). */
+    List<Button> overlayButtons() {
+        return List.copyOf(overlayButtons);
+    }
+
+    // ---- 배치 도우미 ----
+
+    private static void center(Label label, double y) {
+        label.setPrefWidth(196);
+        label.setAlignment(Pos.TOP_CENTER);
+        at(label, 0, y);
+    }
+
+    private static void size(Region region, double width, double height) {
+        region.setMinSize(width, height);
+        region.setPrefSize(width, height);
+        region.setMaxSize(width, height);
+    }
+
+    private static <T extends Node> T at(T node, double x, double y) {
+        node.relocate(x, y);
+        return node;
+    }
+
+    private static Label display(Label label, String styleClass) {
+        label.getStyleClass().add(styleClass);
+        label.setStyle(DISPLAY_FONT);
+        return label;
+    }
+}

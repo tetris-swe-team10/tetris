@@ -1,0 +1,373 @@
+package com.team10.tetris.multi;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.team10.tetris.game.Board;
+import com.team10.tetris.game.Difficulty;
+import com.team10.tetris.game.GameConfig;
+import com.team10.tetris.game.GameEngine;
+import com.team10.tetris.game.GameMode;
+import com.team10.tetris.game.versus.AttackLines;
+import com.team10.tetris.game.versus.VersusConfig;
+import com.team10.tetris.game.versus.VersusRule;
+import com.team10.tetris.multi.MultiProtocol.*;
+import com.team10.tetris.net.BoardStateMessage;
+import com.team10.tetris.net.ConnectionChannel;
+import com.team10.tetris.net.ConnectionState;
+import com.team10.tetris.net.LinkedFakeChannels;
+import com.team10.tetris.net.NetMessage;
+
+/** 다인 대전 방: 입장·거절, 대기실 규칙, 공격 대상 자동 선택, 탈락 순위, 시간제한, 끊김. */
+class MultiRoomTest {
+
+    private static final long HOST_KEY = 42;
+
+    /** 방에 붙은 참가자 하나(가짜 채널의 참가자 쪽). */
+    private static final class Player {
+        final ConnectionChannel channel;
+        final List<NetMessage> received = new ArrayList<>();
+        int id;
+
+        Player(ConnectionChannel channel) {
+            this.channel = channel;
+            channel.setOnMessage(received::add);
+        }
+
+        void send(NetMessage message) {
+            channel.send(message);
+        }
+
+        <T extends NetMessage> List<T> all(Class<T> type) {
+            return received.stream().filter(type::isInstance).map(type::cast).toList();
+        }
+
+        <T extends NetMessage> T last(Class<T> type) {
+            List<T> list = all(type);
+            assertFalse(list.isEmpty(), type.getSimpleName() + " 메시지를 받지 못함");
+            return list.get(list.size() - 1);
+        }
+    }
+
+    private final MultiRoom room = new MultiRoom(HOST_KEY);
+
+    private Player connect() {
+        LinkedFakeChannels link = new LinkedFakeChannels();
+        room.attach(link.server());
+        return new Player(link.client());
+    }
+
+    private Player join(String name, boolean host) {
+        Player player = connect();
+        player.send(new Join(name, host ? HOST_KEY : 0));
+        player.id = player.last(Welcome.class).yourId();
+        return player;
+    }
+
+    /** 방장 + 손님 n명이 입장한 뒤 손님 모두 준비. */
+    private List<Player> readyRoom(int guests) {
+        List<Player> players = new ArrayList<>();
+        players.add(join("방장", true));
+        for (int i = 1; i <= guests; i++) {
+            Player guest = join("손님" + i, false);
+            guest.send(new SetReady(true));
+            players.add(guest);
+        }
+        return players;
+    }
+
+    private List<Player> startedRoom(int guests) {
+        List<Player> players = readyRoom(guests);
+        players.get(0).send(new StartRequest());
+        assertTrue(room.inGame());
+        return players;
+    }
+
+    private static AttackLines lines(int count) {
+        List<Boolean> row = new ArrayList<>(Collections.nCopies(Board.WIDTH, true));
+        row.set(0, false);
+        return new AttackLines(Collections.nCopies(count, row));
+    }
+
+    private static BoardStateMessage board(long sequence, int score, int pendingLines) {
+        GameEngine engine = new GameEngine(new GameConfig(GameMode.NORMAL, Difficulty.NORMAL));
+        if (pendingLines > 0) engine.receiveAttack(lines(pendingLines));
+        var snapshot = engine.snapshot();
+        return new BoardStateMessage(sequence, new com.team10.tetris.game.GameSnapshot(snapshot.cells(),
+                snapshot.currentBlock(), snapshot.nextBlock(), snapshot.config(), snapshot.state(), score,
+                snapshot.totalClearedLines(), snapshot.dropIntervalMs(), snapshot.clearingRows(), snapshot.cellTypes(),
+                false, false, List.of(), false, snapshot.garbageCells(), snapshot.pendingAttack()));
+    }
+
+    // ---- 입장 ----
+
+    @Test
+    void joinGivesIdsInOrderAndOnlyHostKeyMakesHost() {
+        Player host = join("방장", true);
+        Player guest = join("손님", false);
+        assertEquals(1, host.id);
+        assertEquals(2, guest.id);
+        List<PlayerInfo> roster = guest.last(Roster.class).players();
+        assertEquals(List.of("방장", "손님"), roster.stream().map(PlayerInfo::name).toList());
+        assertTrue(roster.get(0).host());
+        assertFalse(roster.get(1).host());
+    }
+
+    @Test
+    void secondHostKeyDoesNotMakeAnotherHost() {
+        join("방장", true);
+        Player other = join("또방장", true);
+        assertFalse(other.last(Roster.class).players().get(1).host());
+    }
+
+    @Test
+    void namesAreTrimmedShortenedAndMadeUnique() {
+        join("  가나다라마바사아자차카  ", true);
+        Player same = join("가나다라마바사아자차", false);
+        Player empty = join("   ", false);
+        List<String> names = empty.last(Roster.class).players().stream().map(PlayerInfo::name).toList();
+        assertEquals(List.of("가나다라마바사아자차", "가나다라마바사아자차2", "플레이어"), names);
+        assertNotNull(same);
+    }
+
+    @Test
+    void fifthPlayerIsRejectedAndDisconnected() {
+        readyRoom(3);
+        Player fifth = connect();
+        fifth.send(new Join("다섯", 0));
+        assertTrue(fifth.last(Rejected.class).reason().contains("가득"));
+        assertNotEquals(ConnectionState.DISCONNECTED, fifth.channel.state(), "거절 메시지가 도착할 시간을 준다");
+        room.advance(MultiRoom.REJECT_CLOSE_DELAY_MS);
+        assertEquals(ConnectionState.DISCONNECTED, fifth.channel.state());
+        assertEquals(4, room.players().size());
+    }
+
+    @Test
+    void joiningDuringGameIsRejected() {
+        startedRoom(2);
+        Player late = connect();
+        late.send(new Join("늦게", 0));
+        assertTrue(late.last(Rejected.class).reason().contains("진행 중"));
+    }
+
+    @Test
+    void messagesBeforeJoinAreIgnored() {
+        Player stranger = connect();
+        stranger.send(new SetReady(true));
+        stranger.send(new StartRequest());
+        assertTrue(stranger.received.isEmpty());
+        assertTrue(room.players().isEmpty());
+    }
+
+    // ---- 대기실 ----
+
+    @Test
+    void hostCanStartOnlyWhenEveryGuestIsReady() {
+        Player host = join("방장", true);
+        host.send(new StartRequest());
+        assertFalse(room.inGame(), "혼자서는 시작할 수 없다");
+        Player guest = join("손님", false);
+        guest.send(new SetReady(true));
+        host.send(new StartRequest());
+        assertFalse(room.inGame(), "2명은 1:1 P2P 대전으로 한다");
+        Player third = join("셋째", false);
+        host.send(new StartRequest());
+        assertFalse(room.inGame(), "셋째가 준비 전");
+        third.send(new SetReady(true));
+        guest.send(new StartRequest());
+        assertFalse(room.inGame(), "손님은 시작할 수 없다");
+        host.send(new StartRequest());
+        assertTrue(room.inGame());
+        assertEquals(3, guest.last(MatchStart.class).players().size());
+    }
+
+    @Test
+    void onlyHostChangesConfigAndChangeClearsReady() {
+        Player host = join("방장", true);
+        Player guest = join("손님", false);
+        guest.send(new SetReady(true));
+        VersusConfig item = VersusConfig.of(VersusRule.ITEM, Difficulty.HARD);
+        guest.send(new SelectConfig(item));
+        assertEquals(VersusRule.NORMAL, room.config().rule());
+        host.send(new SelectConfig(item));
+        Roster roster = guest.last(Roster.class);
+        assertEquals(item, roster.config());
+        assertFalse(roster.players().get(1).ready(), "설정이 바뀌면 준비가 풀린다");
+    }
+
+    @Test
+    void afterMatchPlayersAreReturningUntilBackToLobby() {
+        List<Player> players = startedRoom(2);
+        players.get(1).send(new ToppedOut(0));
+        players.get(2).send(new ToppedOut(0));
+        assertFalse(room.inGame());
+        assertFalse(room.canStart(), "결과 화면에 남아 있으면 시작할 수 없다");
+        for (Player player : players) player.send(new BackToLobby());
+        assertFalse(room.canStart(), "돌아오면 준비가 풀린다");
+        players.get(1).send(new SetReady(true));
+        players.get(2).send(new SetReady(true));
+        assertTrue(room.canStart());
+    }
+
+    // ---- 게임: 보드·공격 ----
+
+    @Test
+    void boardIsForwardedToEveryoneElseWithSenderId() {
+        List<Player> players = startedRoom(2);
+        players.get(1).send(board(0, 120, 0));
+        PlayerBoard forwarded = players.get(0).last(PlayerBoard.class);
+        assertEquals(players.get(1).id, forwarded.playerId());
+        assertEquals(120, forwarded.snapshot().score());
+        assertEquals(1, players.get(2).all(PlayerBoard.class).size());
+        assertTrue(players.get(1).all(PlayerBoard.class).isEmpty(), "자기 보드는 돌려받지 않는다");
+    }
+
+    @Test
+    void attackGoesToOpponentWithFewestPendingLines() {
+        List<Player> players = startedRoom(2);
+        players.get(1).send(board(0, 0, 5));
+        players.get(2).send(board(0, 0, 1));
+        players.get(0).send(new SendAttack(lines(2), MultiProtocol.AUTO_TARGET));
+        IncomingAttack incoming = players.get(2).last(IncomingAttack.class);
+        assertEquals(players.get(0).id, incoming.fromId());
+        assertEquals(2, incoming.lines().size());
+        assertTrue(players.get(1).all(IncomingAttack.class).isEmpty());
+        AttackRouted routed = players.get(1).last(AttackRouted.class);
+        assertEquals(players.get(2).id, routed.toId());
+    }
+
+    @Test
+    void linesSentSinceLastBoardCountTowardTheLoad() {
+        List<Player> players = startedRoom(2);
+        players.get(0).send(new SendAttack(lines(3), MultiProtocol.AUTO_TARGET));
+        Player first = players.get(1).all(IncomingAttack.class).isEmpty() ? players.get(2) : players.get(1);
+        Player second = first == players.get(1) ? players.get(2) : players.get(1);
+        players.get(0).send(new SendAttack(lines(2), MultiProtocol.AUTO_TARGET));
+        assertEquals(1, second.all(IncomingAttack.class).size(), "방금 3줄을 받은 사람 대신 다른 사람에게 간다");
+    }
+
+    @Test
+    void tiesRotateBetweenOpponents() {
+        List<Player> players = startedRoom(2);
+        Player sender = players.get(0);
+        for (int i = 0; i < 4; i++) {
+            players.get(1).send(board(i, 0, 0));
+            players.get(2).send(board(i, 0, 0));
+            sender.send(new SendAttack(lines(2), MultiProtocol.AUTO_TARGET));
+        }
+        assertEquals(2, players.get(1).all(IncomingAttack.class).size());
+        assertEquals(2, players.get(2).all(IncomingAttack.class).size());
+    }
+
+    @Test
+    void requestedTargetIsUsedWhenAliveAndOtherwiseAutomatic() {
+        List<Player> players = startedRoom(2);
+        players.get(1).send(board(0, 0, 9));
+        players.get(0).send(new SendAttack(lines(2), players.get(1).id));
+        assertEquals(1, players.get(1).all(IncomingAttack.class).size());
+        players.get(0).send(new SendAttack(lines(2), players.get(0).id));
+        assertEquals(1, players.get(2).all(IncomingAttack.class).size(), "자기 자신은 대상이 될 수 없다");
+    }
+
+    @Test
+    void eliminatedPlayersNeitherSendNorReceiveAttacks() {
+        List<Player> players = startedRoom(2);
+        players.get(2).send(new ToppedOut(10));
+        players.get(2).send(new SendAttack(lines(2), MultiProtocol.AUTO_TARGET));
+        assertTrue(players.get(0).all(IncomingAttack.class).isEmpty());
+        assertTrue(players.get(1).all(IncomingAttack.class).isEmpty());
+        players.get(0).send(new SendAttack(lines(2), MultiProtocol.AUTO_TARGET));
+        assertEquals(1, players.get(1).all(IncomingAttack.class).size());
+        assertTrue(players.get(2).all(IncomingAttack.class).isEmpty());
+    }
+
+    // ---- 탈락·순위 ----
+
+    @Test
+    void placesFollowEliminationOrderAndLastSurvivorWins() {
+        List<Player> players = startedRoom(3);
+        players.get(2).send(new ToppedOut(30));
+        assertEquals(4, players.get(0).last(PlayerOut.class).place());
+        players.get(0).send(new ToppedOut(50));
+        assertEquals(3, players.get(1).last(PlayerOut.class).place());
+        assertTrue(room.inGame());
+        players.get(3).send(new ToppedOut(70));
+        assertFalse(room.inGame());
+        List<Standing> standings = players.get(0).last(MatchEnd.class).standings();
+        assertEquals(List.of(players.get(1).id, players.get(3).id, players.get(0).id, players.get(2).id),
+                standings.stream().map(Standing::playerId).toList());
+        assertEquals(List.of(1, 2, 3, 4), standings.stream().map(Standing::place).toList());
+        assertEquals("손님1", standings.get(0).name());
+    }
+
+    @Test
+    void disconnectedPlayerIsEliminatedAndGameContinues() {
+        List<Player> players = startedRoom(2);
+        players.get(1).channel.close();
+        PlayerOut out = players.get(0).last(PlayerOut.class);
+        assertTrue(out.disconnected());
+        assertEquals(3, out.place());
+        assertTrue(room.inGame());
+        assertEquals(2, players.get(2).last(Roster.class).players().size());
+    }
+
+    @Test
+    void hostDisconnectClosesRoomForEveryone() {
+        List<Player> players = readyRoom(2);
+        boolean[] closed = {false};
+        room.setOnClosed(() -> closed[0] = true);
+        players.get(0).channel.close();
+        assertTrue(closed[0]);
+        assertTrue(room.closed());
+        assertEquals(ConnectionState.DISCONNECTED, players.get(1).channel.state());
+        assertEquals(ConnectionState.DISCONNECTED, players.get(2).channel.state());
+    }
+
+    @Test
+    void guestLeavingLobbyIsRemovedFromRoster() {
+        List<Player> players = readyRoom(2);
+        players.get(2).channel.close();
+        assertEquals(2, players.get(1).last(Roster.class).players().size());
+    }
+
+    // ---- 시간제한 ----
+
+    @Test
+    void timeLimitRanksSurvivorsByScoreWithTies() {
+        Player host = join("방장", true);
+        host.send(new SelectConfig(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.NORMAL)));
+        List<Player> players = new ArrayList<>(List.of(host));
+        for (int i = 1; i <= 3; i++) {
+            Player guest = join("손님" + i, false);
+            guest.send(new SetReady(true));
+            players.add(guest);
+        }
+        host.send(new StartRequest());
+        players.get(3).send(new ToppedOut(999));
+        host.send(board(0, 300, 0));
+        players.get(1).send(board(0, 500, 0));
+        players.get(2).send(board(0, 300, 0));
+        room.advance(VersusConfig.DEFAULT_TIME_LIMIT_SECONDS * 1000 - 1);
+        assertTrue(room.inGame());
+        room.advance(MultiRoom.TICK_MS);
+        assertFalse(room.inGame());
+        List<Standing> standings = host.last(MatchEnd.class).standings();
+        assertEquals(List.of(1, 2, 2, 4), standings.stream().map(Standing::place).toList());
+        assertEquals(players.get(1).id, standings.get(0).playerId());
+        assertEquals(players.get(3).id, standings.get(3).playerId(), "먼저 탈락한 사람은 점수가 높아도 꼴찌");
+    }
+
+    @Test
+    void canStartRuleIsSharedWithClients() {
+        PlayerInfo host = new PlayerInfo(1, "a", true, false, true);
+        PlayerInfo ready = new PlayerInfo(2, "b", false, true, true);
+        assertFalse(MultiRoom.canStart(List.of(host, ready)), "2명은 1:1 P2P");
+        assertTrue(MultiRoom.canStart(List.of(host, ready, new PlayerInfo(3, "c", false, true, true))));
+        assertFalse(MultiRoom.canStart(List.of(host, ready, new PlayerInfo(3, "c", false, true, false))));
+    }
+}
