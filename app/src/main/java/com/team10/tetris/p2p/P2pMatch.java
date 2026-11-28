@@ -58,6 +58,7 @@ public final class P2pMatch {
     private final GameEngine engine;
     private final GameController controller;
     private GameSnapshot opponent;
+    private int sentAttackSeq, sentAttackLines, receivedAttackSeq, receivedAttackLines;
     private long opponentSequence = -1;
     private long sentSequence;
     private int sinceSentMs;
@@ -194,8 +195,20 @@ public final class P2pMatch {
 
     /** 엔진이 만든 공격 줄을 상대에게 보낸다. */
     void sendAttack(AttackLines lines) {
-        if (result == null) channel.send(new AttackMessage(lines));
+        if (result != null) return;
+        channel.send(new AttackMessage(lines));
+        if (lines.isEmpty()) return;
+        sentAttackSeq++;
+        sentAttackLines = lines.size();
     }
+
+    /** 내가 공격을 보낸 횟수와 마지막 줄 수. 화면이 횟수가 바뀔 때마다 연출을 한 번 보여 준다. */
+    public int sentAttackSeq() { return sentAttackSeq; }
+    public int sentAttackLines() { return sentAttackLines; }
+
+    /** 상대 공격을 받아 엔진에 넣은 횟수와 마지막 줄 수. */
+    public int receivedAttackSeq() { return receivedAttackSeq; }
+    public int receivedAttackLines() { return receivedAttackLines; }
 
     private PlayerSide mySide() {
         return role == P2pRole.SERVER ? PlayerSide.PLAYER1 : PlayerSide.PLAYER2;
@@ -250,7 +263,13 @@ public final class P2pMatch {
                 opponent = board.snapshot();
             }
         } else if (message instanceof AttackMessage attack) {
-            if (result == null && !engine.isGameOver()) engine.receiveAttack(attack.lines());
+            if (result == null && !engine.isGameOver()) {
+                engine.receiveAttack(attack.lines());
+                if (!attack.lines().isEmpty()) {
+                    receivedAttackSeq++;
+                    receivedAttackLines = attack.lines().size();
+                }
+            }
             afterLocalChange();
         } else if (message instanceof TopOutMessage) {
             if (role != P2pRole.SERVER) return;
