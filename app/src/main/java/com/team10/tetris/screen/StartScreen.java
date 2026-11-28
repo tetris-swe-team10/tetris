@@ -40,55 +40,72 @@ public final class StartScreen extends BorderPane {
         // 부모 스타일시트(fonts.css의 *)가 장면 스타일시트보다 우선하므로, 표시 글꼴 규칙이 이기도록 같은 단계에 붙인다.
         getStylesheets().add(Objects.requireNonNull(
                 StartScreen.class.getResource("/com/team10/tetris/start-screen.css")).toExternalForm());
-        // V12 Wall Siege A1: 960x640 시안 좌표대로 배치하고 창 크기에 맞춰 통째로 줄이고 늘린다.
-        ImageView logo = new ImageView(new Image(Objects.requireNonNull(
-                StartScreen.class.getResource("/com/team10/tetris/wallsiege/logo-tetris.png")).toExternalForm()));
-        logo.setFitWidth(374); logo.setFitHeight(104);
-        logo.relocate(28, 22);
-        Label eyebrow = new Label("SEOULTECH / SOFTWARE ENGINEERING");
+        // V13 진격풍 시작 화면: 1180x750 시안 좌표대로 배치하고 창 크기에 맞춰 통째로 줄이고 늘린다.
+        Label titleTop = new Label("성벽");
+        Label titleBottom = new Label("테트리스");
+        for (Label title : new Label[] {titleTop, titleBottom}) {
+            title.getStyleClass().add("title");
+            title.setStyle("-fx-font-family: '" + com.team10.tetris.ui.AppFonts.TITLE_FAMILY + "';");
+        }
+        titleTop.relocate(60, -26);
+        titleBottom.relocate(60, 90);
+        Label eyebrow = new Label("WALL SIEGE TETRIS");
         eyebrow.getStyleClass().add("eyebrow");
-        eyebrow.relocate(40, 126);
+        eyebrow.setStyle("-fx-font-family: '" + com.team10.tetris.ui.AppFonts.NUMERIC_FAMILY + "';");
+        eyebrow.relocate(70, 286);
 
         menuButtons = menuActions.stream().map(this::createMenuButton).toList();
         Pane menu = new Pane();
         menu.getStyleClass().add("menu");
-        menu.setPrefSize(284, 372);
+        menu.setPrefSize(380, 346);
+        menu.setMinSize(380, 346);
+        menu.setMaxSize(380, 346);
         menu.getChildren().addAll(menuButtons);
         for (int i = 0; i < menuButtons.size(); i++) {
             Button button = menuButtons.get(i);
-            button.setMinSize(260, 48); button.setPrefSize(260, 48); button.setMaxSize(260, 48);
-            button.relocate(10, 12 + 58 * i);
+            button.setMinSize(332, 42); button.setPrefSize(332, 42); button.setMaxSize(332, 42);
+            button.relocate(24, 22 + 50 * i);
         }
         // 모서리 리벳 4개 (시안: 4px 원, #8a6a4a). JavaFX는 SVG 이미지를 읽지 못해 원으로 그린다.
-        for (double[] corner : new double[][] {{8, 8}, {272, 8}, {8, 360}, {272, 360}}) {
+        for (double[] corner : new double[][] {{8, 8}, {372, 8}, {8, 338}, {372, 338}}) {
             Circle rivet = new Circle(corner[0], corner[1], 2, Color.web("#8a6a4a"));
             rivet.setMouseTransparent(true);
             menu.getChildren().add(rivet);
         }
-        menu.relocate(28, 172);
+        menu.relocate(64, 340);
 
         Label guide = new Label("↑ ↓ / W S 이동  ·  Enter / Space 선택");
         guide.getStyleClass().add("guide");
-        guide.relocate(40, 594);
+        guide.relocate(64, 700);
+        Label credit = new Label("SeoulTech SE · Team 10");
+        credit.getStyleClass().add("credit");
+        credit.setStyle("-fx-font-family: '" + com.team10.tetris.ui.AppFonts.NUMERIC_FAMILY + "';");
+        credit.setPrefWidth(260);
+        credit.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        credit.relocate(860, 710);
 
-        // 메인 비주얼: 시안의 슬롯(402,0 · 600x524) 안에 14.62도 기울인 그림. 성벽 뒤, 로고·메뉴 앞쪽 아래에 둔다.
+        // 메인 비주얼: 시안의 슬롯(560,40 · 560x520) 안에 14.62도 기울인 그림. 성벽 뒤, 로고·메뉴 앞쪽 아래에 둔다.
         ImageView visual = new ImageView(new Image(Objects.requireNonNull(
                 StartScreen.class.getResource("/com/team10/tetris/wallsiege/menu-visual.png")).toExternalForm()));
         visual.setFitWidth(908.888); visual.setFitHeight(510.918);
         visual.relocate(-123 + 1008.429 / 2 - 908.888 / 2, -176 + 723.814 / 2 - 510.918 / 2);
         visual.setRotate(14.62);
         Pane slot = new Pane(visual);
-        slot.setPrefSize(600, 524);
-        slot.setMinSize(600, 524); slot.setMaxSize(600, 524);
-        slot.setClip(new Rectangle(600, 524));
-        slot.relocate(402, 0);
+        slot.setPrefSize(560, 520);
+        slot.setMinSize(560, 520); slot.setMaxSize(560, 520);
+        slot.setClip(new Rectangle(560, 520));
+        slot.relocate(560, 40);
         Region wall = new Region();
         wall.getStyleClass().add("start-wall");
-        DesignStage stage = new DesignStage();
+        Region shade = new Region();
+        shade.getStyleClass().add("start-shade");
+        shade.setPrefSize(560, 750);
+        shade.setMouseTransparent(true);
+        DesignStage stage = new DesignStage(1180, 750);
         Pane art = stage.layer(slot);
         art.setMouseTransparent(true);
         stage.fullBleed(wall);
-        stage.layer(logo, eyebrow, menu, guide);
+        stage.layer(shade, titleTop, titleBottom, eyebrow, menu, guide, credit);
         setCenter(stage);
 
         setFocusTraversable(true);
@@ -124,8 +141,9 @@ public final class StartScreen extends BorderPane {
 
         button.getStyleClass().add("menu-button");
         // fonts.css의 * 규칙이 CSS 파일의 글꼴 지정보다 우선하므로 기존 화면처럼 인라인으로 지정한다.
-        button.setStyle("-fx-font-family: 'Black Han Sans';");
+        button.setStyle("-fx-font-family: '" + com.team10.tetris.ui.AppFonts.HEADING_FAMILY + "';");
         button.setMaxWidth(Double.MAX_VALUE);
+        if (action == StartMenuAction.EXIT) button.getStyleClass().add("menu-exit");
         button.setDisable(handler == null);
         if (handler != null) {
             button.setOnAction(event -> handler.run());

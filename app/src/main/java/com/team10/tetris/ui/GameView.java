@@ -125,7 +125,7 @@ public class GameView extends BorderPane {
 
         Label title = text("성벽 테트리스", "v13-title", 60, 22);
         Label subtitle = text("WALL SIEGE TETRIS", "v13-cap", 62, 84);
-        subtitle.setStyle("-fx-font-size: 11px;");
+        subtitle.getStyleClass().add("fs-11");
 
         scoreLabel.getStyleClass().add("v13-num-big");
         scoreLabel.relocate(20, 34);
@@ -497,21 +497,22 @@ public class GameView extends BorderPane {
                     || classes.contains("v13-status") || classes.contains("v13-modal-eyebrow")
                     || classes.contains("v13-modal-num")) family = AppFonts.NUMERIC_FAMILY;
             else if (classes.contains("v13-head") || classes.contains("v13-sub") || classes.contains("v13-button")
-                    || classes.contains("v13-penalty") || classes.contains("v13-modal-button")) family = AppFonts.HEADING_FAMILY;
+                    || classes.contains("v13-penalty") || classes.contains("v13-modal-button")
+                    || classes.contains("v13-chip")) family = AppFonts.HEADING_FAMILY;
             if (family != null) labeled.setStyle("-fx-font-family: '" + family + "'; " + labeled.getStyle());
         }
         if (root instanceof javafx.scene.Parent parent)
             for (Node child : parent.getChildrenUnmodifiable()) applyV13Fonts(child);
     }
 
-    private static Label text(String value, String styleClass, double x, double y) {
+    static Label text(String value, String styleClass, double x, double y) {
         Label label = new Label(value);
         label.getStyleClass().add(styleClass);
         label.relocate(x, y);
         return label;
     }
 
-    private static Label keycap(String value, double x, double y, double width) {
+    static Label keycap(String value, double x, double y, double width) {
         Label key = text(value, "v13-key", x, y);
         key.setPrefSize(width, 28);
         key.setMinSize(width, 28);
@@ -521,7 +522,7 @@ public class GameView extends BorderPane {
     }
 
     /** V13 카드: 어두운 판 · 테두리 · 윗선 · 네 귀퉁이 못. 좌표는 카드 왼쪽 위 기준이다. */
-    private static Pane panel(double x, double y, double width, double height, Node... children) {
+    static Pane panel(double x, double y, double width, double height, Node... children) {
         Pane panel = new Pane();
         panel.getStyleClass().add("v13-panel");
         panel.setPrefSize(width, height);

@@ -24,7 +24,7 @@ class StartScreenLayoutTest {
         AtomicReference<Throwable> failure=new AtomicReference<>();
         Platform.runLater(()->{
             try {
-                for(int[] size:new int[][]{{960,720},{640,900},{1920,1080},{640,480}}) {
+                for(int[] size:new int[][]{{1180,750},{960,720},{640,900},{1920,1080},{640,480}}) {
                     StartScreen view=new StartScreen(Map.of(StartMenuAction.START_GAME,()->{},
                             StartMenuAction.OPEN_SETTINGS,()->{},StartMenuAction.OPEN_SCOREBOARD,()->{},
                             StartMenuAction.EXIT,()->{}),MenuKeyBindings.defaults());

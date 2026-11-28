@@ -10,6 +10,7 @@ import com.team10.tetris.achievement.AchievementManager;
 import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameEngine;
+import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.GameMode;
 import com.team10.tetris.game.versus.LocalVersusMatch;
 import com.team10.tetris.game.versus.VersusConfig;
@@ -193,7 +194,7 @@ public final class AppController {
         GameView view = new GameView(engine, settings);
         view.setOnSettingsRequested(() -> showPauseSettings(view));
         view.setOnMainMenuRequested(this::showStartMenu);
-        view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config));
+        view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config, engine.snapshot()));
         return view;
     }
 
@@ -269,13 +270,12 @@ public final class AppController {
         pane.getStyleClass().addAll("tetris-dialog", styleClass);
     }
 
-    private void showGameOver(int score, int clearedLines, GameConfig config) {
+    private void showGameOver(int score, int clearedLines, GameConfig config, GameSnapshot finalBoard) {
         GameOverView view = new GameOverView(scoreboardManager);
         view.setOnRestart(() -> showScreen(createGameView(config)));
         view.setOnMainMenu(this::showStartMenu);
-        view.setOnExit(Platform::exit);
         showScreen(view);
-        view.showResult(score, clearedLines, config);
+        view.showResult(score, clearedLines, config, finalBoard);
         AchievementToast.showAll(stage, achievements.recordScore(score));
     }
 
