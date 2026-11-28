@@ -75,4 +75,17 @@ class V13SettingsViewTest {
             capture(scene, "v13-settings-pause");
         });
     }
+    @Test void scoreResetConfirmSitsOverTheSettingsScreen() throws Exception {
+        fx(() -> {
+            GameSettings settings = new GameSettings(new SettingsManager(temp.resolve("settings.properties")));
+            SettingsScreen screen = new SettingsScreen(settings, mode -> { }, () -> { }, () -> { });
+            var dialog = com.team10.tetris.ui.V13Dialog.confirm("점수 초기화",
+                    "저장된 게임 기록을 모두 삭제합니다. 되돌릴 수 없어요. 계속할까요?", "취소", "삭제", () -> { }, () -> { });
+            javafx.scene.layout.StackPane host = new javafx.scene.layout.StackPane(screen, dialog.overlay());
+            Scene scene = show(host);
+            capture(scene, "v13-settings-confirm");
+            assertEquals(2, host.lookupAll(".v13-modal-button").size());
+        });
+    }
+
 }

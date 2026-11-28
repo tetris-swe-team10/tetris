@@ -258,3 +258,10 @@
 .settings-panel { -fx-padding: 10px 14px; }
 .settings-row { -fx-padding: 4px 6px; }
 .v13-seg { -fx-padding: 6px 14px; }
+.settings-row:focused-row {
+    -fx-background-color: rgba(224, 176, 96, 0.1);
+    -fx-border-color: transparent transparent transparent #e0b060;
+    -fx-border-width: 0 0 0 4px;
+}
+.settings-choice-row .v13-seg:focused { -fx-border-color: #e0b060; -fx-border-width: 2px; }
+.settings-actions .primary-button, .settings-actions .secondary-button { -fx-min-width: 164px; -fx-min-height: 52px; -fx-font-size: 15px; }

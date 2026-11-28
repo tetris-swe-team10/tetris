@@ -49,3 +49,5 @@
     -fx-background-color: #8f2519;
     -fx-text-fill: #120c0a;
 }
+
+.v13-bind-button { -fx-alignment: center-left; -fx-padding: 0 18px; -fx-min-height: 52px; }

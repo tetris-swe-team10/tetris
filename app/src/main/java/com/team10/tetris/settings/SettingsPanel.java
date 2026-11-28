@@ -44,6 +44,20 @@ public final class SettingsPanel extends VBox {
         setMinHeight(VBox.USE_PREF_SIZE);
 
         rebuild();
+        // 포커스가 있는 줄 왼쪽에 금색 막대(V13)
+        sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (scene != null) scene.focusOwnerProperty().addListener((o, before, focus) -> markFocusedRow(focus));
+        });
+    }
+
+    private static final javafx.css.PseudoClass FOCUSED_ROW = javafx.css.PseudoClass.getPseudoClass("focused-row");
+
+    private void markFocusedRow(Node focus) {
+        for (Node row : lookupAll(".settings-row")) {
+            boolean inside = false;
+            for (Node cursor = focus; cursor != null; cursor = cursor.getParent()) if (cursor == row) inside = true;
+            row.pseudoClassStateChanged(FOCUSED_ROW, inside);
+        }
     }
 
     private void rebuild() {
@@ -224,28 +238,28 @@ public final class SettingsPanel extends VBox {
         return rowOf(section, changeButton);
     }
 
+    /** 켜기/끄기: 시안(V13)의 OFF|ON 두 칸 선택. Enter는 선택된 칸이면 반대로 바꾸고, 아니면 그 칸을 고른다. */
     private VBox createToggleSection(
             String title,
             String description,
             boolean selected,
             Consumer<Boolean> onChanged) {
         VBox text = createSection(title, description);
-        ToggleButton toggle = new ToggleButton();
-        toggle.getStyleClass().add("switch-button");
-        toggle.setMinWidth(Region.USE_PREF_SIZE);
-        toggle.setSelected(selected);
-        updateToggleText(toggle);
-        toggle.setOnAction(event -> {
-            onChanged.accept(toggle.isSelected());
-            updateToggleText(toggle);
-        });
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox row = new HBox(16, text, spacer, toggle);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.getStyleClass().add("settings-row");
-        return new VBox(row);
+        ToggleGroup group = new ToggleGroup();
+        ToggleButton off = new ToggleButton("OFF");
+        ToggleButton on = new ToggleButton("ON");
+        for (ToggleButton button : new ToggleButton[] {off, on}) {
+            button.getStyleClass().add("v13-seg");
+            button.setToggleGroup(group);
+            button.setMinWidth(56);
+        }
+        off.setSelected(!selected);
+        on.setSelected(selected);
+        off.setOnAction(event -> { off.setSelected(true); onChanged.accept(false); });
+        on.setOnAction(event -> { on.setSelected(true); onChanged.accept(true); });
+        HBox segment = new HBox(4, off, on);
+        segment.getStyleClass().addAll("settings-choice-row", "settings-switch-row");
+        return rowOf(text, segment);
     }
 
     /** 화면 하단: 복귀 버튼은 왼쪽, 저장·초기화는 오른쪽에 배치한다. */
@@ -281,6 +295,7 @@ public final class SettingsPanel extends VBox {
         actions.getChildren().addAll(spacer, save, reset);
         actions.setId("settings-footer");
         actions.getStyleClass().add("settings-actions");
+        persistenceStatus.setGraphic(new javafx.scene.shape.Circle(5, javafx.scene.paint.Color.web("#6fbf5a")));
         persistenceStatus.setId("settings-save-status");
         persistenceStatus.setWrapText(true); persistenceStatus.getStyleClass().add("settings-description");
         persistenceStatus.visibleProperty().bind(persistenceStatus.textProperty().isNotEmpty());
@@ -310,7 +325,4 @@ public final class SettingsPanel extends VBox {
         return section;
     }
 
-    private void updateToggleText(ToggleButton toggle) {
-        toggle.setText(toggle.isSelected() ? "ON" : "OFF");
-    }
 }
