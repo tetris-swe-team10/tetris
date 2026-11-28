@@ -1,0 +1,145 @@
+package com.team10.tetris.chat;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+
+import com.team10.tetris.chat.ChatSession.Result;
+import com.team10.tetris.net.ChatMessage;
+import com.team10.tetris.net.ConnectionChannel;
+import com.team10.tetris.net.EmojiMessage;
+import com.team10.tetris.net.LinkedFakeChannels;
+import com.team10.tetris.net.NetMessage;
+import com.team10.tetris.net.ReadyChanged;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ChatSessionTest {
+    private final AtomicLong now = new AtomicLong(10_000);
+    private LinkedFakeChannels link;
+    private ChatSession mine;
+    private ChatSession theirs;
+
+    @BeforeEach
+    void connect() {
+        link = new LinkedFakeChannels();
+        mine = new ChatSession(link.server(), now::get);
+        theirs = new ChatSession(link.client(), now::get);
+    }
+
+    @Test
+    void textAndEmojiReachThePeerAndAreLoggedOnBothSides() {
+        assertEquals(Result.SENT, mine.sendText("  안녕하세요  "));
+        now.addAndGet(ChatSession.MIN_INTERVAL_MS);
+        assertEquals(Result.SENT, mine.sendEmoji(ChatEmoji.FIRE));
+
+        assertEquals(2, theirs.entries().size());
+        assertEquals("안녕하세요", theirs.entries().get(0).text());
+        assertFalse(theirs.entries().get(0).mine());
+        assertEquals(ChatEmoji.FIRE, theirs.entries().get(1).emoji());
+        assertTrue(mine.entries().get(0).mine(), "내가 보낸 것도 내 기록에 남는다");
+        assertEquals(2, mine.entries().size());
+    }
+
+    @Test
+    void sendingTooOftenEmptyOrTooLongIsRefused() {
+        assertEquals(Result.SENT, mine.sendText("하나"));
+        assertEquals(Result.TOO_FAST, mine.sendText("둘"), "글·이모티콘 합쳐 1초에 한 번");
+        assertEquals(Result.TOO_FAST, mine.sendEmoji(ChatEmoji.SMILE));
+        now.addAndGet(ChatSession.MIN_INTERVAL_MS - 1);
+        assertEquals(Result.TOO_FAST, mine.sendText("셋"));
+        now.addAndGet(1);
+        assertEquals(Result.SENT, mine.sendText("넷"));
+        assertEquals(Result.EMPTY, mine.sendText("   \n\t "), "공백뿐인 글은 보내지 않는다");
+        now.addAndGet(ChatSession.MIN_INTERVAL_MS);
+        assertEquals(Result.TOO_LONG, mine.sendText("가".repeat(ChatSession.MAX_TEXT + 1)));
+        assertEquals(Result.SENT, mine.sendText("가".repeat(ChatSession.MAX_TEXT)), "너무 긴 글은 빈도 제한을 쓰지 않는다");
+        assertEquals(3, theirs.entries().size(), "거부된 것은 상대에게 가지 않는다");
+    }
+
+    @Test
+    void messagesThatAreNotChatPassThroughInOrderEvenWhenTheHandlerComesLate() {
+        mine.sendText("채팅");
+        link.client().close();
+        LinkedFakeChannels second = new LinkedFakeChannels();
+        ChatSession a = new ChatSession(second.server(), now::get);
+        ChatSession b = new ChatSession(second.client(), now::get);
+        a.send(new ReadyChanged(true));
+        a.sendText("중간 채팅");
+        now.addAndGet(ChatSession.MIN_INTERVAL_MS);
+        a.send(new ReadyChanged(false));
+
+        List<NetMessage> seen = new ArrayList<>();
+        b.setOnMessage(seen::add);
+        assertEquals(List.of(new ReadyChanged(true), new ReadyChanged(false)), seen, "채팅은 빼고 순서대로 보관했다가 전달");
+        assertEquals("중간 채팅", b.entries().get(0).text(), "채팅은 핸들러가 없어도 바로 기록");
+    }
+
+    @Test
+    void replacingTheHandlerWhileDeliveringSendsTheNextMessageToTheNewOne() {
+        List<String> first = new ArrayList<>(), later = new ArrayList<>();
+        theirs.setOnMessage(message -> {
+            first.add("a");
+            theirs.setOnMessage(next -> later.add("b"));
+        });
+        mine.send(new ReadyChanged(true));
+        mine.send(new ReadyChanged(false));
+        assertEquals(List.of("a"), first);
+        assertEquals(List.of("b"), later);
+    }
+
+    @Test
+    void controlCharactersAreStrippedAndBadIncomingIsDropped() {
+        ConnectionChannel raw = link.server();
+        raw.send(new ChatMessage("a\nb\u0007c"));
+        raw.send(new ChatMessage("   "));
+        raw.send(new ChatMessage("나".repeat(ChatSession.MAX_TEXT + 1)));
+        raw.send(new EmojiMessage("HACK"));
+        raw.send(new EmojiMessage("THUMBS_UP"));
+        // 위 메시지는 mine이 감싼 서버 채널로 보냈으므로 theirs가 받는다.
+        assertEquals(2, theirs.entries().size());
+        assertEquals("abc", theirs.entries().get(0).text());
+        assertEquals(ChatEmoji.THUMBS_UP, theirs.entries().get(1).emoji());
+    }
+
+    @Test
+    void mutingStopsRecordingThePeersChatButNotTheGameMessages() {
+        theirs.setMuted(true);
+        List<NetMessage> seen = new ArrayList<>();
+        theirs.setOnMessage(seen::add);
+        mine.sendText("안 보임");
+        now.addAndGet(ChatSession.MIN_INTERVAL_MS);
+        mine.sendEmoji(ChatEmoji.BOOM);
+        mine.send(new ReadyChanged(true));
+        assertTrue(theirs.entries().isEmpty());
+        assertEquals(List.of(new ReadyChanged(true)), seen, "게임 메시지는 계속 전달");
+        theirs.setMuted(false);
+        now.addAndGet(ChatSession.MIN_INTERVAL_MS);
+        mine.sendText("보임");
+        assertEquals("보임", theirs.entries().get(0).text());
+    }
+
+    @Test
+    void disconnectedChannelRefusesAndTheLogKeepsOnlyTheLatest() {
+        for (int i = 0; i < ChatSession.MAX_LOG + 5; i++) {
+            mine.sendText("m" + i);
+            now.addAndGet(ChatSession.MIN_INTERVAL_MS);
+        }
+        assertEquals(ChatSession.MAX_LOG, mine.entries().size());
+        assertEquals("m5", mine.entries().get(0).text(), "오래된 것부터 버린다");
+        mine.close();
+        now.addAndGet(ChatSession.MIN_INTERVAL_MS);
+        assertEquals(Result.DISCONNECTED, mine.sendText("끊김 뒤"));
+    }
+
+    @Test
+    void updateListenerFiresOnRecordAndOnMute() {
+        List<String> events = new ArrayList<>();
+        theirs.setOnUpdate(() -> events.add("u"));
+        mine.sendText("hi");
+        theirs.setMuted(true);
+        assertEquals(2, events.size());
+    }
+}

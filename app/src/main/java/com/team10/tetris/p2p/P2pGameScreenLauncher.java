@@ -26,6 +26,7 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
     private final GameKeyBindings keys;
     private final boolean colorBlind;
     private final Consumer<P2pMatch.Outcome> onOutcome;
+    private final com.team10.tetris.chat.ChatSession chat;
 
     /**
      * @param showScreen 화면 전환 방법
@@ -39,10 +40,17 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
     /** @param onOutcome 승패가 정해졌을 때 한 번 받는다(도전과제 기록용) */
     public P2pGameScreenLauncher(Consumer<Parent> showScreen, GameKeyBindings keys, boolean colorBlind,
             Consumer<P2pMatch.Outcome> onOutcome) {
+        this(showScreen, keys, colorBlind, onOutcome, null);
+    }
+
+    /** @param chat 있으면 게임 화면에도 채팅을 붙인다(대기실과 같은 기록) */
+    public P2pGameScreenLauncher(Consumer<Parent> showScreen, GameKeyBindings keys, boolean colorBlind,
+            Consumer<P2pMatch.Outcome> onOutcome, com.team10.tetris.chat.ChatSession chat) {
         this.showScreen = Objects.requireNonNull(showScreen);
         this.keys = Objects.requireNonNull(keys);
         this.colorBlind = colorBlind;
         this.onOutcome = Objects.requireNonNull(onOutcome);
+        this.chat = chat;
     }
 
     @Override
@@ -51,7 +59,7 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
         match.install();
         CanvasBoardRenderer renderer = new CanvasBoardRenderer();
         renderer.setPalette(BlockPalette.of(colorBlind));
-        P2pGameView view = new P2pGameView(match, renderer, keys, exit::returnToLobby, exit::returnToP2pStart);
+        P2pGameView view = new P2pGameView(match, renderer, keys, exit::returnToLobby, exit::returnToP2pStart, chat);
         view.setOnOutcome(onOutcome);
         showScreen.accept(view);
         view.requestFocus();

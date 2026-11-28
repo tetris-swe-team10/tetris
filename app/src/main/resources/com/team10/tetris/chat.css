@@ -1,0 +1,52 @@
+/* 채팅 조각(대기실·P2P 게임 공용). 색은 p2p 테마와 같다: 어두운 바탕 · 금색 강조 */
+.chat-panel {
+    -fx-background-color: rgba(26, 20, 17, 0.92);
+    -fx-border-color: #6a5240;
+    -fx-border-width: 2;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+.chat-line { -fx-font-family: "Noto Sans KR"; -fx-font-size: 13px; -fx-text-fill: #f2e6d0; }
+.chat-mine { -fx-text-fill: #e0b060; }
+.chat-theirs { -fx-text-fill: #f2e6d0; }
+.chat-hint { -fx-font-family: "Noto Sans KR"; -fx-font-size: 12px; -fx-text-fill: #b8a890; }
+.chat-hint-error { -fx-text-fill: #ff8a78; }
+.chat-input {
+    -fx-background-color: #0e0a08;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-text-fill: #f2e6d0;
+    -fx-prompt-text-fill: #7a6a58;
+    -fx-highlight-fill: #8f2519;
+    -fx-font-family: "Noto Sans KR";
+    -fx-font-size: 13px;
+    -fx-padding: 0 8 0 8;
+}
+.chat-input:focused { -fx-border-color: #e0b060; }
+.chat-send, .chat-mute {
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-family: "Noto Sans KR";
+    -fx-font-size: 12px;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.chat-send:hover, .chat-mute:hover, .chat-emoji:hover { -fx-border-color: #e0b060; }
+.chat-mute:selected { -fx-background-color: #8f2519; -fx-border-color: #e0b060; }
+.chat-emoji {
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-font-size: 15px;
+    -fx-text-fill: #f2e6d0;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
