@@ -168,14 +168,10 @@ public final class AppController {
     private void showVersus(VersusConfig config) {
         var renderer = new CanvasBoardRenderer();
         renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
-        LocalVersusMatch match = new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config));
-        LocalVersusView view = new LocalVersusView(match, renderer, () -> showVersus(config), this::showStartMenu);
-        view.setOnFinished(result -> {
-            menuMusic.pause();
-            rewardPoints(com.team10.tetris.shop.ShopRules.pointsForVersus(result,
-                    match.snapshot(com.team10.tetris.game.versus.PlayerSide.PLAYER1).score(),
-                    match.snapshot(com.team10.tetris.game.versus.PlayerSide.PLAYER2).score()));
-        });
+        LocalVersusView view = new LocalVersusView(
+                new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
+                () -> showVersus(config), this::showStartMenu);
+        view.setOnFinished(result -> menuMusic.pause());
         showScreen(view);
     }
 
