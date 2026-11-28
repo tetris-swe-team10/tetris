@@ -288,6 +288,24 @@ class MultiRoomTest {
 
     // ---- 탈락·순위 ----
 
+    @Test void missingFinalScoreTimesOutWithoutUsingOldBoardScore() {
+        List<Player> players = readyRoom(2);
+        Player host = players.get(0);
+        host.send(new SelectConfig(new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 1)));
+        players.get(1).send(new SetReady(true));
+        players.get(2).send(new SetReady(true));
+        host.send(new StartRequest());
+        players.get(2).send(board(0, 99999, 0));
+        room.advance(1000);
+        long round = host.last(CollectFinalScores.class).roundId();
+        host.send(new FinalScore(round, 10));
+        players.get(1).send(new FinalScore(round, 20));
+        room.advance(5000);
+        assertFalse(room.inGame());
+        assertEquals(ConnectionState.DISCONNECTED, players.get(2).channel.state());
+        assertEquals(players.get(1).id, host.last(MatchEnd.class).standings().get(0).playerId());
+    }
+
     @Test
     void placesFollowEliminationOrderAndLastSurvivorWins() {
         List<Player> players = startedRoom(3);
@@ -355,10 +373,20 @@ class MultiRoomTest {
         room.advance(VersusConfig.DEFAULT_TIME_LIMIT_SECONDS * 1000 - 1);
         assertTrue(room.inGame());
         room.advance(MultiRoom.TICK_MS);
+          assertTrue(room.inGame(), "최신 보드가 아니라 생존자의 확정 점수를 기다린다");
+          long round = host.last(CollectFinalScores.class).roundId();
+          host.send(new FinalScore(round, 300));
+          host.send(new FinalScore(round, 99_999));
+          host.send(board(1, 99_999, 0));
+          players.get(1).send(new FinalScore(round + 1, 99_999));
+          players.get(1).send(new FinalScore(round, 900));
+          assertTrue(room.inGame());
+          players.get(2).send(new FinalScore(round, 300));
         assertFalse(room.inGame());
         List<Standing> standings = host.last(MatchEnd.class).standings();
         assertEquals(List.of(1, 2, 2, 4), standings.stream().map(Standing::place).toList());
         assertEquals(players.get(1).id, standings.get(0).playerId());
+          assertEquals(900, standings.get(0).score(), "종료 직전 확정 점수 반영");
         assertEquals(players.get(3).id, standings.get(3).playerId(), "먼저 탈락한 사람은 점수가 높아도 꼴찌");
     }
 

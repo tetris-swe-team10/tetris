@@ -67,6 +67,8 @@ public final class MultiMatch {
     private long remainingMs;
     private boolean reportedTopOut;
     private boolean disconnected;
+    private boolean timeExpired;
+    private long answeredRound = -1;
     private List<Standing> standings;
     private Runnable onChange = () -> { };
 
@@ -99,7 +101,7 @@ public final class MultiMatch {
 
     /** 내 조작. 막혔거나 끝났으면 무시한다. */
     public void handle(GameCommand command) {
-        if (finished() || engine.isGameOver()) return;
+        if (finished() || engine.isGameOver() || timeExpired) return;
         controller.handle(command);
         afterLocalChange();
     }
@@ -109,11 +111,13 @@ public final class MultiMatch {
         if (elapsedMs < 0) throw new IllegalArgumentException("Negative elapsed time");
         ageAttacks(elapsedMs);
         if (finished()) return;
-        if (!engine.isGameOver()) controller.advance(elapsedMs);
+        if (!engine.isGameOver() && !timeExpired)
+            controller.advance(remainingMs >= 0 ? (int) Math.min(elapsedMs, remainingMs) : elapsedMs);
         if (remainingMs > 0) remainingMs = Math.max(0, remainingMs - elapsedMs);
         sinceSentMs += elapsedMs;
         if (sinceSentMs >= P2pMatch.BOARD_SEND_INTERVAL_MS && !engine.isGameOver()) sendBoard();
         afterLocalChange();
+        if (remainingMs == 0) settleFinalScore();
     }
 
     // ---- 조회 ----
@@ -200,7 +204,14 @@ public final class MultiMatch {
     // ---- 내부 ----
 
     private void sendAttack(AttackLines lines) {
-        if (!finished() && !engine.isGameOver()) channel.send(new SendAttack(lines, MultiProtocol.AUTO_TARGET));
+        if (!finished() && !engine.isGameOver() && !timeExpired) channel.send(new SendAttack(lines, MultiProtocol.AUTO_TARGET));
+    }
+
+    private void settleFinalScore() {
+        if (timeExpired) return;
+        timeExpired = true;
+        engine.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
+        sendBoard();
     }
 
     private void sendBoard() {
@@ -232,8 +243,14 @@ public final class MultiMatch {
                 sequences.put(board.playerId(), board.sequence());
                 boards.put(board.playerId(), board.snapshot());
             }
+        } else if (message instanceof MultiProtocol.CollectFinalScores collect) {
+            if (!finished() && config.rule() == VersusRule.TIME_LIMIT && collect.roundId() > answeredRound) {
+                answeredRound = collect.roundId();
+                settleFinalScore();
+                channel.send(new MultiProtocol.FinalScore(collect.roundId(), engine.getScore()));
+            }
         } else if (message instanceof IncomingAttack attack) {
-            if (!finished() && !engine.isGameOver()) engine.receiveAttack(attack.lines());
+            if (!finished() && !engine.isGameOver() && !timeExpired) engine.receiveAttack(attack.lines());
         } else if (message instanceof AttackRouted routed) {
             attacks.add(new AttackEvent(routed.fromId(), routed.toId(), routed.lineCount(), 0));
         } else if (message instanceof PlayerOut out) {
