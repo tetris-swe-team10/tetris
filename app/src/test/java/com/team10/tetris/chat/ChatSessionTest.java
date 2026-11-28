@@ -47,7 +47,7 @@ class ChatSessionTest {
     void sendingTooOftenEmptyOrTooLongIsRefused() {
         assertEquals(Result.SENT, mine.sendText("하나"));
         assertEquals(Result.TOO_FAST, mine.sendText("둘"), "글·이모티콘 합쳐 1초에 한 번");
-        assertEquals(Result.TOO_FAST, mine.sendEmoji(ChatEmoji.SMILE));
+        assertEquals(Result.TOO_FAST, mine.sendEmoji(ChatEmoji.LAUGH));
         now.addAndGet(ChatSession.MIN_INTERVAL_MS - 1);
         assertEquals(Result.TOO_FAST, mine.sendText("셋"));
         now.addAndGet(1);
@@ -111,7 +111,7 @@ class ChatSessionTest {
         theirs.setOnMessage(seen::add);
         mine.sendText("안 보임");
         now.addAndGet(ChatSession.MIN_INTERVAL_MS);
-        mine.sendEmoji(ChatEmoji.BOOM);
+        mine.sendEmoji(ChatEmoji.THUMBS_DOWN);
         mine.send(new ReadyChanged(true));
         assertTrue(theirs.entries().isEmpty());
         assertEquals(List.of(new ReadyChanged(true)), seen, "게임 메시지는 계속 전달");
@@ -172,5 +172,13 @@ class ChatSessionTest {
         first.setMyNickname("끊김 뒤");
         assertEquals("끊김 뒤", first.myName(), "끊긴 뒤에는 보내지 않지만 내 이름은 바뀐다");
         assertEquals("먼저", late.peerName());
+    }
+
+    @Test
+    void emojiServerIdsMatchTheSharedNamesAndTheSixAreInOrder() {
+        assertEquals(List.of("thumbs_up", "thumbs_down", "cry", "laugh", "fire", "question"),
+                java.util.Arrays.stream(ChatEmoji.values()).map(ChatEmoji::serverId).toList());
+        assertEquals("붐따", ChatEmoji.THUMBS_DOWN.label());
+        assertEquals("👎", ChatEmoji.THUMBS_DOWN.glyph());
     }
 }

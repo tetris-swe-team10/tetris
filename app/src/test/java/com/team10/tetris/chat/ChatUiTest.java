@@ -189,7 +189,7 @@ class ChatUiTest {
                 assertFalse(panel.inputField().isVisible(), "Esc로 입력칸을 닫는다");
 
                 press(view, KeyCode.F2);
-                assertEquals(ChatEmoji.BOOM, peer.entries().get(peer.entries().size() - 1).emoji(), "F2는 두 번째 이모티콘");
+                assertEquals(ChatEmoji.THUMBS_DOWN, peer.entries().get(peer.entries().size() - 1).emoji(), "F2는 두 번째 이모티콘");
                 assertEquals(col, match.mySnapshot().currentBlock().col());
 
                 now.addAndGet(ChatSession.MIN_INTERVAL_MS);
