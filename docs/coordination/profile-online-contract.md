@@ -55,7 +55,8 @@ interface ProfileStore {
 ## 결정과 구현 상태
 
 - [x] 사용자 위임으로 단일 계약 결정·문서화: A/Codex, 2026-11-28
-- [ ] Claude 확인/원격 코드 반영: Claude가 작성
+- [x] Claude 확인: 2026-11-28, [R-A-005 응답](requests/R-A-005.md)
+- [ ] Claude 원격 코드 병합: PR #140·#143(프로필·상점), #135(채팅), #155(음악) 병합 대기
 - [x] Codex #141의 독립 타입을 Claude 동일 파일로 교체, 토큰 없는 PublicProfile/OnlineProfileSync 연결·기존 파일 호환 구현
 - [x] LocalProfileStore→실제 TCP 서버→구매/장착→서버/로컬 재시작 복구 자동 검증
 - [ ] Claude 최종 설정/상점 메모리 캐시까지 동일 ProfileStore로 연결 및 동료 리뷰
