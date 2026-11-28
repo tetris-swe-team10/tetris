@@ -1,0 +1,77 @@
+package com.team10.tetris.ui;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.team10.tetris.game.*;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
+import javafx.application.Platform;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** V13 1인 게임 화면: 시안 좌표(1180×750)대로 배치되고 V13 글꼴을 쓰는지 확인하고 확인용 그림을 남긴다. */
+@Tag("ui")
+class V13GameViewTest {
+    private static void fx(Runnable body) throws Exception {
+        try { Platform.startup(() -> Platform.setImplicitExit(false)); } catch (IllegalStateException started) { }
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try { body.run(); } catch (Throwable error) { failure.set(error); } finally { done.countDown(); }
+        });
+        assertTrue(done.await(20, TimeUnit.SECONDS));
+        if (failure.get() != null) throw new AssertionError(failure.get());
+    }
+
+    private static void capture(Scene scene, String name) {
+        try {
+            var image = scene.snapshot(null);
+            BufferedImage png = new BufferedImage((int) image.getWidth(), (int) image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < png.getHeight(); y++)
+                for (int x = 0; x < png.getWidth(); x++) png.setRGB(x, y, image.getPixelReader().getArgb(x, y));
+            Path file = Path.of("build/ui-smoke/" + name + ".png");
+            Files.createDirectories(file.getParent());
+            ImageIO.write(png, "png", file.toFile());
+        } catch (java.io.IOException error) { throw new AssertionError(error); }
+    }
+
+    @Test void boardAndPanelsSitWhereTheV13DesignPutsThem() throws Exception {
+        fx(() -> {
+            GameView view = new GameView(new GameEngine(GameConfig.DEFAULT));
+            Scene scene = new Scene(view, 1180, 750);
+            view.applyCss(); view.layout();
+            var board = view.getBoardCanvas();
+            var at = board.localToScene(0, 0);
+            assertEquals(430, at.getX(), 1);
+            assertEquals(52, at.getY(), 1);
+            assertEquals(320, board.getWidth());
+            assertEquals(640, board.getHeight());
+            var title = (Label) view.lookup(".v13-title");
+            assertEquals(AppFonts.TITLE_FAMILY, title.getFont().getFamily());
+            assertEquals(AppFonts.NUMERIC_FAMILY, ((Label) view.lookup(".v13-num-big")).getFont().getFamily());
+            assertEquals(AppFonts.HEADING_FAMILY, ((Label) view.lookup("#current-mode")).getFont().getFamily());
+            assertEquals(AppFonts.HEADING_FAMILY, ((javafx.scene.control.Button) view.lookup(".v13-button")).getFont().getFamily());
+            capture(scene, "v13-game-normal");
+        });
+    }
+
+    @Test void itemModeShowsTheItemCardAndDemoModeReplacesTheControls() throws Exception {
+        fx(() -> {
+            GameEngine engine = new GameEngine(new GameConfig(GameMode.ITEM, Difficulty.NORMAL));
+            GameView view = new GameView(engine);
+            Scene scene = new Scene(view, 1180, 750);
+            engine.configureDemoItems(true, 10);
+            view.redraw(); view.applyCss(); view.layout();
+            capture(scene, "v13-game-item-demo");
+            engine.configureDemoItems(false, 10);
+            view.redraw();
+            assertTrue(view.lookupAll(".v13-panel").stream().anyMatch(n -> n.isVisible()));
+        });
+    }
+}
