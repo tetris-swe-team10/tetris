@@ -276,11 +276,6 @@
     -fx-alignment: center;
 }
 
-.pause-settings-dialog {
-    -fx-padding: 24px 28px;
-    -fx-spacing: 10px;
-}
-
 .settings-actions .button {
     -fx-min-height: 40px;
     -fx-font-family: "Black Han Sans";
@@ -342,4 +337,9 @@
 
 .settings-screen:short-window .settings-row {
     -fx-min-height: 51px;
+}
+
+.pause-settings-dialog {
+    -fx-padding: 24px 28px;
+    -fx-spacing: 10px;
 }

@@ -8,6 +8,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Separator;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
@@ -57,6 +58,7 @@ public final class SettingsPanel extends VBox {
                 createControlsSection(onKeyChangeRequested),
                 createToggleSection(
                         "색맹 모드",
+                        "색상 외에도 블록을 쉽게 구분할 수 있도록 표시합니다.",
                         settings.isColorBlindMode(),
                         settings::setColorBlindMode),
                 createToggleSection(
@@ -204,6 +206,11 @@ public final class SettingsPanel extends VBox {
             String title,
             boolean selected,
             Consumer<Boolean> onChanged) {
+        return createToggleSection(title, null, selected, onChanged);
+    }
+
+    private VBox createToggleSection(String title, String description, boolean selected,
+            Consumer<Boolean> onChanged) {
         VBox text = createSection(title);
         ToggleGroup group = new ToggleGroup();
         ToggleButton off = new ToggleButton("OFF");
@@ -211,6 +218,7 @@ public final class SettingsPanel extends VBox {
         for (ToggleButton button : new ToggleButton[] {off, on}) {
             button.setToggleGroup(group);
             button.setAccessibleText(title + " " + button.getText());
+            if (description != null) button.setAccessibleHelp(description);
         }
         off.setSelected(!selected);
         on.setSelected(selected);
@@ -254,12 +262,13 @@ public final class SettingsPanel extends VBox {
                 persistenceStatus.setText("설정 초기화에 실패했습니다. 기존 설정을 유지합니다.");
             }
         });
+        Region spacer = persistenceStatus;
+        spacer.setMinWidth(0);
+        spacer.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox actions = new HBox(10);
         actions.getChildren().addAll(navigationButtons);
-        persistenceStatus.setMinWidth(0);
-        persistenceStatus.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(persistenceStatus, Priority.ALWAYS);
-        actions.getChildren().addAll(persistenceStatus, save, reset);
+        actions.getChildren().addAll(spacer, save, reset);
         actions.setId("settings-footer");
         actions.getStyleClass().add("settings-actions");
         persistenceStatus.setId("settings-save-status");
