@@ -100,6 +100,7 @@ public class GameView extends BorderPane {
                 Board.WIDTH * CELL_SIZE,
                 Board.HEIGHT * CELL_SIZE);
 
+        boardCanvas.setId("game-board");
         nextCanvas = new Canvas(84, 84);
 
         // V12 Wall Siege B4(몰입형 미니멀): 960x640 시안 좌표대로 배치하고 창 크기에 맞춰 통째로 줄이고 늘린다. 스크롤 없음.
