@@ -61,6 +61,14 @@ class V13SettingsViewTest {
             var preview = screen.lookup(".settings-preview");
             assertNotNull(preview);
             assertEquals(2, preview.lookupAll("Canvas").size());
+            var current = preview.lookupAll(".settings-palette-current").stream()
+                    .filter(javafx.scene.Node::isVisible).toList();
+            assertEquals(1, current.size());
+            settings.setColorBlindMode(true);
+            var after = preview.lookupAll(".settings-palette-current").stream()
+                    .filter(javafx.scene.Node::isVisible).toList();
+            assertEquals(1, after.size());
+            assertNotSame(current.getFirst(), after.getFirst());
             capture(scene, "v13-settings");
         });
     }

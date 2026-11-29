@@ -241,6 +241,7 @@ class SettingsAdditionsUiTest {
             GameSettings restored = new GameSettings(new SettingsManager(temp.resolve("settings.properties")));
             new com.team10.tetris.controller.AppController(stage, restored,
                     new com.team10.tetris.score.ScoreboardManager(temp.resolve("scores.tsv"))).start();
+            assertInstanceOf(com.team10.tetris.screen.StartScreen.class, stage.getScene().getRoot());
             assertTrue(stage.getWidth() < 800);
             assertTrue(stage.getHeight() > stage.getWidth());
             assertEquals(javafx.scene.input.KeyCombination.NO_MATCH, stage.getFullScreenExitKeyCombination());

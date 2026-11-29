@@ -453,12 +453,13 @@ public class GameEngine {
     public String getClearBanner() { return clearBanner; }
     public int getClearBannerSeq() { return clearBannerSeq; }
 
-    /** 회전이 막히면 제자리 → 좌우 1·2칸 → 위 1칸(바닥 킥) 순으로 밀어 넣어 본다. 모두 막히면 회전하지 않는다. */
-    private static final int[][] KICKS = {{0, 0}, {0, -1}, {0, 1}, {0, -2}, {0, 2}, {-1, 0}, {-1, -1}, {-1, 1}};
+    /** 회전이 막히면 제자리 → 좌우 1·2칸(I 블록은 3칸까지) → 위 1칸(바닥 킥) 순으로 밀어 넣어 본다. 모두 막히면 회전하지 않는다. */
+    private static final int[][] KICKS = {{0, 0}, {0, -1}, {0, 1}, {0, -2}, {0, 2}, {0, -3}, {0, 3}, {-1, 0}, {-1, -1}, {-1, 1}};
     public boolean rotateClockwise() {
         if (state != GameState.PLAYING || penalties.rotationLocked() || !currentBlock.canRotate()) return false;
         currentBlock.rotateClockwise();
         for (int[] kick : modernRules ? KICKS : new int[][] {{0, 0}}) {
+            if (Math.abs(kick[1]) == 3 && currentBlock.getType() != TetrominoType.I) continue;
             currentBlock.move(kick[0], kick[1]);
             if (board.canPlace(currentBlock)) { lastMoveRotation = true; return true; }
             currentBlock.move(-kick[0], -kick[1]);

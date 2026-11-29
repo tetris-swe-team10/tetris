@@ -1,22 +1,21 @@
 package com.team10.tetris.settings;
 
-import java.util.Objects;
-
 import com.team10.tetris.game.Tetromino;
 import com.team10.tetris.game.TetrominoType;
 
+import com.team10.tetris.ui.BlockPalette;
+import com.team10.tetris.ui.CanvasBoardRenderer;
+
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
-import javafx.scene.image.Image;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 /** Block and keyboard reference alongside the settings list. */
 final class SettingsPreview extends VBox {
-    SettingsPreview() {
+    SettingsPreview(GameSettings settings) {
         super(8);
         getStyleClass().addAll("settings-panel", "settings-preview");
         setMinWidth(USE_PREF_SIZE);
@@ -24,8 +23,7 @@ final class SettingsPreview extends VBox {
         getChildren().addAll(
                 label("PREVIEW", "settings-eyebrow"),
                 label("블록 미리보기", "settings-section-title"),
-                label("기본", "settings-description"),
-                blocks(),
+                blocks(settings),
                 new Separator(),
                 label("KEYS", "settings-eyebrow"),
                 key("↑ ↓", "항목 이동"), key("← →", "옵션 이동"),
@@ -35,9 +33,7 @@ final class SettingsPreview extends VBox {
         getChildren().add(note);
     }
 
-    private static VBox blocks() {
-        Image tiles = new Image(Objects.requireNonNull(
-                SettingsPreview.class.getResourceAsStream("/com/team10/tetris/wallsiege/settings-preview.png")));
+    private static VBox blocks(GameSettings settings) {
         TetrominoType[] types = {TetrominoType.I, TetrominoType.O, TetrominoType.T, TetrominoType.S,
                 TetrominoType.Z, TetrominoType.J, TetrominoType.L};
         Canvas normal = new Canvas(188, 66);
@@ -50,18 +46,25 @@ final class SettingsPreview extends VBox {
             for (int row = 0; row < shape.length; row++) {
                 for (int col = 0; col < shape[row].length; col++) {
                     if (shape[row][col] != 0) {
-                        tile(normal.getGraphicsContext2D(), tiles, i, x[i] + col * 13, (i < 4 ? 0 : 34) + row * 13, 13);
+                        CanvasBoardRenderer.drawSwatch(normal.getGraphicsContext2D(),
+                                x[i] + col * 13, (i < 4 ? 0 : 34) + row * 13, 13, BlockPalette.NORMAL, types[i]);
                     }
                 }
             }
-            tile(accessible.getGraphicsContext2D(), tiles, 10 + i, i * 27, 0, 22);
+            CanvasBoardRenderer.drawSwatch(accessible.getGraphicsContext2D(),
+                    i * 27, 0, 22, BlockPalette.COLOR_BLIND, types[i]);
         }
-        return new VBox(5, normal, label("색맹 모드 (색 + 무늬)", "settings-description"), accessible);
+        return new VBox(6,
+                paletteRow("기본", normal, settings.colorBlindModeProperty().not()),
+                paletteRow("색맹 모드 (색 + 무늬)", accessible, settings.colorBlindModeProperty()));
     }
 
-    private static void tile(GraphicsContext gc, Image tiles, int index, int x, int y, int size) {
-        gc.setImageSmoothing(false);
-        gc.drawImage(tiles, index * 24, 0, 24, 24, x, y, size, size);
+    private static VBox paletteRow(String caption, Canvas canvas, javafx.beans.value.ObservableBooleanValue active) {
+        Label selected = label("사용 중", "settings-palette-current");
+        selected.visibleProperty().bind(active);
+        HBox header = new HBox(8, label(caption, "settings-description"), selected);
+        header.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(4, header, canvas);
     }
 
     private static HBox key(String key, String action) {

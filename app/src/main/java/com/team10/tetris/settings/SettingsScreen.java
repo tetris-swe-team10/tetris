@@ -11,11 +11,11 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /** 시작 메뉴에서 진입하는 전체 페이지 설정 화면. */
@@ -63,7 +63,7 @@ public final class SettingsScreen extends BorderPane {
         HBox header = new HBox(14, new VBox(0, title, eyebrow), spacer, description);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setMinHeight(59);
-        SettingsPreview preview = new SettingsPreview();
+        SettingsPreview preview = new SettingsPreview(settings);
         GridPane body = new GridPane();
         body.setHgap(16);
         body.setVgap(16);

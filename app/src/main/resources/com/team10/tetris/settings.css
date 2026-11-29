@@ -176,36 +176,37 @@
     -fx-text-fill: #f2e6d0;
 }
 
-.switch-button {
+.settings-choice-row.settings-switch-row {
     -fx-background-color: #2a211b;
     -fx-background-radius: 3px;
     -fx-border-color: #6b5140;
     -fx-border-radius: 3px;
+    -fx-spacing: 2px;
     -fx-padding: 2px;
-    -fx-cursor: hand;
 }
 
-.switch-button .label {
-    -fx-alignment: center;
+.settings-switch-row .toggle-button,
+.settings-switch-row .toggle-button:selected {
     -fx-min-width: 44px;
+    -fx-min-height: 24px;
     -fx-padding: 2px 4px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #b9a68d;
-    -fx-border-color: transparent;
+    -fx-background-radius: 2px;
     -fx-border-radius: 2px;
+    -fx-font-weight: bold;
 }
 
-.switch-button .switch-off,
-.switch-button:selected .switch-on {
-    -fx-background-color: #8c2415;
+.settings-switch-row .toggle-button {
+    -fx-border-color: transparent;
+    -fx-text-fill: #b9a68d;
+}
+
+.settings-switch-row .toggle-button:selected {
     -fx-border-color: #e6b15d;
     -fx-text-fill: #f2e6d0;
 }
 
-.switch-button:selected .switch-off {
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
-    -fx-text-fill: #b9a68d;
+.settings-switch-row .toggle-button:focused {
+    -fx-border-color: #efc676;
 }
 
 .secondary-button,
@@ -237,8 +238,7 @@
 .secondary-button:focused,
 .danger-button:focused,
 .settings-choice-row .toggle-button:focused,
-.settings-panel .combo-box:focused,
-.switch-button:focused {
+.settings-panel .combo-box:focused {
     -fx-border-color: #efc676;
     -fx-border-width: 2px;
 }
@@ -327,7 +327,7 @@
     -fx-padding: 0 6px;
 }
 
-.settings-choice-row .toggle-button:selected {
+.settings-speed-row .toggle-button:selected {
     -fx-background-radius: 20px;
     -fx-border-radius: 20px;
 }
@@ -364,3 +364,8 @@
 }
 .volume-slider:focused .thumb { -fx-background-color: #f2e6d0; }
 .volume-slider:focused { -fx-background-color: transparent; -fx-background-insets: 0; }
+
+.settings-palette-current {
+    -fx-text-fill: #e0b060;
+    -fx-font-size: 10px;
+}

@@ -7,7 +7,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
@@ -117,7 +116,7 @@ public final class SettingsPanel extends VBox {
 
         ToggleGroup group = new ToggleGroup();
         HBox choices = new HBox(10);
-        choices.getStyleClass().add("settings-choice-row");
+        choices.getStyleClass().addAll("settings-choice-row", "settings-speed-row");
 
         for (DropSpeed speed : DropSpeed.values()) {
             ToggleButton button = new ToggleButton(speed.label());
@@ -232,6 +231,8 @@ public final class SettingsPanel extends VBox {
                 "조작 키",
                 settings.getKeyBindings().description());
         Button changeButton = new Button("키 변경");
+        changeButton.setMinWidth(Region.USE_PREF_SIZE);
+
         changeButton.getStyleClass().add("secondary-button");
         changeButton.setId("change-keys");
         changeButton.setOnAction(event -> {
@@ -254,24 +255,27 @@ public final class SettingsPanel extends VBox {
             boolean selected,
             Consumer<Boolean> onChanged) {
         VBox text = createSection(title, description);
-        ToggleButton toggle = new ToggleButton();
-        toggle.getStyleClass().add("switch-button");
-        toggle.setMinWidth(Region.USE_PREF_SIZE);
-        toggle.setSelected(selected);
-        toggle.setAccessibleText(title);
-        Label off = new Label("OFF");
-        Label on = new Label("ON");
-        off.getStyleClass().add("switch-off");
-        on.getStyleClass().add("switch-on");
-        toggle.setGraphic(new HBox(2, off, on));
-        toggle.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-        updateToggleText(toggle);
-        toggle.setOnAction(event -> {
-            onChanged.accept(toggle.isSelected());
-            updateToggleText(toggle);
+        ToggleGroup group = new ToggleGroup();
+        ToggleButton off = new ToggleButton("OFF");
+        ToggleButton on = new ToggleButton("ON");
+        for (ToggleButton button : new ToggleButton[] {off, on}) {
+            button.setToggleGroup(group);
+            button.setAccessibleText(title + " " + button.getText());
+        }
+        off.setSelected(!selected);
+        on.setSelected(selected);
+        off.setOnAction(event -> {
+            off.setSelected(true);
+            onChanged.accept(false);
+        });
+        on.setOnAction(event -> {
+            on.setSelected(true);
+            onChanged.accept(true);
         });
 
-        return attachControl(text, toggle);
+        HBox segment = new HBox(2, off, on);
+        segment.getStyleClass().addAll("settings-choice-row", "settings-switch-row");
+        return attachControl(text, segment);
     }
 
     /** 화면 하단: 복귀 버튼은 왼쪽, 저장·초기화는 오른쪽에 배치한다. */
@@ -366,7 +370,4 @@ public final class SettingsPanel extends VBox {
         return section;
     }
 
-    private void updateToggleText(ToggleButton toggle) {
-        toggle.setText(toggle.isSelected() ? "ON" : "OFF");
-    }
 }
