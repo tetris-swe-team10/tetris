@@ -22,6 +22,7 @@ import com.team10.tetris.net.MatchResultMessage;
 import com.team10.tetris.net.NetMessage;
 import com.team10.tetris.net.P2pRole;
 import com.team10.tetris.net.TopOutMessage;
+import com.team10.tetris.net.ForfeitMessage;
 
 /**
  * P2P 대전 한 판. JavaFX에 의존하지 않는다. 화면은 키 입력을 {@link #handle}, 경과 시간을 {@link #advance}로 넘긴다.
@@ -33,7 +34,9 @@ import com.team10.tetris.net.TopOutMessage;
  *   <li>승패는 서버가 판정한다. 클라이언트는 막히면 {@link TopOutMessage}를 보내고 결과를 기다린다.
  *       서버는 한쪽이 막히면 {@link #TOP_OUT_GRACE_MS} 동안 기다렸다가 판정한다(그 안에 양쪽 다 막히면 무승부).
  *       시간제한은 서버 시간이 끝나면 점수를 비교한다(같으면 무승부). 결과는 {@link MatchResultMessage}로 알린다.</li>
- *   <li>P2P 대전 중에는 일시정지가 없다. 연결이 끊기면 결과는 "연결 끊김"이다.</li>
+ *   <li>P2P 대전 중에는 일시정지가 없다. 화면이 ESC 창을 띄워도 두 엔진은 계속 진행한다. 연결이 끊기면 결과는 "연결 끊김"이다.</li>
+ *   <li>{@link #forfeit}로 기권하면 상대 승리로 바로 끝난다. 서버가 기권하면 결과를 보내고,
+ *       클라이언트가 기권하면 {@link ForfeitMessage}를 보낸다(기권한 쪽은 결과를 기다리지 않고 바로 나간다).</li>
  * </ul>
  * 결과에서 승자 {@code PLAYER1}은 서버, {@code PLAYER2}는 클라이언트다.
  * 모든 메서드와 채널 콜백은 한 스레드(FX 스레드)에서 호출한다고 가정한다.
@@ -111,6 +114,23 @@ public final class P2pMatch {
         if (result != null || engine.isGameOver()) return;
         controller.handle(command);
         afterLocalChange();
+    }
+
+    /**
+     * 기권한다. 상대 승리({@link VersusResult.Reason#FORFEIT})로 바로 끝난다. 이미 결과가 나왔으면 무시한다.
+     *
+     * @return 이번 호출로 기권 처리됐으면 true
+     */
+    public boolean forfeit() {
+        if (result != null) return false;
+        if (role == P2pRole.SERVER) {
+            finish(new VersusResult(PlayerSide.PLAYER2, VersusResult.Reason.FORFEIT));
+        } else {
+            channel.send(new ForfeitMessage());
+            result = new VersusResult(PlayerSide.PLAYER1, VersusResult.Reason.FORFEIT);
+            onChange.run();
+        }
+        return true;
     }
 
     /** 경과 시간만큼 내 엔진·남은 시간을 진행하고, 주기에 맞춰 보드 상태를 보낸다. */
@@ -278,6 +298,12 @@ public final class P2pMatch {
             if (role != P2pRole.SERVER) return;
             peerToppedOut = true;
             onTopOut();
+        } else if (message instanceof ForfeitMessage) {
+            // 클라이언트는 이미 대기실로 갔으므로 결과를 다시 보내지 않는다.
+            if (role == P2pRole.SERVER && result == null) {
+                result = new VersusResult(PlayerSide.PLAYER1, VersusResult.Reason.FORFEIT);
+                onChange.run();
+            }
         } else if (message instanceof MatchResultMessage end) {
             if (role == P2pRole.CLIENT && result == null) {
                 result = end.result();

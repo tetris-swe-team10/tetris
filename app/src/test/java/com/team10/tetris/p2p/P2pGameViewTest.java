@@ -20,10 +20,13 @@ import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
-import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.net.LinkedFakeChannels;
 import com.team10.tetris.net.P2pGameLauncher;
 import com.team10.tetris.net.P2pRole;
+import com.team10.tetris.game.versus.VersusResult;
+import com.team10.tetris.input.GameKeyBindings;
+import com.team10.tetris.settings.GameSettings;
+import com.team10.tetris.settings.SettingsManager;
 import com.team10.tetris.ui.CanvasBoardRenderer;
 
 import javafx.application.Platform;
@@ -86,6 +89,15 @@ class P2pGameViewTest {
         return root.lookupAll(".label").stream().map(node -> ((Label) node).getText()).toList();
     }
 
+    private static GameSettings settings() throws Exception {
+        return new GameSettings(new SettingsManager(
+                Files.createTempDirectory("p2p-settings").resolve("settings.properties")));
+    }
+
+    private static Button button(Parent root, String id) {
+        return (Button) root.lookup("#" + id);
+    }
+
     private static void topOut(P2pMatch match) {
         for (int i = 0; i < 200 && match.outcome().isEmpty() && !match.waitingForResult(); i++) {
             match.handle(GameCommand.HARD_DROP);
@@ -104,7 +116,7 @@ class P2pGameViewTest {
                 stage.show();
                 P2pMatch peer = new P2pMatch(link.client(), P2pRole.CLIENT, config);
                 peer.install();
-                new P2pGameScreenLauncher(scene::setRoot, GameKeyBindings.defaults(), false)
+                new P2pGameScreenLauncher(scene::setRoot, settings(), mode -> { })
                         .start(link.server(), P2pRole.SERVER, config, new P2pGameLauncher.Exit() {
                             @Override public void returnToLobby() { }
                             @Override public void returnToP2pStart() { }
@@ -371,7 +383,7 @@ class P2pGameViewTest {
                 client.install();
                 AtomicInteger lobby = new AtomicInteger();
                 AtomicInteger start = new AtomicInteger();
-                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), settings(), mode -> { },
                         lobby::incrementAndGet, start::incrementAndGet);
                 view.setFinishClip(null);
                 Scene scene = new Scene(view, 960, 640);
@@ -413,7 +425,7 @@ class P2pGameViewTest {
                 VersusConfig config = VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.HARD);
                 P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
                 server.install();
-                P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), settings(), mode -> { },
                         () -> { }, () -> { });
                 view.setFinishClip(null);
                 Scene scene = new Scene(view, 960, 640);
@@ -445,7 +457,7 @@ class P2pGameViewTest {
                     P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
                     server.install();
                     client.install();
-                    P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                    P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), settings(), mode -> { },
                             () -> { }, () -> { });
                     view.setFinishClip(null);
                     Scene scene = new Scene(view, size[0], size[1]);
@@ -463,6 +475,144 @@ class P2pGameViewTest {
                 } finally {
                     stage.close();
                 }
+            }
+        });
+    }
+
+    // ---- ESC 설정 창과 기권 ----
+
+    @Test
+    void escOpensLimitedSettingsWhileGameKeepsRunning() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                server.install();
+                client.install();
+                GameSettings settings = settings();
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), settings, mode -> { },
+                        () -> { }, () -> { });
+                Scene scene = new Scene(view, 960, 640);
+                stage.setScene(scene);
+                stage.show();
+                view.requestFocus();
+
+                press(scene, KeyCode.ESCAPE);
+                assertTrue(view.menuOpen(), "ESC로 설정 창");
+                view.applyCss();
+                view.layout();
+                List<String> texts = labels(view);
+                assertTrue(texts.contains("화면 모드") && texts.contains("조작 키") && texts.contains("색맹 모드"));
+                for (String removed : List.of("기본 낙하 속도", "화면 흔들림", "데모 모드", "데모 아이템 지급 간격", "스코어보드")) {
+                    assertFalse(texts.contains(removed), removed + "은 P2P 설정 창에 없음");
+                }
+                assertNotNull(button(view, "save-settings"));
+                assertNull(button(view, "reset-settings"), "설정 초기화 없음");
+                capture(scene, "settings");
+
+                // 창이 열려 있어도 내 블록은 떨어지고 상대 화면에도 보인다. 방향키는 블록을 움직이지 않는다.
+                int row = client.mySnapshot().currentBlock().row();
+                int col = client.mySnapshot().currentBlock().col();
+                press(scene, KeyCode.LEFT);
+                view.advanceFrame(3000);
+                assertTrue(client.mySnapshot().currentBlock().row() > row, "게임은 계속 진행");
+                assertEquals(col, client.mySnapshot().currentBlock().col(), "창이 열려 있으면 조작 없음");
+                assertEquals(client.mySnapshot().currentBlock().row(),
+                        server.opponentSnapshot().orElseThrow().currentBlock().row(), "상대 화면도 진행");
+
+                // 창에서 키를 바꾸면 닫은 뒤 바로 그 키로 조작한다.
+                settings.setKeyBindings(new GameKeyBindings(java.util.Map.of(
+                        GameCommand.LEFT, KeyCode.A, GameCommand.RIGHT, KeyCode.D,
+                        GameCommand.ROTATE, KeyCode.W, GameCommand.DOWN, KeyCode.S)));
+                press(scene, KeyCode.ESCAPE);
+                assertFalse(view.menuOpen(), "ESC로 닫기");
+                int before = client.mySnapshot().currentBlock().col();
+                press(scene, KeyCode.A);
+                assertEquals(before - 1, client.mySnapshot().currentBlock().col(), "바꾼 키 적용");
+                assertTrue(labels(view).stream().anyMatch(text -> text.startsWith("A D 이동")), "키 안내도 갱신");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void forfeitLeavesToLobbyAtOnceAndOpponentSeesWin() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            Stage peerStage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                server.install();
+                client.install();
+                AtomicInteger lobby = new AtomicInteger();
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), settings(), mode -> { },
+                        lobby::incrementAndGet, () -> { });
+                P2pGameView peerView = new P2pGameView(server, new CanvasBoardRenderer(), settings(), mode -> { },
+                        () -> { }, () -> { });
+                Scene scene = new Scene(view, 960, 640);
+                stage.setScene(scene);
+                stage.show();
+                Scene peerScene = new Scene(peerView, 960, 640);
+                peerStage.setScene(peerScene);
+                peerStage.show();
+                view.requestFocus();
+
+                press(scene, KeyCode.ESCAPE);
+                view.applyCss(); // ScrollPane 안의 버튼은 스킨이 생긴 뒤 찾을 수 있다
+                view.layout();
+                button(view, "p2p-forfeit").fire();
+                assertEquals(1, lobby.get(), "확인 없이 바로 대기실로");
+                assertEquals(P2pMatch.Outcome.LOSE, client.outcome().orElseThrow());
+                assertEquals(P2pMatch.Outcome.WIN, server.outcome().orElseThrow());
+                assertEquals(VersusResult.Reason.FORFEIT, server.result().orElseThrow().reason());
+                peerView.redraw();
+                assertTrue(labels(peerView).contains("승리!"));
+                assertTrue(labels(peerView).contains("상대가 기권했습니다."));
+                capture(peerScene, "opponent-forfeit");
+            } finally {
+                stage.close();
+                peerStage.close();
+            }
+        });
+    }
+
+    @Test
+    void resultArrivingWhileSettingsOpenClosesWindowAndShowsResult() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                server.install();
+                client.install();
+                AtomicInteger lobby = new AtomicInteger();
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), settings(), mode -> { },
+                        lobby::incrementAndGet, () -> { });
+                Scene scene = new Scene(view, 960, 640);
+                stage.setScene(scene);
+                stage.show();
+                view.requestFocus();
+                press(scene, KeyCode.ESCAPE);
+                assertTrue(view.menuOpen());
+
+                server.forfeit();
+                assertFalse(view.menuOpen(), "결과가 오면 설정 창을 닫음");
+                assertTrue(labels(view).contains("승리!"));
+                assertTrue(labels(view).contains("상대가 기권했습니다."));
+                assertEquals(0, lobby.get(), "이긴 쪽은 결과 화면에서 직접 돌아감");
+                press(scene, KeyCode.ENTER);
+                assertEquals(1, lobby.get());
+            } finally {
+                stage.close();
             }
         });
     }

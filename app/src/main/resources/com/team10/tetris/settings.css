@@ -369,3 +369,14 @@
     -fx-text-fill: #e0b060;
     -fx-font-size: 10px;
 }
+
+/* P2P 게임 중 설정 창: 게임이 계속 진행되므로 뒤 화면이 보이도록 옅게 가린다. */
+.p2p-settings-overlay {
+    -fx-background-color: rgba(3, 7, 18, 0.45);
+    -fx-alignment: center;
+}
+
+.p2p-settings-running {
+    -fx-text-fill: #fbbf24;
+    -fx-font-size: 13px;
+}

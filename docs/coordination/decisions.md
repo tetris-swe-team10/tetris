@@ -8,6 +8,7 @@
 
 | ID | 상태 | 내용 | 근거·연결 |
 | --- | --- | --- | --- |
+| D-021 | 사용자 지시(2026-11-29) · main의 D-020 | P2P 게임 중 ESC는 일시정지 없이 설정 창만 띄운다. 두 엔진은 계속 진행하고 창이 열린 동안 내 조작은 막는다. 창 항목은 화면 모드·조작 키·색맹 모드·설정 저장만(낙하 속도·데모·흔들림·설정/점수 초기화 제외). [기권하기]는 확인 없이 상대 승리로 끝내고 기권한 쪽은 바로 대기실, 상대는 결과 화면에 "상대가 기권했습니다". req3-roles의 「대전 중 일시정지(P2P)」 미결정을 대체 | 현재 대화, `P2pSettingsPane`, `P2pMatch.forfeit`, `ForfeitMessage`, P2pMatchTest·P2pGameViewTest. 두 PC 실제 플레이 확인은 아님 |
 | D-020 | 사용자 지시(2026-11-29) | 복잡도를 줄이기 위해 전용 서버·온라인 인증/코인/MMR/랭킹·서버 전용 배포 기능 제거. 1:1 P2P·3~4인 P2P와 로컬 프로필/상점/채팅 유지. D-018/D-019의 온라인 연동 부분과 R-A-005는 폐기하며 로컬 저장 규칙만 유지 | 현재 대화의 “전용서버 … 아예 싹 없애줘”, 기존 구현 이력 #141 |
 | D-019 | 온라인 부분 폐기(D-020), 로컬 points 유지 | Claude의 최신 상점 구현 81c61e1을 따라 로컬 6번째 필드는 coins 대신 points. 서버 동기화는 기존 로컬 points를 보존하고 서버 Account.coins/MMR과 자동 변환·합산하지 않음. D-018의 로컬 계약/소유권 선택은 유지하며 코인 필드 설명만 대체 | 사용자 위임에 따른 Claude 기준 통일, 동시 추가된 bc28c93~81c61e1, [단일 계약](https://github.com/tetris-swe-team10/tetris/blob/07c5bf46197d499640f7beea75d4af8dfe2fc336/docs/coordination/profile-online-contract.md). 온라인 화폐/가격 정책의 새 합의는 아님 |
 | D-018 | 온라인 부분 폐기(D-020), 로컬 저장 규칙 유지 | 로컬 프로필은 Claude의 String UUID·load 직접 반환·6필드(토큰/코인 포함)·닉네임 12자·default 스킨으로 통일. profile/는 Claude 소유, Codex는 토큰 없는 서버 PublicProfile/Account로 연결하고 중복 정의 제거. 로컬 자산은 온라인 권한 근거가 아님. 이전 Codex 4필드/Optional 초안을 대체 | 사용자의 “ponytail스킬 써서 둘중 하나로 결정하고 계약 남겨줘” 위임, [단일 계약](https://github.com/tetris-swe-team10/tetris/blob/07c5bf46197d499640f7beea75d4af8dfe2fc336/docs/coordination/profile-online-contract.md), #140/#141. 코드 반영·상대 확인·통합 검증 완료를 뜻하지 않음 |

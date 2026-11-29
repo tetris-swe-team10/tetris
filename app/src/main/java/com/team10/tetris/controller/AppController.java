@@ -195,7 +195,8 @@ public final class AppController {
                     AchievementToast.showAll(stage, achievements.recordP2pResult(outcome));
                 }, chat).withAttackVolume(settings::getAttackVolume).withEffectVolume(settings::getEffectVolume)
                 .withScreenShake(settings::isScreenShake)
-                .withFinalScore(score -> rewardPoints(com.team10.tetris.shop.ShopRules.pointsForScore(score)));
+                .withFinalScore(score -> rewardPoints(com.team10.tetris.shop.ShopRules.pointsForScore(score)))
+                .withSettingsWindow(settings, this::applyDisplayMode); // 게임 중 ESC 설정 창·기권(#201)
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
         P2pLobbyScreen view = new P2pLobbyScreen(lobby, chat);
         lobby.setOnReturnToLobby(() -> {

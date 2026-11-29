@@ -20,9 +20,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-/** 전체 설정 화면과 일시정지 창이 함께 사용하는 설정 항목 모음. */
+/**
+ * 전체 설정 화면과 일시정지 창이 함께 사용하는 설정 항목 모음.
+ * P2P 게임 중 창({@link #forP2pGame})은 내 화면에만 영향을 주는 항목(화면 모드·조작 키·색맹 모드)과 저장만 보여 준다.
+ */
 public final class SettingsPanel extends VBox {
     private final GameSettings settings;
+    private final boolean p2pGame;
     private final Consumer<DisplayMode> onDisplayModeChanged;
     private final Runnable onScoreReset;
     private final Runnable onKeyChangeRequested;
@@ -33,6 +37,16 @@ public final class SettingsPanel extends VBox {
             Consumer<DisplayMode> onDisplayModeChanged,
             Runnable onScoreReset,
             Runnable onKeyChangeRequested) {
+        this(settings, onDisplayModeChanged, onScoreReset, onKeyChangeRequested, false);
+    }
+
+    private SettingsPanel(
+            GameSettings settings,
+            Consumer<DisplayMode> onDisplayModeChanged,
+            Runnable onScoreReset,
+            Runnable onKeyChangeRequested,
+            boolean p2pGame) {
+        this.p2pGame = p2pGame;
         this.settings = Objects.requireNonNull(settings);
         this.onDisplayModeChanged = Objects.requireNonNull(onDisplayModeChanged);
         this.onScoreReset = Objects.requireNonNull(onScoreReset);
@@ -46,8 +60,27 @@ public final class SettingsPanel extends VBox {
         rebuild();
     }
 
+    /**
+     * P2P 게임 중 ESC 창용. 두 사람의 규칙을 바꾸는 항목(낙하 속도·데모 모드)과
+     * 게임과 관계없는 항목(화면 흔들림·점수 초기화·설정 초기화)은 뺀다.
+     */
+    public static SettingsPanel forP2pGame(GameSettings settings, Consumer<DisplayMode> onDisplayModeChanged) {
+        return new SettingsPanel(settings, onDisplayModeChanged, () -> { }, null, true);
+    }
+
     private void rebuild() {
         getChildren().clear();
+        if (p2pGame) {
+            getChildren().addAll(
+                    createDisplayModeSection(),
+                    createControlsSection(null),
+                    createToggleSection(
+                            "색맹 모드",
+                            "색상 외에도 블록을 쉽게 구분할 수 있도록 표시합니다.",
+                            settings.isColorBlindMode(),
+                            settings::setColorBlindMode));
+            return;
+        }
         VBox demoItems = createDemoItemSection();
         demoItems.setDisable(!settings.isDemoMode());
 
@@ -309,7 +342,9 @@ public final class SettingsPanel extends VBox {
         persistenceStatus.setMinWidth(0);
         persistenceStatus.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(persistenceStatus, Priority.ALWAYS);
-        actions.getChildren().addAll(persistenceStatus, reset, save);
+        actions.getChildren().add(persistenceStatus);
+        if (!p2pGame) actions.getChildren().add(reset);
+        actions.getChildren().add(save);
         actions.setId("settings-footer");
         actions.getStyleClass().add("settings-actions");
         persistenceStatus.setId("settings-save-status");
