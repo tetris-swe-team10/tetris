@@ -154,7 +154,13 @@ public final class ModeSelectionScreen extends BorderPane {
             pictogram.setFitWidth(28);
             pictogram.setFitHeight(28);
             pictogram.setPreserveRatio(true);
-            Label slot = new Label("", pictogram);
+            var icon = new javafx.scene.layout.StackPane(pictogram);
+            icon.getStyleClass().add("mode-item-icon");
+            icon.setMinSize(42, 42);
+            icon.setPrefSize(42, 42);
+            icon.setMaxSize(42, 42);
+            Label slot = new Label();
+            slot.setGraphic(icon);
             slot.setAccessibleText(items[i][0] + " " + items[i][1]);
             slot.getStyleClass().add("mode-item-slot");
             slot.setMinSize(64, 84);
@@ -245,7 +251,6 @@ public final class ModeSelectionScreen extends BorderPane {
             boolean selected = index == selection.selectedIndex();
             cards.get(index).pseudoClassStateChanged(SELECTED, selected);
             startButtons.get(index).pseudoClassStateChanged(SELECTED, selected);
-            startButtons.get(index).setText((selected ? "▶ " : "") + (index == 0 ? "일반 모드 시작" : "아이템 모드 시작"));
         }
         for (Difficulty value : Difficulty.values()) {
             boolean chosen = value == difficulty;

@@ -17,6 +17,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
+import javafx.geometry.Pos;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
@@ -137,9 +138,16 @@ public final class ScoreboardView extends BorderPane {
             List<GameRecord> records = manager.getTopRecords(mode, difficulty, ScoreboardManager.MAX_RECORDS);
             summary.setText("HIGH SCORE  " + String.format("%06d", manager.getHighScore(mode, difficulty)));
             if (records.isEmpty()) {
-                Label empty = at(new Label("아직 게임 기록이 없습니다."), 22, 70);
-                empty.getStyleClass().add("scoreboard-empty");
-                rows.getChildren().add(empty);
+                Label empty = at(display(new Label("아직 게임 기록이 없습니다."), "scoreboard-empty-title"), 0, 149);
+                empty.getStyleClass().add(0, "scoreboard-empty");
+
+                empty.setPrefWidth(848);
+                empty.setAlignment(Pos.CENTER);
+                Label help = at(new Label("1인 게임을 끝내고 이름을 저장하면 모드·난이도별로 여기에 쌓입니다."), 0, 189);
+                help.getStyleClass().add("scoreboard-empty-help");
+                help.setPrefWidth(848);
+                help.setAlignment(Pos.CENTER);
+                rows.getChildren().addAll(empty, help);
                 return;
             }
             double pitch = Math.min(MAX_PITCH, ROWS_HEIGHT / records.size());
