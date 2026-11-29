@@ -55,10 +55,23 @@ public final class P2pGameView extends BorderPane {
     private final GameKeyBindings keys;
     private final Runnable onBackToLobby;
     private final Runnable onLeaveAfterDisconnect;
+    private final com.team10.tetris.chat.ChatPanel chat;
+    private final com.team10.tetris.chat.ChatSession chatSession;
+    private final Label myNameLabel, peerNameLabel;
     private final Canvas[] boards = {new Canvas(240, 480), new Canvas(160, 320)};
     private final com.team10.tetris.ui.ScreenShake shake = new com.team10.tetris.ui.ScreenShake();
     private final com.team10.tetris.ui.GlowPulse glow = new com.team10.tetris.ui.GlowPulse();
+    private final com.team10.tetris.ui.ScreenShake theirShake = new com.team10.tetris.ui.ScreenShake();
+    private final com.team10.tetris.ui.GlowPulse theirGlow = new com.team10.tetris.ui.GlowPulse();
+    private boolean theirWasClearingFour, theirSawFour;
+    private java.util.function.BooleanSupplier screenShake = () -> true;
+    private int theirSeenCleared = -1;
     private int seenLandings = -1, seenCleared = -1;
+    private final com.team10.tetris.ui.AttackFx attackFx = new com.team10.tetris.ui.AttackFx();
+    private int seenSentAttack, seenReceivedAttack;
+    private java.util.function.IntSupplier attackVolume = () -> 100;
+    private java.util.function.IntSupplier effectVolume = () -> 100;
+    private final com.team10.tetris.audio.LandingSound landingSound = new com.team10.tetris.audio.LandingSound(() -> effectVolume.getAsInt());
     private final com.team10.tetris.ui.ClearBanner clearBanner = new com.team10.tetris.ui.ClearBanner(130, 190, 240);
     private final Canvas next = new Canvas(84, 84);
     private final Canvas hold = new Canvas(84, 84);
@@ -77,6 +90,7 @@ public final class P2pGameView extends BorderPane {
     private final Map<KeyCode, Integer> repeatAfterMs = new HashMap<>();
     private final AnimationTimer timer;
     private java.util.function.Consumer<P2pMatch.Outcome> onOutcome = outcome -> { };
+    private java.util.function.IntConsumer onFinalScore = score -> { };
     private boolean outcomeReported;
     private boolean overlayShown;
     private DesignStage designStage;
@@ -84,7 +98,15 @@ public final class P2pGameView extends BorderPane {
 
     public P2pGameView(P2pMatch match, BoardRenderer renderer, GameKeyBindings keys,
             Runnable onBackToLobby, Runnable onLeaveAfterDisconnect) {
+        this(match, renderer, keys, onBackToLobby, onLeaveAfterDisconnect, null);
+    }
+
+    /** @param chatSession 있으면 아래쪽에 채팅을 둔다. Enter로 입력을 열고 F1~F6으로 이모티콘을 보낸다 */
+    public P2pGameView(P2pMatch match, BoardRenderer renderer, GameKeyBindings keys,
+            Runnable onBackToLobby, Runnable onLeaveAfterDisconnect, com.team10.tetris.chat.ChatSession chatSession) {
         this.match = Objects.requireNonNull(match);
+        this.chatSession = chatSession;
+        this.chat = chatSession == null ? null : com.team10.tetris.chat.ChatPanel.game(chatSession, this::requestFocus);
         this.renderer = Objects.requireNonNull(renderer);
         this.keys = Objects.requireNonNull(keys);
         this.onBackToLobby = Objects.requireNonNull(onBackToLobby);
@@ -94,11 +116,9 @@ public final class P2pGameView extends BorderPane {
         getStylesheets().add(Objects.requireNonNull(
                 getClass().getResource("/com/team10/tetris/p2p-game.css")).toExternalForm());
 
-        String me = match.role() == P2pRole.SERVER ? "나 (서버)" : "나 (클라이언트)";
-        String peer = match.role() == P2pRole.SERVER ? "상대 (클라이언트)" : "상대 (서버)";
         List<Node> nodes = new ArrayList<>();
-        Label myName = at(display(new Label(me), "p2p-name"), 120, 24);
-        Label peerName = at(display(new Label(peer), "p2p-name"), 640, 24);
+        Label myName = myNameLabel = at(display(new Label(playerName(true)), "p2p-name"), 120, 24);
+        Label peerName = peerNameLabel = at(display(new Label(playerName(false)), "p2p-name"), 640, 24);
         peerName.getStyleClass().add("p2p-name-peer");
         scores[0].getStyleClass().add("p2p-score");
         scores[1].getStyleClass().add("p2p-score");
@@ -140,7 +160,10 @@ public final class P2pGameView extends BorderPane {
         at(note, 640, 480);
         nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], clearBanner, waitingOpponent,
                 nextPanel, holdPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
-                lagWarning, controls, note));
+                lagWarning, controls, note, attackFx));
+        seenSentAttack = match.sentAttackSeq();
+        seenReceivedAttack = match.receivedAttackSeq();
+        if (chat != null) nodes.add(at(chat, 412, 506));
 
         Region sky = new Region();
         sky.getStyleClass().add("p2p-sky");
@@ -230,6 +253,11 @@ public final class P2pGameView extends BorderPane {
         this.onOutcome = Objects.requireNonNull(onOutcome);
     }
 
+    /** 결과가 정해질 때 내 최종 점수를 한 번 전달한다(상점 점수 적립용). 승패와 상관없이 낸다. */
+    public void setOnFinalScore(java.util.function.IntConsumer onFinalScore) {
+        this.onFinalScore = Objects.requireNonNull(onFinalScore);
+    }
+
     private Pane sidePanel(String title, Canvas canvas, double x, double y) {
         Pane panel = panel(100, 150);
         Label caption = at(new Label(title), 12, 10);
@@ -289,6 +317,7 @@ public final class P2pGameView extends BorderPane {
     }
 
     private void onKeyPressed(KeyEvent event) {
+        if (chat != null && match.result().isEmpty() && !(finishClip != null && finishClip.playing()) && handleChatKey(event)) return;
         if (finishClip != null && finishClip.playing()) {
             if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE) finishClip.skip();
             event.consume();
@@ -314,6 +343,32 @@ public final class P2pGameView extends BorderPane {
         event.consume();
     }
 
+    /** 채팅 키 처리. 입력 중이면 글자는 입력칸에 맡기고 게임 조작은 막는다. 이 화면이 처리했으면 true. */
+    private boolean handleChatKey(KeyEvent event) {
+        KeyCode code = event.getCode();
+        if (chat.isTyping()) {
+            if (code == KeyCode.ESCAPE) {
+                chat.close();
+                event.consume();
+            }
+            return true; // Enter는 입력칸이 보내고, 나머지 키는 입력칸이 받는다
+        }
+        int emoji = com.team10.tetris.chat.ChatPanel.emojiIndexOf(code);
+        if (emoji >= 0) {
+            chat.sendEmoji(emoji);
+            event.consume();
+            return true;
+        }
+        if (code == KeyCode.ENTER) {
+            held.clear();
+            repeatAfterMs.clear();
+            chat.open();
+            event.consume();
+            return true;
+        }
+        return false;
+    }
+
     private Optional<GameCommand> commandFor(KeyEvent event) {
         boolean modifier = event.isAltDown() || event.isControlDown() || event.isMetaDown() || event.isShiftDown();
         return GameKeyInput.resolve(event.getCode(), modifier, keys, false)
@@ -326,6 +381,8 @@ public final class P2pGameView extends BorderPane {
         match.advance(elapsedMs);
         shake.advance(elapsedMs);
         glow.advance(elapsedMs);
+        theirShake.advance(elapsedMs);
+        theirGlow.advance(elapsedMs);
         if (match.result().isEmpty()) {
             for (KeyCode code : List.copyOf(held)) {
                 Integer until = repeatAfterMs.get(code);
@@ -351,13 +408,76 @@ public final class P2pGameView extends BorderPane {
         if (seenCleared >= 0 && cleared - seenCleared >= 4) glow.startTetris();
         seenLandings = landings;
         seenCleared = cleared;
-        boards[0].setTranslateY(shake.offsetY());
+        boards[0].setTranslateY(screenShake.getAsBoolean() ? shake.offsetY() : 0);
         boards[0].setEffect(glow.active() ? new javafx.scene.effect.Glow(glow.level()) : null);
+    }
+
+    /** 「화면 흔들림」 설정을 알려 주는 곳. 꺼져 있으면 보드가 흔들리지 않고 빛만 난다. 기본은 켜짐. */
+    public void setScreenShake(java.util.function.BooleanSupplier screenShake) {
+        this.screenShake = Objects.requireNonNull(screenShake);
+    }
+
+    /** 착지음 음량(0~100)을 알려 주는 곳. 내 블록이 고정될 때만 소리가 난다. 기본은 100. */
+    public void setEffectVolume(java.util.function.IntSupplier effectVolume) {
+        this.effectVolume = Objects.requireNonNull(effectVolume);
+    }
+
+    /** 공격음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. 기본은 100. */
+    public void setAttackVolume(java.util.function.IntSupplier attackVolume) {
+        this.attackVolume = Objects.requireNonNull(attackVolume);
+    }
+
+    /** 내가 보냈거나 받은 공격이 새로 생겼으면 연출과 효과음을 한 번 낸다. 같은 공격은 다시 내지 않는다. */
+    private void showNewAttacks() {
+        // 보드 캔버스가 놓인 자리를 그대로 쓴다(연출 층과 같은 시안 좌표). 레이아웃이 바뀌어도 빛줄기가 보드를 따라간다.
+        javafx.geometry.Rectangle2D mine = new javafx.geometry.Rectangle2D(
+                boards[0].getLayoutX(), boards[0].getLayoutY(), boards[0].getWidth(), boards[0].getHeight());
+        javafx.geometry.Rectangle2D theirs = new javafx.geometry.Rectangle2D(
+                boards[1].getLayoutX(), boards[1].getLayoutY(), boards[1].getWidth(), boards[1].getHeight());
+        if (match.sentAttackSeq() != seenSentAttack) {
+            seenSentAttack = match.sentAttackSeq();
+            attackFx.fire(mine, theirs, match.sentAttackLines());
+            com.team10.tetris.ui.AttackSound.play(attackVolume.getAsInt(), match.sentAttackLines(), true);
+        }
+        if (match.receivedAttackSeq() != seenReceivedAttack) {
+            seenReceivedAttack = match.receivedAttackSeq();
+            attackFx.fire(theirs, mine, match.receivedAttackLines());
+            com.team10.tetris.ui.AttackSound.play(attackVolume.getAsInt(), match.receivedAttackLines(), false);
+        }
+    }
+
+    /** 상대 보드도 같은 연출: 받은 화면에서 4줄 삭제가 막 시작되면 흔들고, 삭제 줄 수가 4 이상 늘면 빛낸다. 그 보드 안에서만. */
+    private void detectTheirTetrisEffects(GameSnapshot theirs) {
+        boolean clearingFour = theirs.clearingRows().size() >= 4;
+        if (clearingFour && !theirWasClearingFour)
+            theirShake.start(com.team10.tetris.ui.ScreenShake.TETRIS_PX, com.team10.tetris.ui.ScreenShake.TETRIS_MS);
+        // 4줄 삭제가 실제로 시작된 화면을 본 뒤에 줄 수가 4 늘어야 빛낸다(전송 간격 사이에 2줄 삭제가 두 번 반영된 경우는 제외).
+        if (clearingFour) theirSawFour = true;
+        if (theirSeenCleared >= 0) {
+            int delta = theirs.totalClearedLines() - theirSeenCleared;
+            if (delta >= 4 && theirSawFour) theirGlow.startTetris();
+            if (delta > 0) theirSawFour = false;
+        }
+        theirWasClearingFour = clearingFour;
+        theirSeenCleared = theirs.totalClearedLines();
+        boards[1].setTranslateY(screenShake.getAsBoolean() ? theirShake.offsetY() : 0);
+        boards[1].setEffect(theirGlow.active() ? new javafx.scene.effect.Glow(theirGlow.level()) : null);
+    }
+
+    /** 「이름 (서버/클라이언트)」. 닉네임을 모르면 「나」·「상대」. */
+    private String playerName(boolean mine) {
+        boolean server = (match.role() == P2pRole.SERVER) == mine;
+        String name = chatSession == null ? (mine ? "나" : "상대") : (mine ? chatSession.myName() : chatSession.peerName());
+        return name + " (" + (server ? "서버" : "클라이언트") + ")";
     }
 
     /** 현재 상태로 다시 그린다. */
     public void redraw() {
         GameSnapshot mine = match.mySnapshot();
+        myNameLabel.setText(playerName(true));
+        peerNameLabel.setText(playerName(false));
+        showNewAttacks();
+        landingSound.observe(match.myLandingCount());
         clearBanner.update(match.myClearBannerSeq(), match.myClearBanner());
         detectTetrisEffects(mine);
         renderer.drawBoard(boards[0], mine);
@@ -366,6 +486,7 @@ public final class P2pGameView extends BorderPane {
         scores[0].setText(scoreText(mine));
         setGauge(0, mine);
         match.opponentSnapshot().ifPresentOrElse(snapshot -> {
+            detectTheirTetrisEffects(snapshot);
             renderer.drawBoard(boards[1], snapshot);
             scores[1].setText(scoreText(snapshot));
             setGauge(1, snapshot);
@@ -378,6 +499,7 @@ public final class P2pGameView extends BorderPane {
         if (outcome.isPresent() && !outcomeReported) {
             outcomeReported = true;
             onOutcome.accept(outcome.get());
+            onFinalScore.accept(mine.score());
         }
         if (outcome.isPresent() && !overlayShown) {
             overlayShown = true;
@@ -481,8 +603,7 @@ public final class P2pGameView extends BorderPane {
             title.setAlignment(Pos.CENTER);
             at(title, 0, 52);
             panel.getChildren().add(title);
-            String[] names = {match.role() == P2pRole.SERVER ? "나 (서버)" : "나 (클라이언트)",
-                match.role() == P2pRole.SERVER ? "상대 (클라이언트)" : "상대 (서버)"};
+            String[] names = {playerName(true), playerName(false)};
             GameSnapshot[] snapshots = {match.mySnapshot(), match.opponentSnapshot().orElse(match.mySnapshot())};
             for (int i = 0; i < 2; i++) {
                 boolean mineWins = outcome == P2pMatch.Outcome.WIN;

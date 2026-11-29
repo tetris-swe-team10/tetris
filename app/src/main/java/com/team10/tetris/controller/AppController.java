@@ -91,6 +91,8 @@ public final class AppController {
     public void start() {
         StartScreen startScreen = createStartScreen();
         scene = new Scene(startScreen, WINDOW_WIDTH, WINDOW_HEIGHT);
+        menuMusic.setVolume(settings.getBgmVolume() / 100.0);
+        settings.bgmVolumeProperty().addListener((observable, previous, volume) -> menuMusic.setVolume(volume.intValue() / 100.0));
         scene.rootProperty().addListener((observable, previous, current) -> menuMusic.updateForScreen(current));
         stage.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, event -> menuMusic.close());
         addStylesheet("start-screen.css");
@@ -116,6 +118,7 @@ public final class AppController {
                 StartMenuAction.LOCAL_VERSUS, this::showVersusSelection,
                 StartMenuAction.P2P_VERSUS, this::showP2pConnect,
                 StartMenuAction.OPEN_SETTINGS, this::showSettingsScreen,
+                StartMenuAction.OPEN_SHOP, this::showShop,
                 StartMenuAction.OPEN_SCOREBOARD, this::showScoreboard,
                 StartMenuAction.EXIT, Platform::exit), MenuKeyBindings.defaults());
     }
@@ -142,14 +145,20 @@ public final class AppController {
     }
 
     /** P2P 대기실. 시작하면 P2P 게임 화면으로 넘어간다. */
-    private void showP2pLobby(ConnectionChannel channel, P2pRole role) {
+    private void showP2pLobby(ConnectionChannel rawChannel, P2pRole role) {
+        // 채팅은 연결 통로를 감싸서 처리한다. 대기실·게임은 감싼 통로를 그대로 쓴다.
+        com.team10.tetris.chat.ChatSession chat = new com.team10.tetris.chat.ChatSession(rawChannel);
+        chat.setMyNickname(settings.getNickname()); // 상대에게 내 닉네임을 알린다(대기실·게임·채팅 줄에 표시)
+        ConnectionChannel channel = chat;
         P2pGameLauncher launcher = new P2pGameScreenLauncher(this::showScreen, settings.getKeyBindings(), settings.isColorBlindMode(),
                 outcome -> {
                     menuMusic.pause();
                     AchievementToast.showAll(stage, achievements.recordP2pResult(outcome));
-                });
+                }, chat).withAttackVolume(settings::getAttackVolume).withEffectVolume(settings::getEffectVolume)
+                .withScreenShake(settings::isScreenShake)
+                .withFinalScore(score -> rewardPoints(com.team10.tetris.shop.ShopRules.pointsForScore(score)));
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
-        P2pLobbyScreen view = new P2pLobbyScreen(lobby);
+        P2pLobbyScreen view = new P2pLobbyScreen(lobby, chat);
         lobby.setOnReturnToLobby(() -> {
             showScreen(view);
             view.focusDefault();
@@ -183,7 +192,7 @@ public final class AppController {
     /** 다인 대기실. 방장이 시작하면 다인 게임 화면으로 넘어간다. */
     private void showMultiLobby(ConnectionChannel channel, int myId, MultiServer server) {
         MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
-                settings.isColorBlindMode());
+                settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume);
         MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
         MultiLobbyScreen view = new MultiLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {
@@ -213,6 +222,9 @@ public final class AppController {
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
                 () -> showVersus(config), this::showStartMenu);
         view.setOnFinished(result -> menuMusic.pause());
+        view.setAttackVolume(settings::getAttackVolume);
+        view.setEffectVolume(settings::getEffectVolume);
+        view.setScreenShake(settings::isScreenShake);
         showScreen(view);
     }
 
@@ -241,6 +253,17 @@ public final class AppController {
         view.setOnMainMenuRequested(this::showStartMenu);
         view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config, engine.snapshot()));
         return view;
+    }
+
+    private void showShop() {
+        showScreen(new com.team10.tetris.shop.ShopScreen(settings, this::showStartMenu));
+    }
+
+    /** 점수를 쌓고 알림을 띄운다(받을 게 없으면 아무것도 하지 않는다). */
+    private void rewardPoints(int points) {
+        if (points <= 0) return;
+        settings.updateProfile(profile -> com.team10.tetris.shop.ShopRules.earn(profile, points));
+        AchievementToast.showPoints(stage, points);
     }
 
     private void showScoreboard() {
@@ -328,6 +351,7 @@ public final class AppController {
         showScreen(view);
         view.showResult(score, clearedLines, config, finalBoard);
         AchievementToast.showAll(stage, achievements.recordScore(score));
+        rewardPoints(com.team10.tetris.shop.ShopRules.pointsForScore(score));
     }
 
     private void showScreen(Parent screen) {
