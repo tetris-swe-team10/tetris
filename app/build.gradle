@@ -55,8 +55,51 @@ tasks.register('uiTest', Test) {
     classpath = sourceSets.test.runtimeClasspath
     useJUnitPlatform {
         includeTags 'ui'
+        // 측정값이 PC 부하에 따라 흔들리는 참고 측정(benchmark)은 회귀 검증에서 빼고 nfrTest에서만 돌린다.
+        excludeTags 'benchmark'
     }
     shouldRunAfter tasks.named('test')
+}
+
+// 시연용: 비기능 요구사항(nfr 태그) 측정 테스트만 실행하고, 요구사항 번호별 측정값 표를 출력한다(데스크톱 필요).
+// 원자료 CSV는 build/performance/에 남는다. 사용법: docs/quality-and-evaluation.md
+def nfrSummary = layout.buildDirectory.file('performance/nfr-summary.txt')
+tasks.register('nfrTest', Test) {
+    description = 'Runs non-functional requirement measurements (tag nfr) and prints a summary table.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'nfr'
+    }
+    outputs.upToDateWhen { false }
+    // 측정 회차마다 테스트가 출력하는 줄(시각·경과 시간·측정값)을 실행 중에 바로 보여 준다.
+    testLogging {
+        events 'started', 'passed', 'failed', 'standard_out', 'standard_error'
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+    doFirst { delete nfrSummary }
+    finalizedBy 'nfrReport'
+}
+
+tasks.register('nfrReport') {
+    description = 'Prints the latest non-functional requirement summary (run nfrTest first).'
+    group = 'verification'
+    def summary = nfrSummary
+    doLast {
+        def file = summary.get().asFile
+        println ''
+        println '================ 비기능 요구사항 측정 결과 ================'
+        if (file.exists()) {
+            file.readLines('UTF-8').each { println it }
+        } else {
+            println '결과가 없습니다. 먼저 nfrTest를 실행하세요.'
+        }
+        println "원자료: ${file.parentFile}"
+        println '같은 LAN 두 PC의 8-24 실측은 p2pBench로 따로 확인합니다.'
+        println '=========================================================='
+    }
 }
 
 // 전체 main 코드를 분모로 두며, 데스크톱 uiTest를 실행했다면 그 결과도 합친다.
@@ -80,6 +123,15 @@ tasks.register('p2pDemo', JavaExec) {
     mainClass = 'com.team10.tetris.net.P2pConsoleDemo'
     standardInput = System.in
     // Gradle이 데모 출력을 UTF-8로 읽으므로 한글 로그가 깨지지 않게 맞춘다.
+    jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+}
+
+// 요구사항 8-24(같은 LAN 키 입력 → 상대 화면 200ms 이하) 두 PC 측정 도구(테스트 코드, 배포에 포함되지 않음). 사용법: docs/p2p-connection-check.md
+tasks.register('p2pBench', JavaExec) {
+    description = 'Measures P2P input-to-opponent-screen latency between two PCs on the same LAN.'
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.team10.tetris.p2p.P2pLatencyBench'
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
 }
 

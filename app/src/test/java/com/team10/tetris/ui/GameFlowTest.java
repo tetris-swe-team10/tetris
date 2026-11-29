@@ -97,6 +97,9 @@ class GameFlowTest {
     @Test void startMenuLeadsToModeScreenWhereDifficultyIsChosenBeforeStarting() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();
+            // 실제 App은 사용자 홈의 설정·기록 파일을 쓴다. 테스트가 사용자 파일을 바꾸지 않고, 저장된 난이도에 영향받지 않게 임시 폴더를 쓴다.
+            String realHome = System.getProperty("user.home");
+            System.setProperty("user.home", temp.toString());
             try {
                 new App().start(stage);
                 stage.getScene().getRoot().applyCss();
@@ -115,7 +118,14 @@ class GameFlowTest {
                 assertEquals(1, view.getScore());
                 capture(stage.getScene(), "game-hard");
                 stage.getScene().setRoot(new javafx.scene.layout.Pane()); // stop Timeline
-            } finally { stage.close(); }
+                assertTrue(java.nio.file.Files.readString(temp.resolve(".team10-tetris").resolve("settings.properties"))
+                        .contains("difficulty=HARD"), "고른 난이도가 설정 파일에 저장돼야 함");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            } finally {
+                System.setProperty("user.home", realHome);
+                stage.close();
+            }
         });
     }
 
