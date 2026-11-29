@@ -95,6 +95,19 @@ class GuestProfileTest {
     }
 
     @Test
+    void repairedSkinListAndBlankTokenAreWrittenBackEvenWhenTheOtherKeysWereFine() throws Exception {
+        String id = GuestProfile.create().id();
+        Files.writeString(file(), "id=" + id + "\nnickname=이름\nownedSkins=levi, ,armin\nequippedSkin=default\nserverToken=   \n",
+                StandardCharsets.UTF_8);
+        GuestProfile loaded = new LocalProfileStore(file()).load();
+        assertEquals(Set.of("default", "levi", "armin"), loaded.ownedSkins());
+        assertNull(loaded.serverToken(), "빈 토큰은 없는 것");
+        String text = Files.readString(file(), StandardCharsets.UTF_8);
+        assertTrue(text.contains("ownedSkins=armin,default,levi"), "고친 보유 스킨 목록을 파일에도 반영: " + text);
+        assertFalse(text.contains("serverToken"), "빈 토큰은 파일에서도 지운다");
+    }
+
+    @Test
     void aBrokenIdGetsANewOneInsteadOfCrashing() throws Exception {
         Files.writeString(file(), "id=oops\nnickname=이름\n", StandardCharsets.UTF_8);
         GuestProfile loaded = new LocalProfileStore(file()).load();

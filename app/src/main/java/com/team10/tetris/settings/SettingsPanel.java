@@ -93,9 +93,9 @@ public final class SettingsPanel extends VBox {
                 demoItems,
                 createVolumeSection("배경음 음량", "메뉴와 게임 배경음의 크기입니다.",
                         settings.getBgmVolume(), settings::setBgmVolume),
-                createVolumeSection("착지음 음량", "블록 착지 효과음의 크기입니다. 효과음이 들어오면 적용됩니다.",
+                createVolumeSection("착지음 음량", "블록이 내려앉을 때 나는 효과음의 크기입니다.",
                         settings.getEffectVolume(), settings::setEffectVolume),
-                createVolumeSection("공격음 음량", "공격 효과음의 크기입니다. 효과음이 들어오면 적용됩니다.",
+                createVolumeSection("공격음 음량", "공격을 보내거나 받을 때 나는 효과음의 크기입니다.",
                         settings.getAttackVolume(), settings::setAttackVolume),
                 createNicknameSection(),
                 createScoreSection(),
@@ -155,7 +155,8 @@ public final class SettingsPanel extends VBox {
     }
 
     /** 음량: 0~100을 5 단위로 움직이는 슬라이더와 현재 값. 마우스로 끌거나 ←→로 5씩 바꾼다. */
-    private VBox createVolumeSection(String title, String description, int current, Consumer<Integer> onChanged) {
+    private VBox createVolumeSection(String title, String description, int current,
+            java.util.function.BiConsumer<Integer, Boolean> onChanged) {
         VBox text = createSection(title, description);
         Slider slider = new Slider(0, 100, current);
         slider.getStyleClass().add("volume-slider");
@@ -169,10 +170,14 @@ public final class SettingsPanel extends VBox {
         value.getStyleClass().add("settings-section-title");
         value.setMinWidth(56);
         value.setAlignment(Pos.CENTER_RIGHT);
+        // 끄는 동안은 값만 바꾸고(배경음은 바로 들린다), 놓았을 때 한 번만 파일에 쓴다. 키보드 조작은 한 칸마다 저장한다.
         slider.valueProperty().addListener((observable, before, after) -> {
             int volume = (int) Math.round(after.doubleValue());
             value.setText(volumeText(volume));
-            if (volume != (int) Math.round(before.doubleValue())) onChanged.accept(volume);
+            if (volume != (int) Math.round(before.doubleValue())) onChanged.accept(volume, !slider.isValueChanging());
+        });
+        slider.valueChangingProperty().addListener((observable, was, changing) -> {
+            if (!changing) onChanged.accept((int) Math.round(slider.getValue()), true);
         });
         HBox control = new HBox(12, slider, value);
         control.setAlignment(Pos.CENTER_RIGHT);

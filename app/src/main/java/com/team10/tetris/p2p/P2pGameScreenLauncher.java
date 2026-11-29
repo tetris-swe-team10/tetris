@@ -26,6 +26,10 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
     private final GameKeyBindings keys;
     private final boolean colorBlind;
     private final Consumer<P2pMatch.Outcome> onOutcome;
+    private final com.team10.tetris.chat.ChatSession chat;
+    private java.util.function.IntSupplier attackVolume = () -> 100;
+    private java.util.function.IntSupplier effectVolume = () -> 100;
+    private java.util.function.BooleanSupplier screenShake = () -> true;
 
     /**
      * @param showScreen 화면 전환 방법
@@ -39,10 +43,35 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
     /** @param onOutcome 승패가 정해졌을 때 한 번 받는다(도전과제 기록용) */
     public P2pGameScreenLauncher(Consumer<Parent> showScreen, GameKeyBindings keys, boolean colorBlind,
             Consumer<P2pMatch.Outcome> onOutcome) {
+        this(showScreen, keys, colorBlind, onOutcome, null);
+    }
+
+    /** @param chat 있으면 게임 화면에도 채팅을 붙인다(대기실과 같은 기록) */
+    public P2pGameScreenLauncher(Consumer<Parent> showScreen, GameKeyBindings keys, boolean colorBlind,
+            Consumer<P2pMatch.Outcome> onOutcome, com.team10.tetris.chat.ChatSession chat) {
         this.showScreen = Objects.requireNonNull(showScreen);
         this.keys = Objects.requireNonNull(keys);
         this.colorBlind = colorBlind;
         this.onOutcome = Objects.requireNonNull(onOutcome);
+        this.chat = chat;
+    }
+
+    /** 「화면 흔들림」 설정을 알려 주는 곳. 설정과 연결한다. */
+    public P2pGameScreenLauncher withScreenShake(java.util.function.BooleanSupplier screenShake) {
+        this.screenShake = Objects.requireNonNull(screenShake);
+        return this;
+    }
+
+    /** 착지음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. */
+    public P2pGameScreenLauncher withEffectVolume(java.util.function.IntSupplier effectVolume) {
+        this.effectVolume = Objects.requireNonNull(effectVolume);
+        return this;
+    }
+
+    /** 공격음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. */
+    public P2pGameScreenLauncher withAttackVolume(java.util.function.IntSupplier attackVolume) {
+        this.attackVolume = Objects.requireNonNull(attackVolume);
+        return this;
     }
 
     @Override
@@ -51,8 +80,11 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
         match.install();
         CanvasBoardRenderer renderer = new CanvasBoardRenderer();
         renderer.setPalette(BlockPalette.of(colorBlind));
-        P2pGameView view = new P2pGameView(match, renderer, keys, exit::returnToLobby, exit::returnToP2pStart);
+        P2pGameView view = new P2pGameView(match, renderer, keys, exit::returnToLobby, exit::returnToP2pStart, chat);
         view.setOnOutcome(onOutcome);
+        view.setAttackVolume(attackVolume);
+        view.setEffectVolume(effectVolume);
+        view.setScreenShake(screenShake);
         showScreen.accept(view);
         view.requestFocus();
     }
