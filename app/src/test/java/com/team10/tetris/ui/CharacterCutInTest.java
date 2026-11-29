@@ -59,6 +59,29 @@ class CharacterCutInTest {
         });
     }
 
+    @Test void inPortraitItSlidesInFromTheRightAndIsMirrored() throws Exception {
+        fx(() -> {
+            CharacterCutIn effect = new CharacterCutIn();
+            assertEquals(1, effect.getScaleX(), "가로 화면은 원래 방향");
+            effect.layoutFor(true);
+            assertEquals(-1, effect.getScaleX(), "세로 화면은 좌우 반전");
+            effect.play();
+            assertTrue(effect.getLayoutX() + effect.getTranslateX() >= 640, "시작 때 화면 오른쪽 밖에 있다");
+            effect.advance(175);
+            assertTrue(effect.getTranslateX() > 0, "오른쪽에서 들어오는 중");
+            effect.advance(175);
+            assertEquals(0, effect.getTranslateX(), 1e-9);
+            assertTrue(effect.getLayoutX() + effect.getFitWidth() <= 640, "세로 화면 안에 다 들어온다");
+            effect.advance(2000);
+            effect.advance(175);
+            assertTrue(effect.getTranslateX() > 0, "나갈 때도 오른쪽으로");
+            effect.advance(175);
+            assertFalse(effect.isVisible());
+            effect.layoutFor(false);
+            assertEquals(1, effect.getScaleX(), "가로로 돌아오면 반전을 푼다");
+        });
+    }
+
     @Test void onlyASingleNormalModeClearOfAtLeastFourLinesTriggers() throws Exception {
         fx(() -> {
             GameEngine engine = new GameEngine(GameConfig.DEFAULT);

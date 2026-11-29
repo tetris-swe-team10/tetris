@@ -16,7 +16,8 @@ public final class SkinCatalog {
             theme("midnight", "한밤 성벽", "달빛이 비치는 항구 요새", 1000),
             theme("forest", "숲의 성벽", "안개 낀 숲과 이끼 덮인 유적", 2500),
             theme("golden-hour", "황금 노을", "황금빛 구름 위에 자리한 산성", 4000),
-            character("levi", "리바이"), character("annie", "애니"), character("mikasa", "미카사"),
+            // 기존 구매 ID·이미지 경로를 유지하고 표시 이름과 이미지를 엘빈으로 교체한다.
+            character("levi", "리바이"), character("annie", "엘빈"), character("mikasa", "미카사"),
             character("hange", "한지"), character("eren", "에렌"));
 
     private static Skin theme(String id, String name, String description, int price) {
