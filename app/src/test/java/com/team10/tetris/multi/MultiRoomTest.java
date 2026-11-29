@@ -88,6 +88,20 @@ class MultiRoomTest {
         return players;
     }
 
+    @Test void chatUsesSeatIdentityBroadcastsOnceAndRejectsFastMessages() {
+        Player host = join("ho\nst", true), guest = join("guest", false);
+        host.send(new RoomChat.Send("hello", null));
+        assertEquals(1, host.all(RoomChat.Event.class).size());
+        assertEquals("host", guest.last(RoomChat.Event.class).nickname());
+        assertEquals(host.id, guest.last(RoomChat.Event.class).senderId());
+        host.send(new RoomChat.Send(null, "FIRE"));
+        assertEquals("CHAT_TOO_FAST", host.last(RoomChat.Failure.class).code());
+        assertEquals(1, guest.all(RoomChat.Event.class).size());
+        guest.send(new RoomChat.Send(null, "BOOM"));
+        assertEquals("thumbs_down", host.last(RoomChat.Event.class).emoji());
+        assertEquals(guest.id, host.last(RoomChat.Event.class).senderId());
+    }
+
     private static AttackLines lines(int count) {
         List<Boolean> row = new ArrayList<>(Collections.nCopies(Board.WIDTH, true));
         row.set(0, false);
@@ -394,6 +408,10 @@ class MultiRoomTest {
     void canStartRuleIsSharedWithClients() {
         PlayerInfo host = new PlayerInfo(1, "a", true, false, true);
         PlayerInfo ready = new PlayerInfo(2, "b", false, true, true);
+        assertTrue(MultiRoom.canStart(List.of(host, ready), 2), "전용 서버는 2명부터 시작");
+        assertFalse(MultiRoom.canStart(List.of(host, ready), 3), "기존 P2P는 3명부터 시작");
+        assertFalse(MultiRoom.canStart(List.of(host, new PlayerInfo(2, "b", false, false, true)), 2));
+        assertFalse(MultiRoom.canStart(List.of(host, new PlayerInfo(2, "b", false, true, false)), 2));
         assertFalse(MultiRoom.canStart(List.of(host, ready)), "2명은 1:1 P2P");
         assertTrue(MultiRoom.canStart(List.of(host, ready, new PlayerInfo(3, "c", false, true, true))));
         assertFalse(MultiRoom.canStart(List.of(host, ready, new PlayerInfo(3, "c", false, true, false))));

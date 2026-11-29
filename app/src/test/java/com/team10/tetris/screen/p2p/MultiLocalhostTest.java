@@ -38,6 +38,7 @@ class MultiLocalhostTest {
         return thread;
     });
     private final List<MultiServer> servers = new CopyOnWriteArrayList<>();
+    private final List<ConnectionChannel> channels = new CopyOnWriteArrayList<>();
 
     /** 참가자 한 명: 첫 화면 흐름, 입장 후 대기실, 시작되면 게임. */
     private final class Client implements MultiGameLauncher {
@@ -86,7 +87,8 @@ class MultiLocalhostTest {
 
         @Override
         public ConnectionChannel connect(String host, int port) {
-            return SocketConnectionChannel.connect(host, port, 2_000, ui);
+            var channel = SocketConnectionChannel.connect(host, port, 2_000, ui);
+            channels.add(channel); return channel;
         }
 
         @Override
@@ -97,8 +99,9 @@ class MultiLocalhostTest {
 
     @AfterEach
     void tearDown() throws InterruptedException {
+        channels.forEach(ConnectionChannel::close);
         servers.forEach(MultiServer::close);
-        ui.shutdownNow();
+        ui.shutdown();
         ui.awaitTermination(2, TimeUnit.SECONDS);
     }
 
@@ -176,6 +179,25 @@ class MultiLocalhostTest {
         await(host.lobby::canStart, "다시 모두 준비");
         run(host.lobby::requestStart);
         await(() -> host.starts == 2 && guests.stream().allMatch(g -> g.starts == 2), "재경기");
+    }
+
+    @Test
+    void threePlayersKeepChatFromLobbyThroughGameAndResults() throws Exception {
+        Client host = host(), first = guest("first"), second = guest("second");
+        await(() -> host.lobby.players().size() == 3, "3명 입장");
+        run(() -> host.lobby.chat().sendText("lobby"));
+        await(() -> first.lobby.chat().entries().size() == 1 && second.lobby.chat().entries().size() == 1, "대기실 채팅");
+        run(first.lobby::toggleReady); run(second.lobby::toggleReady);
+        await(host.lobby::canStart, "채팅 후 준비"); run(host.lobby::requestStart);
+        await(() -> host.match != null && first.match != null && second.match != null, "게임 시작");
+        run(() -> first.lobby.chat().sendEmoji("THUMBS_UP"));
+        await(() -> host.lobby.chat().entries().size() == 2 && second.lobby.chat().entries().size() == 2, "게임 중 채팅");
+        run(second::topOut); run(first::topOut);
+        await(() -> host.match.standings().isPresent(), "게임 결과");
+        run(host.exit::returnToLobby);
+        run(() -> second.lobby.chat().sendText("result"));
+        await(() -> host.lobby.chat().entries().size() == 3, "대기실 복귀 후 채팅");
+        assertEquals(java.util.Arrays.asList("lobby", null, "result"), onUi(() -> host.lobby.chat().entries().stream().map(e -> e.text()).toList()));
     }
 
     @Test
