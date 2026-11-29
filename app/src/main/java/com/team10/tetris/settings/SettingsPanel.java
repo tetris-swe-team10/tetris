@@ -97,6 +97,7 @@ public final class SettingsPanel extends VBox {
                         settings.getEffectVolume(), settings::setEffectVolume),
                 createVolumeSection("공격음 음량", "공격을 보내거나 받을 때 나는 효과음의 크기입니다.",
                         settings.getAttackVolume(), settings::setAttackVolume),
+                createNicknameSection(),
                 createScoreSection(),
                 persistenceStatus);
         com.team10.tetris.ui.GameView.applyV13Fonts(this);
@@ -340,6 +341,24 @@ public final class SettingsPanel extends VBox {
         persistenceStatus.visibleProperty().bind(persistenceStatus.textProperty().isNotEmpty());
         persistenceStatus.managedProperty().bind(persistenceStatus.visibleProperty());
         return actions;
+    }
+
+    /** 게스트 닉네임: 현재 이름을 보여 주고 「변경」으로 창을 연다. */
+    private VBox createNicknameSection() {
+        VBox section = createSection("닉네임", "현재: " + settings.getNickname() + " · 대전 상대에게 보이는 이름입니다.");
+        Button change = new Button("변경");
+        change.getStyleClass().add("secondary-button");
+        change.setId("change-nickname");
+        change.setOnAction(event -> {
+            NicknameDialog dialog = new NicknameDialog(getScene() == null ? null : getScene().getWindow(), settings.getNickname());
+            dialog.showAndWait().ifPresent(name -> {
+                settings.setNickname(name);
+                ((Label) section.getChildren().get(1)).setText("현재: " + settings.getNickname() + " · 대전 상대에게 보이는 이름입니다.");
+                persistenceStatus.setText("닉네임을 바꿨습니다.");
+            });
+            change.requestFocus();
+        });
+        return rowOf(section, change);
     }
 
     private VBox createScoreSection() {

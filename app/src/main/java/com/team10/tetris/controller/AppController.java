@@ -147,6 +147,7 @@ public final class AppController {
     private void showP2pLobby(ConnectionChannel rawChannel, P2pRole role) {
         // 채팅은 연결 통로를 감싸서 처리한다. 대기실·게임은 감싼 통로를 그대로 쓴다.
         com.team10.tetris.chat.ChatSession chat = new com.team10.tetris.chat.ChatSession(rawChannel);
+        chat.setMyNickname(settings.getNickname()); // 상대에게 내 닉네임을 알린다(대기실·게임·채팅 줄에 표시)
         ConnectionChannel channel = chat;
         P2pGameLauncher launcher = new P2pGameScreenLauncher(this::showScreen, settings.getKeyBindings(), settings.isColorBlindMode(),
                 outcome -> {
