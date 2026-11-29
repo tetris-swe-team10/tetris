@@ -26,6 +26,9 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
     private final GameKeyBindings keys;
     private final boolean colorBlind;
     private final Consumer<P2pMatch.Outcome> onOutcome;
+    private java.util.function.IntSupplier attackVolume = () -> 100;
+    private java.util.function.IntSupplier effectVolume = () -> 100;
+    private java.util.function.BooleanSupplier screenShake = () -> true;
 
     /**
      * @param showScreen 화면 전환 방법
@@ -45,6 +48,24 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
         this.onOutcome = Objects.requireNonNull(onOutcome);
     }
 
+    /** 「화면 흔들림」 설정을 알려 주는 곳. 설정과 연결한다. */
+    public P2pGameScreenLauncher withScreenShake(java.util.function.BooleanSupplier screenShake) {
+        this.screenShake = Objects.requireNonNull(screenShake);
+        return this;
+    }
+
+    /** 착지음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. */
+    public P2pGameScreenLauncher withEffectVolume(java.util.function.IntSupplier effectVolume) {
+        this.effectVolume = Objects.requireNonNull(effectVolume);
+        return this;
+    }
+
+    /** 공격음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. */
+    public P2pGameScreenLauncher withAttackVolume(java.util.function.IntSupplier attackVolume) {
+        this.attackVolume = Objects.requireNonNull(attackVolume);
+        return this;
+    }
+
     @Override
     public void start(ConnectionChannel channel, P2pRole role, VersusConfig config, Exit exit) {
         P2pMatch match = new P2pMatch(channel, role, config);
@@ -53,6 +74,9 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
         renderer.setPalette(BlockPalette.of(colorBlind));
         P2pGameView view = new P2pGameView(match, renderer, keys, exit::returnToLobby, exit::returnToP2pStart);
         view.setOnOutcome(onOutcome);
+        view.setAttackVolume(attackVolume);
+        view.setEffectVolume(effectVolume);
+        view.setScreenShake(screenShake);
         showScreen.accept(view);
         view.requestFocus();
     }

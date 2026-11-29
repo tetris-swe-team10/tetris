@@ -37,6 +37,7 @@
 | V12 Wall Siege 디자인 적용 | [wall-siege-theme.md](wall-siege-theme.md) |
 | V13 진격풍 디자인 적용 점검표 | [v13-design-gap.md](v13-design-gap.md) |
 | 구매형 캐릭터 5종·장착별 4줄 연출 | [character-shop.md](character-shop.md) |
+| 대전 공격 연출(빛줄기·효과음) | [attack-effects.md](attack-effects.md) |
 | 대전 종료 영상(mp4) | [finish-clip.md](finish-clip.md) |
 | 도전과제(업적) 알림 | [achievements.md](achievements.md) |
 | 다인 대전 모드(도전 과제, demo-main) | [multi-versus.md](multi-versus.md) |

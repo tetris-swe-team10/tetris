@@ -20,11 +20,18 @@ public final class MultiGameScreenLauncher implements MultiGameLauncher {
     private final Consumer<Parent> showScreen;
     private final GameKeyBindings keys;
     private final boolean colorBlind;
+    private java.util.function.IntSupplier effectVolume = () -> 100;
 
     public MultiGameScreenLauncher(Consumer<Parent> showScreen, GameKeyBindings keys, boolean colorBlind) {
         this.showScreen = Objects.requireNonNull(showScreen);
         this.keys = Objects.requireNonNull(keys);
         this.colorBlind = colorBlind;
+    }
+
+    /** 착지음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. */
+    public MultiGameScreenLauncher withEffectVolume(java.util.function.IntSupplier effectVolume) {
+        this.effectVolume = Objects.requireNonNull(effectVolume);
+        return this;
     }
 
     @Override
@@ -34,6 +41,7 @@ public final class MultiGameScreenLauncher implements MultiGameLauncher {
         CanvasBoardRenderer renderer = new CanvasBoardRenderer();
         renderer.setPalette(BlockPalette.of(colorBlind));
         MultiGameView view = new MultiGameView(match, renderer, keys, exit::returnToLobby, exit::leave);
+        view.setEffectVolume(effectVolume);
         showScreen.accept(view);
         view.requestFocus();
     }

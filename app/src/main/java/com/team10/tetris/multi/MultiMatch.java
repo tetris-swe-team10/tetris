@@ -144,6 +144,11 @@ public final class MultiMatch {
         return players.stream().filter(player -> player.id() == id).map(PlayerInfo::name).findFirst().orElse("?");
     }
 
+    /** 내 블록이 고정된 횟수(착지 효과음 판정용). 다른 참가자의 착지는 알 수 없다. */
+    public int myLandingCount() {
+        return engine.getLandingCount();
+    }
+
     public GameSnapshot mySnapshot() {
         return engine.snapshot();
     }
