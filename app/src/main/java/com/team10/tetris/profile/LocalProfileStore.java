@@ -89,23 +89,6 @@ public final class LocalProfileStore implements ProfileStore {
     }
 
     private void write(Properties properties) throws IOException {
-        Path target = file.toAbsolutePath();
-        Path parent = target.getParent();
-        Files.createDirectories(parent);
-        Path temporary = Files.createTempFile(parent, "tetris-profile-", ".tmp");
-        try {
-            try { Files.setPosixFilePermissions(temporary, PosixFilePermissions.fromString("rw-------")); }
-            catch (UnsupportedOperationException | IOException notPosix) { /* Windows: 사용자 폴더 권한에 맡긴다 */ }
-            try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-                properties.store(writer, "Tetris guest profile");
-            }
-            try {
-                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException exception) {
-                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        com.team10.tetris.io.AtomicFile.store(file, properties, "Tetris guest profile", true);
     }
 }

@@ -100,18 +100,10 @@ public final class AchievementManager {
         properties.setProperty("wins", String.valueOf(wins));
         properties.setProperty("streak", String.valueOf(streak));
         Path target = file.toAbsolutePath();
-        Path temporary = null;
         try {
-            Files.createDirectories(target.getParent());
-            temporary = Files.createTempFile(target.getParent(), "achievements-", ".tmp");
-            try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-                properties.store(writer, "Tetris achievements");
-            }
-            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            com.team10.tetris.io.AtomicFile.store(target, properties, "Tetris achievements", false);
         } catch (IOException exception) {
             // shortcut: 저장에 실패해도 이번 실행 중에는 메모리 값으로 계속 동작한다. 필요하면 화면에 알림을 추가한다.
-        } finally {
-            if (temporary != null) try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
         }
     }
 }

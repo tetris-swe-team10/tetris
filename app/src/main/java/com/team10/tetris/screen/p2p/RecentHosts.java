@@ -60,9 +60,7 @@ public final class RecentHosts {
         hosts.add(0, normalized);
         if (hosts.size() > MAX) hosts.subList(MAX, hosts.size()).clear();
         try {
-            Path parent = file.getParent();
-            if (parent != null) Files.createDirectories(parent);
-            Files.write(file, hosts, StandardCharsets.UTF_8);
+            com.team10.tetris.io.AtomicFile.write(file, String.join(System.lineSeparator(), hosts) + System.lineSeparator());
         } catch (IOException | UncheckedIOException e) {
             // 저장 실패는 접속을 막지 않는다. 다음 실행에서 목록이 비어 보일 뿐이다.
         }
