@@ -40,7 +40,15 @@ class BlockBevelUiTest {
                 assertTrue(brightness(bottom) < brightness(fill) - 0.05, "아랫면은 어둡다");
                 assertTrue(brightness(right) < brightness(fill) - 0.05, "오른쪽은 어둡다");
 
-                // 무늬(색맹 모드)가 있는 칸과 아주 작은 칸도 그려진다
+                // 무늬(색맹 모드)가 있는 칸에도 입체 테두리가 얹힌다(무늬 선이 지나지 않는 가장자리에서 확인)
+                Canvas patterned = new Canvas(64, 64);
+                CanvasBoardRenderer.drawSwatch(patterned.getGraphicsContext2D(), 0, 0, 40,
+                        new BlockStyle(fill, BlockPattern.HORIZONTAL_LINES, Color.WHITE));
+                var patternedPixels = patterned.snapshot(params, null).getPixelReader();
+                assertTrue(brightness(patternedPixels.getColor(20, 3)) > brightness(fill) + 0.05, "무늬 칸의 윗면도 밝다");
+                assertTrue(brightness(patternedPixels.getColor(20, 37)) < brightness(fill) - 0.05, "무늬 칸의 아랫면도 어둡다");
+
+                // 아주 작은 칸은 입체 테두리를 생략한다
                 CanvasBoardRenderer.drawSwatch(canvas.getGraphicsContext2D(), 44, 44, 5, BlockStyle.plain(fill));
                 assertEquals(brightness(fill), brightness(canvas.snapshot(params, null).getPixelReader().getColor(46, 46)), 0.05,
                         "너무 작은 칸은 입체 테두리를 생략한다");
