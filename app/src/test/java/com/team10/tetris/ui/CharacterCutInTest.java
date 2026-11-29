@@ -63,6 +63,7 @@ class CharacterCutInTest {
         fx(() -> {
             GameEngine engine = new GameEngine(GameConfig.DEFAULT);
             GameView view = new GameView(engine);
+            view.setSkin(com.team10.tetris.shop.SkinCatalog.find("levi").orElseThrow());
             CharacterCutIn effect = (CharacterCutIn) view.lookup("#four-line-character");
             assertNotNull(effect);
             clear(engine, view, 2);

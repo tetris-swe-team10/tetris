@@ -36,6 +36,7 @@ public final class ShopScreen extends BorderPane {
     private final List<Card> cards = new ArrayList<>();
     private final Label pointsLabel = new Label();
     private final Label message = new Label();
+    private final Label pageLabel = new Label();
     private int selected;
 
     /** 카드 하나의 바뀌는 부분. */
@@ -45,7 +46,7 @@ public final class ShopScreen extends BorderPane {
         this.settings = Objects.requireNonNull(settings);
         this.onBack = Objects.requireNonNull(onBack);
         AppFonts.apply(this);
-        getStyleClass().add("game-screen");
+        getStyleClass().addAll("game-screen", "shop-screen");
         getStylesheets().add(Objects.requireNonNull(ShopScreen.class.getResource("/com/team10/tetris/game-screen.css")).toExternalForm());
         getStylesheets().add(Objects.requireNonNull(ShopScreen.class.getResource("/com/team10/tetris/shop.css")).toExternalForm());
 
@@ -73,7 +74,7 @@ public final class ShopScreen extends BorderPane {
         pointsLabel.getStyleClass().addAll("v13-num-mid", "fs-30");
         pointsLabel.relocate(20, 30);
         pointPanel.getChildren().addAll(pointCaption, pointsLabel);
-        Label intro = new Label("스킨은 게임 능력과 상관없이 모양만 바꿉니다. 점수는 게임을 하면 쌓입니다.");
+        Label intro = new Label("배경과 캐릭터를 구매하고 장착하세요. 캐릭터는 4줄 삭제 시 등장합니다.");
         intro.getStyleClass().add("v13-dim");
         intro.relocate(LEFT + 2, 150);
         nodes.addAll(List.of(eyebrow, title, pointPanel, intro));
@@ -81,7 +82,8 @@ public final class ShopScreen extends BorderPane {
         for (int i = 0; i < skins.size(); i++) nodes.add(buildCard(i));
 
         message.getStyleClass().add("v13-body");
-        message.setPrefWidth(800);
+        message.setId("shop-message");
+        message.setPrefWidth(780);
         message.relocate(LEFT, 598);
         Label guide = new Label("← → 스킨 선택  ·  Enter 구매/장착  ·  ESC 돌아가기");
         guide.getStyleClass().add("v13-dim");
@@ -94,7 +96,15 @@ public final class ShopScreen extends BorderPane {
         back.setOnAction(event -> onBack.run());
         nodes.addAll(List.of(message, guide, back));
 
-        DesignStage stage = new DesignStage(GameView.V13_WIDTH, GameView.V13_HEIGHT);
+        Button previous = new Button("◀"), next = new Button("▶");
+        previous.setOnAction(event -> select(selected - 5)); next.setOnAction(event -> select(selected + 5));
+        previous.setId("shop-previous-page"); next.setId("shop-next-page");
+        for (Button arrow : List.of(previous, next)) { arrow.getStyleClass().add("v13-button"); arrow.setFocusTraversable(false); size(arrow, 44, 40); }
+        previous.relocate(900, 590); next.relocate(1056, 590);
+        pageLabel.relocate(962, 598); pageLabel.getStyleClass().add("v13-body");
+        nodes.addAll(List.of(previous, pageLabel, next));
+
+        DesignStage stage = new DesignStage(1180, 750);
         stage.fullBleed(sky);
         stage.fullBleed(wall);
         stage.fullBleed(dim);
@@ -111,9 +121,10 @@ public final class ShopScreen extends BorderPane {
     private Pane buildCard(int index) {
         Skin skin = skins.get(index);
         Pane card = new Pane();
+        card.setId("shop-item-" + skin.id());
         card.getStyleClass().add("v13-panel");
         size(card, CARD_W, CARD_H);
-        card.relocate(LEFT + index * (CARD_W + GAP), TOP);
+        card.relocate(LEFT + (index % 5) * (CARD_W + GAP), TOP);
 
         // 미리보기: 기본 하늘 위에 스킨 색을 덮은 모습(게임 배경과 같은 방식)
         Pane preview = new Pane();
@@ -128,6 +139,12 @@ public final class ShopScreen extends BorderPane {
         size(previewWall, 180, 150);
         preview.getChildren().addAll(previewSky, previewWall);
         if (skin.hasTint()) preview.getChildren().add(tintLayer(skin, 180, 150));
+        if (skin.characterImage() != null) {
+            var image = new javafx.scene.image.Image(Objects.requireNonNull(getClass().getResource(skin.characterImage())).toExternalForm(), 180, 150, true, true);
+            var character = new javafx.scene.image.ImageView(image);
+            character.relocate((180 - image.getWidth()) / 2, (150 - image.getHeight()) / 2);
+            preview.getChildren().add(character);
+        }
         preview.setMouseTransparent(true);
 
         Label name = new Label(skin.name());
@@ -145,6 +162,7 @@ public final class ShopScreen extends BorderPane {
         status.getStyleClass().add("v13-sub");
         status.relocate(14, 274);
         Button action = new Button();
+        action.setId("shop-action-" + skin.id());
         action.getStyleClass().add("v13-button");
         action.setFocusTraversable(false);
         size(action, 172, 44);
@@ -195,7 +213,10 @@ public final class ShopScreen extends BorderPane {
         GuestProfile profile = settings.getProfile();
         Outcome outcome = profile.ownedSkins().contains(skin.id()) ? ShopRules.equip(profile, skin.id())
                 : ShopRules.buy(profile, skin.id());
-        if (outcome.changed()) settings.updateProfile(current -> outcome.profile());
+        if (outcome.changed()) {
+            try { settings.saveProfile(outcome.profile()); }
+            catch (java.io.IOException failure) { message.setText("저장하지 못했습니다. 점수와 보유 상태는 유지됩니다."); refresh(); return; }
+        }
         message.setText(describe(outcome, skin, profile));
         refresh();
     }
@@ -215,8 +236,10 @@ public final class ShopScreen extends BorderPane {
     private void refresh() {
         GuestProfile profile = settings.getProfile();
         pointsLabel.setText(String.valueOf(profile.points()));
+        pageLabel.setText((selected / 5 + 1) + " / " + ((skins.size() + 4) / 5));
         for (int i = 0; i < cards.size(); i++) {
             Card card = cards.get(i);
+            card.pane().setVisible(i / 5 == selected / 5);
             boolean owned = profile.ownedSkins().contains(card.skin().id());
             boolean equipped = profile.equippedSkin().equals(card.skin().id());
             card.status().setText(equipped ? "● 장착 중" : owned ? "보유 중" : "◆ " + card.skin().price() + "점");

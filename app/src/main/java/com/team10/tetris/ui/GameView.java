@@ -106,12 +106,17 @@ public class GameView extends BorderPane {
     public GameView() {
         this(new GameEngine(GameConfig.DEFAULT));
     }
+    public void setSkin(com.team10.tetris.shop.Skin skin) {
+        skinTint.setBackground(skin.hasTint() ? new javafx.scene.layout.Background(new javafx.scene.layout.BackgroundFill(
+                javafx.scene.paint.Color.web(skin.tint(), skin.tintOpacity()), null, null)) : null);
+        if (characterCutIn != null) characterCutIn.useImage(skin.characterImage());
+    }
 
     public GameView(GameEngine engine, GameSettings settings) {
         this(engine);
 
         this.gameSettings = settings;
-        applySkin(com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
+        setSkin(com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
         refreshControls();
         applyOrientation();
         engine.setBaseDropIntervalMs(settings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
@@ -121,17 +126,11 @@ public class GameView extends BorderPane {
                 new WeakChangeListener<>(colorBlindModeListener));
     }
 
-    /** 스킨의 색을 배경 위에 덮는다. 색이 없는 스킨(기본)이면 덮지 않는다. 게임 능력에는 영향이 없다. */
-    private void applySkin(com.team10.tetris.shop.Skin skin) {
-        skinTint.setBackground(skin.hasTint() ? new javafx.scene.layout.Background(new javafx.scene.layout.BackgroundFill(
-                javafx.scene.paint.Color.web(skin.tint(), skin.tintOpacity()), null, null)) : null);
-    }
-
     public GameView(GameEngine engine) {
         AppFonts.apply(this);
         this.engine = engine;
         controller = new GameController(engine);
-        characterCutIn = engine.getConfig().mode() == GameMode.NORMAL ? new CharacterCutIn() : null;
+        characterCutIn = engine.getConfig().mode() == GameMode.NORMAL ? new CharacterCutIn(null) : null;
 
         boardCanvas = new Canvas(
                 Board.WIDTH * CELL_SIZE,

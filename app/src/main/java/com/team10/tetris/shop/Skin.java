@@ -11,8 +11,12 @@ import java.util.Objects;
  * @param price       필요한 점수(기본 스킨은 0)
  * @param tint        1인 게임 배경 위에 덮는 색(#rrggbb). 기본 스킨은 null(덮지 않음)
  * @param tintOpacity 덮는 색의 진하기 0~1
+ * @param characterImage 4줄 삭제 연출 이미지 자원. 캐릭터가 없으면 null
  */
-public record Skin(String id, String name, String description, int price, String tint, double tintOpacity) {
+public record Skin(String id, String name, String description, int price, String tint, double tintOpacity, String characterImage) {
+    public Skin(String id, String name, String description, int price, String tint, double tintOpacity) {
+        this(id, name, description, price, tint, tintOpacity, null);
+    }
     public Skin {
         if (Objects.requireNonNull(id).isBlank()) throw new IllegalArgumentException("id");
         Objects.requireNonNull(name);
