@@ -76,8 +76,10 @@ class SettingsPersistenceTest {
         Path blocker=temp.resolve("blocker");Files.writeString(blocker,"file");
         GameSettings settings=new GameSettings(new SettingsManager(blocker.resolve("settings.properties")));
         settings.setDropSpeed(DropSpeed.FAST);
+        settings.setDifficulty(Difficulty.HARD); // 저장은 실패해도 이번 실행에서는 유지
         assertThrows(IOException.class,settings::save);
         assertThrows(IOException.class,settings::resetDefaults);
         assertEquals(DropSpeed.FAST,settings.getDropSpeed());
+        assertEquals(Difficulty.HARD,settings.getDifficulty(),"초기화가 실패하면 난이도도 그대로");
     }
 }

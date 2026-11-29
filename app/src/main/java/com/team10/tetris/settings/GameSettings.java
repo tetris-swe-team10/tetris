@@ -31,8 +31,7 @@ public final class GameSettings {
     public void save() throws IOException { settingsManager.saveSettings(snapshot()); }
     public void resetDefaults() throws IOException {
         SettingsData defaults = SettingsData.defaults();
-        settingsManager.saveSettings(defaults);
-        settingsManager.saveDifficulty(Difficulty.NORMAL);
+        settingsManager.saveSettings(defaults, Difficulty.NORMAL); // 한 번에 써서 실패하면 파일과 화면 모두 그대로
         apply(defaults);
         difficulty = Difficulty.NORMAL;
     }

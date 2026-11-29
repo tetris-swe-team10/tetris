@@ -21,7 +21,7 @@
 | 색맹 표시·폰트 일관성 | `BlockPalette`, `AppFonts` | `BlockPaletteTest`, `AppFontsViewTest` | 모든 OS의 동일 렌더링을 보장하는 시험은 아님 |
 | 아이콘·실행 패키지·배포물 용량 | `app/build.gradle`의 Windows packaging, `tools/verify-windows-package.ps1` | `:app:verifyWindowsPackage` | PR #54로 main 병합. Windows 데스크톱 필요. 전체 CPU/RAM 최소 사양 검증은 아님 |
 | 입력 3회/초·1초 미만 표시(2-12·2-13) | `GameController`, `GameView` 입력 처리 | `InputPerformanceTest`, `InputLatencyUiTest`(nfr) | 개발용 PC 측정. 최소 사양 환경 결과는 별도 |
-| P2P 입력 → 상대 화면 200ms(8-24) | `P2pGameView`, `P2pMatch`, `SocketConnectionChannel` | `P2pLocalhostLatencyTest`(ui·nfr), 두 PC는 `:app:p2pBench` | 실제 게임 화면 두 개를 두 프로세스로 띄워 왕복(상한) 측정. 같은 LAN 실측은 [P2P 확인](p2p-connection-check.md) |
+| P2P 입력 → 상대 화면 200ms(8-24) | `P2pGameView`, `P2pMatch`, `SocketConnectionChannel` | `P2pLocalhostLatencyTest`(nfrTest 전용 참고 측정), 두 PC는 `:app:p2pBench` | 실제 게임 화면 두 개를 두 프로세스로 띄워 왕복(상한) 측정. 같은 LAN 실측은 [P2P 확인](p2p-connection-check.md) |
 | CPU·RAM 최소 사양 | 환경 제한과 측정 계획 필요 | 자동 테스트로 대체 불가 | 최소 사양 PC 또는 CPU 제한 환경에서 직접 측정 |
 | 이슈·PR·리뷰·기여도 | GitHub와 작업 기록 | PR/Issue/리뷰 URL, 스프린트 기록 | 원격 최신 현황 전수 감사는 이번 범위가 아님 |
 
