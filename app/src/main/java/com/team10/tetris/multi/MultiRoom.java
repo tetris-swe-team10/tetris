@@ -58,8 +58,6 @@ public final class MultiRoom {
 
     private final long hostKey;
     private long chatSequence;
-    private final int minimumPlayers;
-    private final boolean transferHost;
     private final Set<ConnectionChannel> waitingJoin = new LinkedHashSet<>();
     private final Map<ConnectionChannel, Integer> closingRejected = new LinkedHashMap<>();
     private final Map<ConnectionChannel, Seat> seatsByChannel = new HashMap<>();
@@ -72,15 +70,7 @@ public final class MultiRoom {
     private Runnable onClosed = () -> { };
 
     public MultiRoom(long hostKey) {
-        this(hostKey, MultiProtocol.MIN_PLAYERS, false);
-    }
-
-    /** 전용 서버는 2인 방과 방장 이전을 지원한다. 기존 P2P 기본값은 유지한다. */
-    public MultiRoom(long hostKey, int minimumPlayers, boolean transferHost) {
-        if (minimumPlayers < 2 || minimumPlayers > MultiProtocol.MAX_PLAYERS) throw new IllegalArgumentException("Players: 2..4");
         this.hostKey = hostKey;
-        this.minimumPlayers = minimumPlayers;
-        this.transferHost = transferHost;
     }
 
     /** 방장이 끊겨 방이 닫혔을 때 호출한다. */
@@ -173,18 +163,12 @@ public final class MultiRoom {
 
     /** 방장이 지금 시작할 수 있는지: 최소 인원 이상, 모두 대기실, 방장을 뺀 모두 준비. */
     public boolean canStart() {
-        return canStart(players(), minimumPlayers);
+        return canStart(players());
     }
 
     /** 대기실 목록만으로 시작 가능 여부를 판단한다(참가자 화면도 같은 기준을 쓴다). */
     public static boolean canStart(List<PlayerInfo> players) {
-        return canStart(players, MultiProtocol.MIN_PLAYERS);
-    }
-
-    /** 전용 서버는 2인, 기존 P2P는 3인이라는 최소 인원만 다르고 준비 판정은 공유한다. */
-    public static boolean canStart(List<PlayerInfo> players, int minimumPlayers) {
-        if (minimumPlayers < 2 || minimumPlayers > MultiProtocol.MAX_PLAYERS) throw new IllegalArgumentException("Players: 2..4");
-        if (players.size() < minimumPlayers) return false;
+        if (players.size() < MultiProtocol.MIN_PLAYERS) return false;
         return players.stream().allMatch(player -> player.inLobby() && (player.host() || player.ready()));
     }
 
@@ -292,11 +276,10 @@ public final class MultiRoom {
         Seat seat = seatsByChannel.remove(channel);
         if (seat == null) return;
         seats.remove(seat.id);
-        if (seat.host && (!transferHost || seats.isEmpty())) {
+        if (seat.host) {
             close();
             return;
         }
-        if (seat.host) seats.values().iterator().next().host = true;
         if (match != null && match.alive.contains(seat.id)) eliminate(seat.id, true);
         if (match != null && match.finalizing) {
             match.awaitingFinal.remove(seat.id);
@@ -417,7 +400,7 @@ public final class MultiRoom {
         final ConnectionChannel channel;
         final String name;
         final RoomChat.Limiter chat = new RoomChat.Limiter();
-        boolean host;
+        final boolean host;
         boolean ready;
         boolean inLobby = true;
 

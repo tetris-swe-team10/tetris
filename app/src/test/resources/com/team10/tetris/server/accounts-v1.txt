@@ -1,7 +1,0 @@
-Test-only serialized fixture generated with pre-D-018 app.jar (0139ef6).
-Uses the original AccountRepository$Data/$Stored, OnlineProtocol$Account and
-4-field profile.GuestProfile descriptors, not a mock of the new format.
-UUID: 00000000-0000-0000-0000-000000000001
-Authentication: legacy-test-token (test data only, SHA-256 stored in fixture)
-20 coins, rating 1016, 1 win; levi/armin owned, armin equipped.
-Completed match: 00000000-0000-0000-0000-000000000002

@@ -7,14 +7,14 @@ import java.util.UUID;
 /**
  * 가입 없이 쓰는 게스트 프로필. 설치할 때 임의 UUID를 발급하고 이후 같은 PC에서 계속 쓴다(하드웨어 식별자는 읽지 않는다).
  *
- * <p>id는 공개해도 되는 이름표일 뿐이다. 구매·랭킹처럼 권한이 필요한 일은 서버가 발급한 비밀 {@code serverToken}으로 확인해야 하며,
- * 토큰이 없으면(서버를 쓴 적 없으면) null이다. 보유 스킨에는 항상 기본 스킨이 들어 있고 장착 스킨은 보유 스킨 중 하나다.
+ * <p>보유 스킨에는 항상 기본 스킨이 들어 있고 장착 스킨은 보유 스킨 중 하나다.
+ * serverToken은 과거 저장 파일 호환용 미사용 값이며 인증·전송에는 쓰지 않는다.
  *
  * @param id           설치별 임의 UUID 문자열
  * @param nickname     {@link Nickname} 규칙을 지킨 이름
  * @param ownedSkins   보유한 스킨 이름 모음(기본 스킨 포함)
  * @param equippedSkin 지금 장착한 스킨 이름
- * @param serverToken  서버가 발급한 비밀 토큰(없으면 null). 화면에 보이거나 다른 사람에게 보내지 않는다
+ * @param serverToken  과거 파일 호환용 미사용 값(없으면 null). 화면·로그에 표시하지 않는다
  * @param points       상점에서 쓰는 점수(1인 게임 점수를 쌓은 것). 0 이상
  */
 public record GuestProfile(String id, String nickname, Set<String> ownedSkins, String equippedSkin, String serverToken,

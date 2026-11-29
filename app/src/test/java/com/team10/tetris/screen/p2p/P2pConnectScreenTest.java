@@ -99,6 +99,9 @@ class P2pConnectScreenTest {
                         stage.setScene(scene);
                         stage.show();
                         settle(scene);
+                        assertTrue(screen.lookupAll(".button").stream()
+                                .filter(Button.class::isInstance).map(Button.class::cast)
+                                .noneMatch(button -> button.getText().contains("전용 서버")));
                         String name = size[0] + "x" + size[1];
 
                         assertTrue(screen.lookupAll(".scroll-pane").isEmpty(), name + " 스크롤 없음");

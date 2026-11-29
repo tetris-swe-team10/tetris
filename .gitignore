@@ -34,6 +34,6 @@ build
 # IDE가 만드는 빌드 산출물
 app/bin/
 
-# 전용 서버의 계정·잔액·인증 해시 저장소
+# 삭제된 기능의 기존 개인 데이터가 실수로 커밋되지 않도록 유지
 /server-data/
 /app/server-data/
