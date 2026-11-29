@@ -83,27 +83,6 @@ tasks.register('p2pDemo', JavaExec) {
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
 }
 
-tasks.register('runServer', JavaExec) {
-    description = 'Runs the standalone online server (no JavaFX window).'
-    group = 'application'
-    classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.team10.tetris.server.ServerMain'
-}
-
-tasks.register('serverZip', Zip) {
-    description = 'Packages the headless server and launch scripts (Java 21 required).'
-    group = 'distribution'
-    dependsOn tasks.named('jar')
-    archiveFileName = 'Tetris-Online-Server.zip'
-    destinationDirectory = layout.buildDirectory.dir('distributions')
-    into('lib') { from tasks.named('jar'); from configurations.runtimeClasspath }
-    from(rootProject.file('tools/online-server/start-server.bat'))
-    from(rootProject.file('tools/online-server/README.txt'))
-    from(rootProject.file('tools/online-server/start-server.sh')) {
-        filePermissions { unix('rwxr-xr-x') }
-    }
-}
-
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }

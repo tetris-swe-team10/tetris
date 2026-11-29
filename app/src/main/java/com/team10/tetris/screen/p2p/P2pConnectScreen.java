@@ -35,7 +35,6 @@ public final class P2pConnectScreen extends P2pScreen {
     private final Runnable onExit;
     private TextField addressField;
     private Runnable onMultiVersus;
-    private Runnable onOnlineServer;
 
     public P2pConnectScreen(P2pConnectFlow flow, Runnable onExit) {
         this.flow = Objects.requireNonNull(flow);
@@ -52,9 +51,6 @@ public final class P2pConnectScreen extends P2pScreen {
         this.onMultiVersus = onMultiVersus;
         render();
     }
-
-    /** 별도 실행 서버의 연결 화면으로 이동하는 입구만 추가한다. */
-    public void setOnOnlineServer(Runnable action) { onOnlineServer = action; render(); }
 
         /** 현재 단계 (테스트용). */
     Step step() {
@@ -95,12 +91,10 @@ public final class P2pConnectScreen extends P2pScreen {
             Label notice = label(flow.notice(), flow.noticeIsError() ? "p2p-notice" : "p2p-description");
             if (flow.noticeIsError()) notice.getStyleClass().add("error");
             notice.setWrapText(true);
-            notice.setPrefWidth(onOnlineServer != null ? 220 : onMultiVersus == null ? 600 : 440);
+            notice.setPrefWidth(onMultiVersus == null ? 600 : 440);
             nodes.add(at(notice, 56, 536));
         }
         nodes.add(guide(GUIDE));
-        if (onOnlineServer != null)
-            nodes.add(place(secondary("전용 서버 ▶", onOnlineServer::run), 288, 548, 200, 44));
         if (onMultiVersus != null) {
             Runnable openMulti = onMultiVersus;
             nodes.add(place(secondary("다인 대전 (3~4명) ▶", openMulti::run), 512, 548, 200, 44));

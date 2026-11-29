@@ -1,9 +1,0 @@
-.online-hub { -fx-background-color: #17130f; -fx-font-family: "Noto Sans KR"; -fx-font-size: 14px; }
-.online-hub .label { -fx-text-fill: #ecd8ac; }
-.online-hub .button, .online-hub .toggle-button { -fx-background-color: #453321; -fx-text-fill: #fff1cc; -fx-padding: 9 14; }
-.online-hub .button:focused { -fx-border-color: #edb756; }
-.online-hub .text-field, .online-hub .combo-box { -fx-pref-width: 145; }
-.online-hub .list-view { -fx-background-color: #241c14; }
-.online-hub .list-cell { -fx-background-color: #241c14; -fx-text-fill: #ecd8ac; -fx-padding: 10; }
-.online-hub .list-cell:selected { -fx-background-color: #6b3d23; }
-.online-hub .check-box { -fx-text-fill: #ecd8ac; }

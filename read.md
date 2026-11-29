@@ -10,7 +10,7 @@
 
 ## 현재 진행
 
-- 2026-11-28 최신 역할 배분: Codex는 서버·온라인(PR #120 리뷰/병합, 전용 서버, 방 코드, 친선/경쟁전, 재대전, 서버 프로필/구매/MMR)을 맡는다. Claude는 화면·음량·채팅 UI·공격 연출·로컬 프로필/상점을 맡는다. 아래 과거 음원 담당 기록보다 이번 배분을 우선한다. [서버 실행/연동](docs/online-server.md), [공통 프로필 계약](docs/coordination/profile-online-contract.md), [Claude 연결 요청 R-A-005](docs/coordination/requests/R-A-005.md)을 읽는다. 코드는 A-codex → demo-main PR로 공유하고 동료 리뷰 후 병합한다.
+- 2026-11-29 사용자 요청으로 전용 서버·온라인 인증·코인·MMR·전체 랭킹과 전용 배포 기능을 제거한다. 별도 서버 작업을 다시 시작하지 않는다. 기존 1:1 P2P·3~4인 P2P, 채팅·로컬 프로필·상점은 유지한다. 프로필 기준은 [로컬 저장 계약](docs/profile-contract.md), 변경 근거는 D-020을 참고한다.
 
 - 2026-11-26 도구별 작업: Codex는 `A-codex` 하나를 계속 사용하며 현재 [메뉴·게임 배경음](docs/menu-music.md)을 구현한다. 담당 파일은 `audio/MenuMusic`, `MusicPlaylist`, 해당 테스트·MP3, `AppController`의 음악·종료 콜백 연결이다. Claude 작업은 `A-claude`로 구분하고 해당 파일 변경이 필요하면 먼저 연동한다. 새 라이브러리는 추가하지 않는다. 배경음은 요구사항 밖 추가 기능이므로 PR base는 `demo-main`으로 지정하고 main에는 병합하지 않는다. 양쪽 운영 규칙은 docs/ai-guide.md 3-1절을 따른다.
 

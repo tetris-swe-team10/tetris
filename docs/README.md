@@ -46,8 +46,7 @@
 | 대전 종료 영상(mp4) | [finish-clip.md](finish-clip.md) |
 | 도전과제(업적) 알림 | [achievements.md](achievements.md) |
 | 다인 대전 모드(도전 과제, demo-main) | [multi-versus.md](multi-versus.md) |
-| 전용 서버·방 코드·재대전·서버 프로필·MMR | [online-server.md](online-server.md), [프로필 연결 계약](coordination/profile-online-contract.md) |
-| 다인전/서버 채팅 중계·실제 두 PC 확인표 | [room-chat.md](room-chat.md), [online-connection-check.md](online-connection-check.md) |
+| P2P 다인전 채팅 중계 | [room-chat.md](room-chat.md) |
 
 ## 자료를 판단하는 기준
 

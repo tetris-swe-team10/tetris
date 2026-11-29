@@ -42,13 +42,13 @@ import com.team10.tetris.p2p.P2pMatch;
  * </ul>
  * 모든 메서드와 채널 콜백은 한 스레드(FX 스레드)에서 호출한다고 가정한다.
  */
-public final class MultiMatch implements MultiGameModel {
+public final class MultiMatch {
 
     /** 화면에 공격 표시를 남겨 두는 시간. */
     public static final int ATTACK_SHOWN_MS = 1_500;
 
     /** 최근 공격 한 건: 누가 누구에게 몇 줄, 받은 뒤 지난 시간. */
-    public record AttackEvent(int fromId, int toId, int lineCount, int ageMs) implements java.io.Serializable {
+    public record AttackEvent(int fromId, int toId, int lineCount, int ageMs) {
     }
 
     private final ConnectionChannel channel;
@@ -71,7 +71,6 @@ public final class MultiMatch implements MultiGameModel {
     private long answeredRound = -1;
     private List<Standing> standings;
     private Runnable onChange = () -> { };
-    private java.util.function.Consumer<NetMessage> onChat = message -> {};
 
     public MultiMatch(ConnectionChannel channel, int myId, MatchStart start) {
         this(channel, myId, start, P2pMatch.engineFor(start.config()));
@@ -99,8 +98,6 @@ public final class MultiMatch implements MultiGameModel {
     public void setOnChange(Runnable onChange) {
         this.onChange = onChange == null ? () -> { } : onChange;
     }
-    /** 전용 서버 내부 엔진 채널에서 나온 채팅을 실제 참가자 연결로 전달한다. */
-    public void setOnChat(java.util.function.Consumer<NetMessage> callback) { onChat = callback; }
 
     /** 내 조작. 막혔거나 끝났으면 무시한다. */
     public void handle(GameCommand command) {
@@ -245,7 +242,6 @@ public final class MultiMatch implements MultiGameModel {
     }
 
     private void onMessage(NetMessage message) {
-        if (message instanceof RoomChat.Event || message instanceof RoomChat.Failure) { onChat.accept(message); return; }
         if (message instanceof PlayerBoard board) {
             long last = sequences.getOrDefault(board.playerId(), -1L);
             if (board.sequence() > last) {
