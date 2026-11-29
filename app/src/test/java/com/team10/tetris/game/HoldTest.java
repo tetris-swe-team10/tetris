@@ -30,6 +30,27 @@ class HoldTest {
         assertTrue(snapshot.holdUsed());
     }
 
+    @Test void holdingWithAHeldBlockTakesItOutEmptiesTheSlotAndPushesNextBack() {
+        // 현재 I를 보관 → 현재 T, NEXT O. T를 놓으면 현재 O, NEXT S, 보관 I.
+        GameEngine game = normal(TetrominoType.I, TetrominoType.T, TetrominoType.O, TetrominoType.S, TetrominoType.Z);
+        game.hold();
+        game.hardDrop();
+        assertEquals(TetrominoType.O, game.getCurrentBlock().getType());
+        assertEquals(TetrominoType.S, game.getNextBlock().getType());
+        assertEquals(TetrominoType.I, game.getHoldBlock().getType());
+
+        assertTrue(game.hold());
+        assertEquals(TetrominoType.I, game.getCurrentBlock().getType(), "보관 블록이 현재가 된다");
+        assertEquals(TetrominoType.O, game.getNextBlock().getType(), "현재 블록이 NEXT로 간다");
+        assertNull(game.getHoldBlock(), "보관 칸은 다시 빈다");
+        game.hardDrop();                  // I 고정 → O, 그 뒤에 밀려난 S, 그 뒤에 Z
+        assertEquals(TetrominoType.O, game.getCurrentBlock().getType());
+        assertEquals(TetrominoType.S, game.getNextBlock().getType(), "원래 NEXT였던 블록은 뒤로 밀려 그대로 나온다");
+        game.hardDrop();
+        assertEquals(TetrominoType.S, game.getCurrentBlock().getType());
+        assertEquals(TetrominoType.Z, game.getNextBlock().getType());
+    }
+
     @Test void holdCannotBeUsedTwiceForTheSameBlockButIsFreedWhenTheNextBlockAppears() {
         GameEngine game = normal(TetrominoType.T, TetrominoType.O, TetrominoType.I, TetrominoType.S);
         assertTrue(game.hold());
@@ -41,20 +62,20 @@ class HoldTest {
         assertTrue(game.hold());
     }
 
-    @Test void swapBringsBackTheHeldBlockAtTheTopWithoutRotation() {
+    @Test void takenOutBlockComesBackAtTheTopWithoutRotation() {
         GameEngine game = normal(TetrominoType.T, TetrominoType.O, TetrominoType.I, TetrominoType.S);
         game.rotateClockwise();
         game.moveRight();
         game.hold();                       // T 보관, O가 현재
         game.hardDrop();                   // O 고정 → I 등장
-        assertTrue(game.hold());           // I 보관, 보관 중이던 T가 돌아온다
+        assertTrue(game.hold());           // 보관 중이던 T가 돌아온다
         Tetromino back = game.getCurrentBlock();
         assertEquals(TetrominoType.T, back.getType());
         assertEquals(0, back.getRow());
         assertEquals(3, back.getCol());
         assertEquals(0, back.getRotation(), "회전과 위치는 처음 상태로 돌아온다");
-        assertEquals(TetrominoType.I, game.getHoldBlock().getType());
-        assertEquals(TetrominoType.S, game.getNextBlock().getType(), "교체는 NEXT를 소모하지 않는다");
+        assertEquals(TetrominoType.I, game.getNextBlock().getType());
+        assertNull(game.getHoldBlock());
     }
 
     @Test void itemPiecesCannotBeHeld() {

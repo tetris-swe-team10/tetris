@@ -38,6 +38,8 @@ public class GameEngine {
     private Tetromino holdBlock;
     /** 이번 블록에서 이미 보관했는지. 다음 블록이 생성되면 풀린다. */
     private boolean holdUsed;
+    /** 보관 교체로 NEXT 뒤로 밀려난 블록들(순서대로 다시 나온다). */
+    private final java.util.ArrayDeque<Tetromino> pushedBack = new java.util.ArrayDeque<>();
     private int itemLineInterval = LINES_PER_ITEM;
     private int itemProgress;
     private boolean demoMode;
@@ -152,8 +154,10 @@ public class GameEngine {
         return state == GameState.PLAYING && !holdUsed && currentBlock.getItem() == null;
     }
     /**
-     * 현재 블록을 보관하고, 보관 중이던 블록(없으면 NEXT)을 꺼낸다. 한 블록당 한 번만 가능하며
-     * 아이템 블록은 효과 처리를 위해 보관하지 않는다. 꺼낸 블록이 놓일 자리가 없으면 게임 오버다.
+     * 보관 칸이 비어 있으면 현재 블록을 보관하고 NEXT를 꺼낸다.
+     * 보관 중인 블록이 있으면 그 블록을 꺼내고(보관 칸은 다시 빈다), 현재 블록은 NEXT 자리로 가며,
+     * 원래 NEXT였던 블록은 그 뒤로 한 칸 밀린다. 한 블록당 한 번만 가능하며 아이템 블록은 효과 처리를 위해 보관하지 않는다.
+     * 꺼낸 블록이 놓일 자리가 없으면 게임 오버다.
      */
     public boolean hold() {
         if (!canHold()) return false;
@@ -164,7 +168,9 @@ public class GameEngine {
             placed = spawnBlock();
         } else {
             Tetromino out = holdBlock;
-            holdBlock = keep;
+            holdBlock = null;
+            pushedBack.addFirst(nextBlock);
+            nextBlock = keep;
             currentBlock = out;
             placed = board.canPlace(out);
         }
@@ -470,6 +476,7 @@ public class GameEngine {
     public Tetromino createRandomTetromino() { return generator.next(); }
     /** 10줄마다 새 NEXT에 공통 목록에서 선택한 아이템을 지급한다. */
     private Tetromino createNextTetromino() {
+        if (!pushedBack.isEmpty()) return pushedBack.pollFirst(); // 보관 교체로 밀려난 블록을 먼저 쓴다
         Tetromino piece = createRandomTetromino();
         if (isItemDemoEnabled() && demoRequestedItem != null && demoRequestedItem.isAvailable(penalties)) {
             piece = new RandomItemAssigner(List.of(demoRequestedItem), new Random()).award(piece, penalties);
