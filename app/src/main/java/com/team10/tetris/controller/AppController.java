@@ -7,7 +7,6 @@ import java.util.Objects;
 import com.team10.tetris.App;
 import com.team10.tetris.audio.MenuMusic;
 import com.team10.tetris.achievement.AchievementManager;
-import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameEngine;
 import com.team10.tetris.game.GameSnapshot;
@@ -80,7 +79,6 @@ public final class AppController {
     private Scene scene;
     private double windowFrameWidth;
     private double windowFrameHeight;
-    private Difficulty lastSelectedDifficulty = Difficulty.NORMAL;
 
     public AppController(Stage stage, GameSettings settings, ScoreboardManager scoreboardManager) {
         this(stage, settings, scoreboardManager, new AchievementManager());
@@ -249,9 +247,9 @@ public final class AppController {
     /** 같은 PC 대전 설정 화면(모드·난이도·2인 키). 시작하면 바로 대전이 열린다. */
     private void showVersusSelection() {
         LocalVersusSetupScreen view = new LocalVersusSetupScreen(config -> {
-            lastSelectedDifficulty = config.difficulty();
+            settings.setDifficulty(config.difficulty());
             showVersus(config);
-        }, this::showStartMenu, lastSelectedDifficulty);
+        }, this::showStartMenu, settings.getDifficulty());
         showScreen(view);
         view.requestMenuFocus();
     }
@@ -280,9 +278,9 @@ public final class AppController {
     private void showModeSelection() {
         ModeSelectionScreen view = new ModeSelectionScreen(
                 (mode, difficulty) -> {
-                    lastSelectedDifficulty = difficulty;
+                    settings.setDifficulty(difficulty);
                     showScreen(createGameView(new GameConfig(mode, difficulty)));
-                }, this::showScoreboard, this::showStartMenu, lastSelectedDifficulty);
+                }, this::showScoreboard, this::showStartMenu, settings.getDifficulty());
         showScreen(view);
         view.requestMenuFocus();
     }

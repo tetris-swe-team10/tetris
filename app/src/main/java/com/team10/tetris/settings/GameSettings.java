@@ -2,6 +2,7 @@ package com.team10.tetris.settings;
 
 import java.io.IOException;
 import java.util.Objects;
+import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.profile.GuestProfile;
 import com.team10.tetris.profile.LocalProfileStore;
@@ -35,6 +36,7 @@ public final class GameSettings {
     private boolean loading;
     private int demoItemLines = 1;
     private final ObjectProperty<GameKeyBindings> keyBindings = new SimpleObjectProperty<>(GameKeyBindings.defaults());
+    private Difficulty difficulty = Difficulty.NORMAL;
 
     public GameKeyBindings getKeyBindings() { return keyBindings.get(); }
     /** 설정 화면의 키 안내가 바뀐 키를 바로 보여 주도록 관찰할 수 있게 한다. */
@@ -48,7 +50,22 @@ public final class GameSettings {
     public void resetDefaults() throws IOException {
         SettingsData defaults = SettingsData.defaults();
         settingsManager.saveSettings(defaults);
+        settingsManager.saveDifficulty(Difficulty.NORMAL);
         apply(defaults);
+        difficulty = Difficulty.NORMAL;
+    }
+
+    /** 마지막으로 고른 난이도. 다음 실행에서도 그대로 선택돼 있다. */
+    public Difficulty getDifficulty() { return difficulty; }
+
+    /** 게임 시작 때 고른 난이도를 기억하고 바로 파일에 저장한다. 저장에 실패해도 이번 실행에서는 유지한다. */
+    public void setDifficulty(Difficulty value) {
+        difficulty = Objects.requireNonNull(value);
+        try {
+            settingsManager.saveDifficulty(value);
+        } catch (IOException exception) {
+            System.err.println("난이도 설정을 저장하지 못했습니다: " + exception.getMessage());
+        }
     }
     private void apply(SettingsData data) {
         loading = true;
@@ -147,6 +164,7 @@ public final class GameSettings {
         this.settingsManager = Objects.requireNonNull(settingsManager);
         this.profileStore = new LocalProfileStore(settingsManager.directory().resolve("profile.properties"));
         apply(settingsManager.loadSettings());
+        difficulty = settingsManager.loadDifficulty();
         colorBlindMode.addListener(
                 (observable, oldValue, newValue) -> saveColorBlindMode(newValue));
     }
