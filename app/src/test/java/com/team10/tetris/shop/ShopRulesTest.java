@@ -27,11 +27,15 @@ class ShopRulesTest {
     @Test
     void catalogHasADefaultSkinThatCostsNothingAndUniqueIds() {
         assertEquals(0, SkinCatalog.DEFAULT.price());
-        assertFalse(SkinCatalog.DEFAULT.hasTint(), "기본 스킨은 배경을 덮지 않는다");
+        assertFalse(SkinCatalog.DEFAULT.hasCustomBackground(), "기본 스킨은 별도 배경 원화를 쓰지 않는다");
         Set<String> ids = new HashSet<>();
         for (Skin skin : SkinCatalog.all()) assertTrue(ids.add(skin.id()), "id 중복: " + skin.id());
         assertEquals(GuestProfile.DEFAULT_SKIN, SkinCatalog.all().get(0).id(), "기본 스킨이 맨 앞");
-        assertTrue(SkinCatalog.all().stream().skip(1).allMatch(skin -> skin.price() > 0 && (skin.hasTint() || skin.characterImage() != null)));
+        assertTrue(SkinCatalog.all().stream().skip(1).allMatch(skin -> skin.price() > 0
+                && (skin.hasCustomBackground() || skin.characterImage() != null)));
+        var resources = SkinCatalog.all().stream().filter(Skin::hasCustomBackground).map(Skin::backgroundResource).toList();
+        assertEquals(4, resources.stream().distinct().count());
+        resources.forEach(path -> assertNotNull(SkinCatalog.class.getResource(path), path));
         assertEquals(SkinCatalog.DEFAULT, SkinCatalog.of(rich(0).withEquipped("default")));
     }
 
