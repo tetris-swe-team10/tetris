@@ -42,6 +42,10 @@ Windows 패키지는 Windows x64에서 빌드해야 한다. 이 작업은 macOS 
 
 2026-10-27 Windows 검증에서 압축 해제 크기 약 97.3 MB(92.8 MiB), 아이콘 추출·전용 JVM 포함·새 폴더에서 EXE 실행과 정상 종료를 확인했다. 500 MB 이하 조건의 자동 검증 자료로 JSON 보고서를 제시할 수 있다. 파일 변경에 따라 용량은 달라지므로 제출할 ZIP을 대상으로 검증 명령을 다시 실행한다.
 
+## 외부 자료 주의
+
+배경음·캐릭터 그림·종료 영상은 팀원이 제공한 자료이고 이용 허락이 저장소에서 확인되지 않는다. 수업 밖으로 ZIP을 배포하기 전에 [media-credits.md](media-credits.md)를 확인하고 필요하면 자료를 바꾼다.
+
 ## 아이콘과 실행 진입점
 
 - `app/src/main/resources/com/team10/tetris/icons/tetris.ico`: 16~256px 다중 크기 Windows EXE 아이콘

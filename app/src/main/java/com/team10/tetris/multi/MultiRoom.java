@@ -1,5 +1,7 @@
 package com.team10.tetris.multi;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -57,6 +59,7 @@ public final class MultiRoom {
     static final int REJECT_CLOSE_DELAY_MS = 1_000;
 
     private final long hostKey;
+    private final String roomCode;
     private long chatSequence;
     private final int minimumPlayers;
     private final boolean transferHost;
@@ -71,14 +74,24 @@ public final class MultiRoom {
     private boolean closed;
     private Runnable onClosed = () -> { };
 
+    /** @param roomCode 방장이 아닌 사람이 입장할 때 맞아야 하는 코드. null이면 확인하지 않는다(테스트·옛 호출용) */
+    public MultiRoom(long hostKey, String roomCode) {
+        this(hostKey, roomCode, MultiProtocol.MIN_PLAYERS, false);
+    }
+
     public MultiRoom(long hostKey) {
-        this(hostKey, MultiProtocol.MIN_PLAYERS, false);
+        this(hostKey, null);
     }
 
     /** 전용 서버는 2인 방과 방장 이전을 지원한다. 기존 P2P 기본값은 유지한다. */
     public MultiRoom(long hostKey, int minimumPlayers, boolean transferHost) {
+        this(hostKey, null, minimumPlayers, transferHost);
+    }
+
+    private MultiRoom(long hostKey, String roomCode, int minimumPlayers, boolean transferHost) {
         if (minimumPlayers < 2 || minimumPlayers > MultiProtocol.MAX_PLAYERS) throw new IllegalArgumentException("Players: 2..4");
         this.hostKey = hostKey;
+        this.roomCode = roomCode;
         this.minimumPlayers = minimumPlayers;
         this.transferHost = transferHost;
     }
@@ -253,6 +266,11 @@ public final class MultiRoom {
             return;
         }
         boolean host = join.hostKey() == hostKey && seats.values().stream().noneMatch(seat -> seat.host);
+        if (!host && roomCode != null && !MessageDigest.isEqual(roomCode.getBytes(StandardCharsets.UTF_8),
+                join.roomCode().strip().getBytes(StandardCharsets.UTF_8))) {
+            reject(channel, "방 코드가 맞지 않습니다. 방장 화면의 방 코드를 확인하세요.");
+            return;
+        }
         Seat seat = new Seat(nextId++, channel, uniqueName(cleanName(join.name())), host);
         seats.put(seat.id, seat);
         seatsByChannel.put(channel, seat);
