@@ -343,22 +343,20 @@ public class GameEngine {
         outgoingAttack = AttackLines.EMPTY;
         int attackCount = fullRows.size() >= 2 ? fullRows.size() : 0;
         bonusLines = 0;
-        if (modernRules && naturalAttackEligible) {
+        if (modernRules && fullRows.isEmpty()) {
+            comboCount = 0; // 줄을 못 지운 착지는 어떤 블록이든 콤보를 끊는다
+            attackCount = 0;
+        } else if (modernRules && naturalAttackEligible) {
             int lines = fullRows.size();
             ModernBonus.Spin spin = pendingSpin;
-            if (lines == 0) {
-                comboCount = 0;
-                attackCount = 0;
-            } else {
-                comboCount++;
-                boolean difficult = ModernBonus.isDifficult(lines, spin);
-                bonusLines = lines; bonusSpin = spin; bonusCombo = comboCount;
-                bonusBackToBack = difficult && backToBack;
-                attackCount = ModernBonus.attackLines(lines, spin, bonusBackToBack, comboCount);
-                backToBack = difficult;
-                String banner = ModernBonus.banner(lines, spin, bonusBackToBack, comboCount);
-                if (!banner.isEmpty()) { clearBanner = banner; clearBannerSeq++; }
-            }
+            comboCount++;
+            boolean difficult = ModernBonus.isDifficult(lines, spin);
+            bonusLines = lines; bonusSpin = spin; bonusCombo = comboCount;
+            bonusBackToBack = difficult && backToBack;
+            attackCount = ModernBonus.attackLines(lines, spin, bonusBackToBack, comboCount);
+            backToBack = difficult;
+            String banner = ModernBonus.banner(lines, spin, bonusBackToBack, comboCount);
+            if (!banner.isEmpty()) { clearBanner = banner; clearBannerSeq++; }
         }
         pendingSpin = ModernBonus.Spin.NONE;
         if (versusEnabled && naturalAttackEligible && attackCount > 0) {

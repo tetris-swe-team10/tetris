@@ -90,6 +90,29 @@ class LocalVersusViewTest {
         }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
         assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
     }
+    @Test void turningScreenShakeOffKeepsTheBoardStillButStillGlows() throws Exception {
+        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
+        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
+        Platform.runLater(()->{try {
+            var gc=new GameConfig(GameMode.NORMAL,Difficulty.NORMAL);
+            var first=new GameEngine(gc);
+            var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL),first,new GameEngine(gc));
+            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
+            root.setFinishClip(null);
+            root.setScreenShake(()->false);
+            new Scene(root,960,640); root.applyCss(); root.layout();
+            var board=root.lookupAll("Canvas").stream().filter(n->n instanceof javafx.scene.canvas.Canvas c && c.getHeight()>200).toList().get(0);
+            root.redraw();
+            for(int row=16;row<Board.HEIGHT;row++) for(int col=1;col<Board.WIDTH;col++) first.getBoard().setCell(row,col,1);
+            first.setCurrentBlock(new Tetromino(TetrominoType.I,12,0));
+            first.rotateClockwise(); first.hardDrop();
+            for(int i=0;i<20;i++){ root.advanceFrame(10); root.redraw(); assertEquals(0,board.getTranslateY(),"흔들림 설정이 꺼져 있으면 보드는 움직이지 않는다"); }
+            first.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
+            root.redraw();
+            assertInstanceOf(javafx.scene.effect.Glow.class,board.getEffect(),"빛 연출은 그대로 난다");
+        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
+        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
+    }
     @Test void eachPlayerHasAnIndependentHoldKey() throws Exception {
         try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
         CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();

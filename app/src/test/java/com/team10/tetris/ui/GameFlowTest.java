@@ -135,18 +135,10 @@ class GameFlowTest {
                 assertEquals(GameState.CLEARING, engine.getState());
                 assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("LINE CLEAR")));
                 capture(scene, "line-clear");
-                AtomicReference<Throwable> resultFailure = new AtomicReference<>();
-                Platform.runLater(() -> {
-                    try {
-                        assertEquals(GameState.PAUSED, engine.getState());
-                        DialogPane pane = Window.getWindows().stream().filter(Window::isShowing)
-                                .map(w -> w.getScene().getRoot()).filter(r -> r instanceof DialogPane)
-                                .map(r -> (DialogPane) r).findFirst().orElseThrow();
-                        ((Button) pane.lookupButton(ButtonType.OK)).fire();
-                    } catch (Throwable error) { resultFailure.set(error); }
-                });
                 button(view, "결과 보기").fire();
-                if (resultFailure.get() != null) throw new AssertionError(resultFailure.get());
+                assertNotNull(view.lookup(".v13-modal-card"));
+                assertEquals(GameState.PAUSED, engine.getState());
+                view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
                 assertEquals(GameState.CLEARING, engine.getState());
                 engine.advanceClear(300); view.redraw();
                 assertEquals(900, view.getScore()); // 한 줄 100 + 올 클리어 800

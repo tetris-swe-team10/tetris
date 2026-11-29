@@ -61,8 +61,9 @@ public class SettingsManager {
         try {
             EnumMap<GameCommand, KeyCode> mapping = new EnumMap<>(GameCommand.class);
             for (GameCommand action : GameKeyBindings.ACTIONS) {
-                mapping.put(action, KeyCode.valueOf(properties.getProperty("key." + action.name(),
-                        GameKeyBindings.defaults().keyFor(action).name()).trim()));
+                KeyCode fallback = GameKeyBindings.defaults().keyFor(action);
+                try { mapping.put(action, KeyCode.valueOf(properties.getProperty("key." + action.name(), fallback.name()).trim())); }
+                catch (IllegalArgumentException exception) { mapping.put(action, fallback); } // 잘못된 키만 기본값
             }
             keys = new GameKeyBindings(mapping);
         } catch (IllegalArgumentException exception) { keys = GameKeyBindings.defaults(); }
@@ -74,7 +75,28 @@ public class SettingsManager {
                 readEnum(properties, "dropSpeed", DropSpeed.NORMAL),
                 readEnum(properties, "displayMode", DisplayMode.WINDOWED),
                 Boolean.parseBoolean(properties.getProperty("demoMode", "false").trim()), lines, keys,
-                Boolean.parseBoolean(properties.getProperty("screenShake", "true").trim()));
+                Boolean.parseBoolean(properties.getProperty("screenShake", "true").trim()),
+                readVolume(properties, "bgmVolume", SettingsData.DEFAULT_BGM_VOLUME),
+                readVolume(properties, "effectVolume", SettingsData.DEFAULT_EFFECT_VOLUME),
+                readVolume(properties, "attackVolume", SettingsData.DEFAULT_ATTACK_VOLUME));
+    }
+
+    private static int readVolume(Properties properties, String name, int fallback) {
+        try {
+            int value = Integer.parseInt(properties.getProperty(name, "").trim());
+            return value < 0 || value > 100 ? fallback : value;
+        } catch (NumberFormatException exception) { return fallback; }
+    }
+
+    /** 음량 세 값만 저장한다. 파일에 있던 다른 설정은 그대로 둔다. */
+    public void saveVolumes(int bgm, int effect, int attack) throws IOException {
+        Properties properties;
+        try { properties = load(); }
+        catch (IOException | IllegalArgumentException exception) { properties = new Properties(); }
+        properties.setProperty("bgmVolume", Integer.toString(bgm));
+        properties.setProperty("effectVolume", Integer.toString(effect));
+        properties.setProperty("attackVolume", Integer.toString(attack));
+        write(properties);
     }
 
     private static <E extends Enum<E>> E readEnum(Properties properties, String name, E fallback) {
@@ -92,6 +114,9 @@ public class SettingsManager {
         properties.setProperty("demoMode", Boolean.toString(data.demoMode()));
         properties.setProperty("screenShake", Boolean.toString(data.screenShake()));
         properties.setProperty("demoItemLines", Integer.toString(data.demoItemLines()));
+        properties.setProperty("bgmVolume", Integer.toString(data.bgmVolume()));
+        properties.setProperty("effectVolume", Integer.toString(data.effectVolume()));
+        properties.setProperty("attackVolume", Integer.toString(data.attackVolume()));
         for (GameCommand action : GameKeyBindings.ACTIONS)
             properties.setProperty("key." + action.name(), data.keyBindings().keyFor(action).name());
         write(properties);

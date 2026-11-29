@@ -33,7 +33,11 @@ public interface VersusMatch {
     default String clearBanner(PlayerSide player) { return ""; }
     default int clearBannerSeq(PlayerSide player) { return 0; }
 
-    /** 지금까지 블록이 내려앉은 횟수(화면 흔들림 판정용). 지원하지 않는 구현은 0. */
+    /** 해당 플레이어가 공격을 보낸 횟수와 마지막 공격의 줄 수(공격 연출용: 횟수가 바뀔 때마다 연출 한 번). 지원하지 않는 구현은 0. */
+    default int attackSeq(PlayerSide attacker) { return 0; }
+    default int attackLines(PlayerSide attacker) { return 0; }
+
+    /** 지금까지 블록이 내려앉은 횟수(화면 흔들림·착지 효과음 판정용). 지원하지 않는 구현은 0. */
     default int landingCount(PlayerSide player) { return 0; }
 
     void pause();

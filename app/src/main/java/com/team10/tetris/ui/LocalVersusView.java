@@ -46,8 +46,16 @@ public final class LocalVersusView extends BorderPane {
     private final Label clock = new Label(), clockCaption = new Label();
     private final Pane keyRow = new Pane();
     private final ScreenShake[] shake = {new ScreenShake(),new ScreenShake()};
+    private java.util.function.BooleanSupplier screenShake = () -> true;
     private final GlowPulse[] glow = {new GlowPulse(),new GlowPulse()};
     private final int[] seenLandings = {-1,-1}, seenCleared = {-1,-1};
+    private final AttackFx attackFx = new AttackFx();
+    private final int[] seenAttack = new int[2];
+    private java.util.function.IntSupplier attackVolume = () -> 100;
+    private java.util.function.IntSupplier effectVolume = () -> 100;
+    private final com.team10.tetris.audio.LandingSound[] landingSounds = {
+            new com.team10.tetris.audio.LandingSound(() -> effectVolume.getAsInt()),
+            new com.team10.tetris.audio.LandingSound(() -> effectVolume.getAsInt())};
     private final Set<KeyCode> held = new HashSet<>();
     private final Map<KeyCode,Integer> repeatAfterMs = new HashMap<>();
     private final Region overlayDim = new Region();
@@ -104,6 +112,7 @@ public final class LocalVersusView extends BorderPane {
             nodes.addAll(List.of(name,scores[i],frame,boards[i],nextPanel,holdPanel,gauge,gaugeBox,gaugeText[i]));
         }
         nodes.addAll(List.of(banners));
+        for(PlayerSide side:PlayerSide.values()) seenAttack[side.ordinal()]=match.attackSeq(side);
         nodes.addAll(centerPanel());
         nodes.addAll(rulesPanel());
         Label escHint=new Label("ESC 양쪽 일시정지");
@@ -112,6 +121,7 @@ public final class LocalVersusView extends BorderPane {
         at(escHint,382,596);
         nodes.add(escHint);
         nodes.add(keyRow);
+        nodes.add(attackFx); // 가운데 판 위로 날아가도록 맨 위에
         drawKeyRow();
 
         Region sky=new Region(); sky.getStyleClass().add("versus-sky"); sky.setEffect(new GaussianBlur(4)); sky.setCache(true);
@@ -345,6 +355,32 @@ public final class LocalVersusView extends BorderPane {
         keys=Objects.requireNonNull(changed); held.clear(); repeatAfterMs.clear(); drawKeyRow();
     }
 
+    /** 「화면 흔들림」 설정을 알려 주는 곳. 꺼져 있으면 보드가 흔들리지 않고 빛만 난다. 기본은 켜짐. */
+    public void setScreenShake(java.util.function.BooleanSupplier screenShake) { this.screenShake=Objects.requireNonNull(screenShake); }
+
+    /** 착지음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. 기본은 100. */
+    public void setEffectVolume(java.util.function.IntSupplier effectVolume) { this.effectVolume=Objects.requireNonNull(effectVolume); }
+
+    /** 공격음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. 기본은 100. */
+    public void setAttackVolume(java.util.function.IntSupplier attackVolume) { this.attackVolume=Objects.requireNonNull(attackVolume); }
+
+    /** 공격을 보낸 횟수가 바뀐 플레이어마다 연출과 효과음을 한 번 낸다. 대기 공격의 삽입·재그리기로는 내지 않는다. */
+    private void showNewAttacks() {
+        for(PlayerSide side:PlayerSide.values()) {
+            int i=side.ordinal(), seq=match.attackSeq(side);
+            if(seq==seenAttack[i]) continue;
+            seenAttack[i]=seq;
+            int lines=match.attackLines(side);
+            attackFx.fire(boundsOf(boards[i]),boundsOf(boards[1-i]),lines);
+            AttackSound.play(attackVolume.getAsInt(),lines,i==0);
+        }
+    }
+
+    /** 보드 캔버스가 놓인 자리(연출 층과 같은 시안 좌표). 레이아웃이 바뀌어도 빛줄기가 보드를 따라간다. */
+    private static javafx.geometry.Rectangle2D boundsOf(Canvas board) {
+        return new javafx.geometry.Rectangle2D(board.getLayoutX(),board.getLayoutY(),board.getWidth(),board.getHeight());
+    }
+
     /** 시연용: 4줄 이상 지우는 블록이 내려앉으면 그 보드만 크게 흔들고, 4줄 이상 사라지면 그 보드 안에서만 빛낸다. */
     private void tetrisEffects(PlayerSide side,GameSnapshot s) {
         int i=side.ordinal(), landings=match.landingCount(side), cleared=s.totalClearedLines();
@@ -352,13 +388,15 @@ public final class LocalVersusView extends BorderPane {
             shake[i].start(ScreenShake.TETRIS_PX,ScreenShake.TETRIS_MS);
         if(seenCleared[i]>=0 && cleared-seenCleared[i]>=4) glow[i].startTetris();
         seenLandings[i]=landings; seenCleared[i]=cleared;
-        boards[i].setTranslateY(shake[i].offsetY());
+        boards[i].setTranslateY(screenShake.getAsBoolean()?shake[i].offsetY():0);
         boards[i].setEffect(glow[i].active()?new javafx.scene.effect.Glow(glow[i].level()):null);
     }
 
     public void redraw() {
+        showNewAttacks();
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); GameSnapshot s=match.snapshot(side);
+            landingSounds[i].observe(match.landingCount(side));
             banners[i].update(match.clearBannerSeq(side),match.clearBanner(side));
             renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawHold(hold[i],s);
             tetrisEffects(side,s);
