@@ -18,43 +18,41 @@ class HoldTest {
         return engine(new Board(), new Tetromino(current, 0, 3), GameMode.NORMAL, upcoming);
     }
 
-    @Test void firstHoldStoresTheCurrentBlockAndTakesTheNextOne() {
+    @Test void holdSwapsTheCurrentBlockWithNextAndLeavesTheHoldSlotEmpty() {
         GameEngine game = normal(TetrominoType.T, TetrominoType.O, TetrominoType.I, TetrominoType.S);
-        assertNull(game.getHoldBlock());
         assertTrue(game.hold());
-        assertEquals(TetrominoType.T, game.getHoldBlock().getType());
-        assertEquals(TetrominoType.O, game.getCurrentBlock().getType());
-        assertEquals(TetrominoType.I, game.getNextBlock().getType());
+        assertNull(game.getHoldBlock(), "보관 칸은 계속 비어 있다");
+        assertEquals(TetrominoType.O, game.getCurrentBlock().getType(), "NEXT였던 블록이 내려온다");
+        assertEquals(TetrominoType.T, game.getNextBlock().getType(), "현재 블록이 NEXT 자리로 돌아간다");
         GameSnapshot snapshot = game.snapshot();
-        assertEquals(TetrominoType.T, snapshot.holdBlock().type());
+        assertNull(snapshot.holdBlock());
         assertTrue(snapshot.holdUsed());
+        game.hardDrop();                   // O 고정 → NEXT로 돌아갔던 T가 나온다
+        assertEquals(TetrominoType.T, game.getCurrentBlock().getType());
+        assertEquals(TetrominoType.I, game.getNextBlock().getType(), "블록 순서는 한 칸도 소모·변경되지 않는다");
     }
 
-    @Test void holdCannotBeUsedTwiceForTheSameBlockButIsFreedWhenTheNextBlockAppears() {
-        GameEngine game = normal(TetrominoType.T, TetrominoType.O, TetrominoType.I, TetrominoType.S);
-        assertTrue(game.hold());
-        assertFalse(game.hold(), "같은 블록에서 연속 보관 불가");
-        assertEquals(TetrominoType.O, game.getCurrentBlock().getType());
-        game.hardDrop();
-        assertEquals(TetrominoType.I, game.getCurrentBlock().getType());
-        assertFalse(game.isHoldUsed(), "다음 블록이 나오면 다시 보관할 수 있다");
-        assertTrue(game.hold());
-    }
-
-    @Test void swapBringsBackTheHeldBlockAtTheTopWithoutRotation() {
-        GameEngine game = normal(TetrominoType.T, TetrominoType.O, TetrominoType.I, TetrominoType.S);
+    @Test void swappedBlockComesBackAtTheTopWithoutRotation() {
+        GameEngine game = normal(TetrominoType.T, TetrominoType.O, TetrominoType.I);
         game.rotateClockwise();
         game.moveRight();
-        game.hold();                       // T 보관, O가 현재
-        game.hardDrop();                   // O 고정 → I 등장
-        assertTrue(game.hold());           // I 보관, 보관 중이던 T가 돌아온다
+        game.hold();
+        game.hardDrop();
         Tetromino back = game.getCurrentBlock();
         assertEquals(TetrominoType.T, back.getType());
         assertEquals(0, back.getRow());
         assertEquals(3, back.getCol());
         assertEquals(0, back.getRotation(), "회전과 위치는 처음 상태로 돌아온다");
-        assertEquals(TetrominoType.I, game.getHoldBlock().getType());
-        assertEquals(TetrominoType.S, game.getNextBlock().getType(), "교체는 NEXT를 소모하지 않는다");
+    }
+
+    @Test void holdCannotBeUsedTwiceForTheSameBlockButIsFreedWhenTheNextBlockAppears() {
+        GameEngine game = normal(TetrominoType.T, TetrominoType.O, TetrominoType.I, TetrominoType.S);
+        assertTrue(game.hold());
+        assertFalse(game.hold(), "같은 블록에서 연속 사용 불가");
+        assertEquals(TetrominoType.O, game.getCurrentBlock().getType());
+        game.hardDrop();
+        assertFalse(game.isHoldUsed(), "다음 블록이 나오면 다시 쓸 수 있다");
+        assertTrue(game.hold());
     }
 
     @Test void itemPiecesCannotBeHeld() {
@@ -75,21 +73,10 @@ class HoldTest {
         assertTrue(game.hold());
     }
 
-    @Test void noRoomForTheNextBlockEndsTheGameOnFirstHold() {
+    @Test void noRoomForTheNextBlockEndsTheGame() {
         Board board = new Board();
         board.setCell(1, 3, 1);               // O의 생성 칸(1행 3열)을 막는다. T는 이 칸을 쓰지 않는다.
         GameEngine game = engine(board, new Tetromino(TetrominoType.T, 0, 3), GameMode.NORMAL, TetrominoType.O);
-        assertTrue(game.hold());
-        assertEquals(GameState.GAME_OVER, game.getState());
-    }
-
-    @Test void noRoomForTheHeldBlockEndsTheGameOnSwap() {
-        Board board = new Board();
-        GameEngine game = engine(board, new Tetromino(TetrominoType.T, 0, 3), GameMode.NORMAL,
-                TetrominoType.O, TetrominoType.I);
-        game.hold();                           // T 보관, O 현재
-        game.hardDrop();                       // O 고정 → I 등장
-        board.setCell(1, 4, 1);                // T의 생성 칸(1행 4열)을 막는다. I(0행)와는 겹치지 않는다.
         assertTrue(game.hold());
         assertEquals(GameState.GAME_OVER, game.getState());
     }

@@ -122,12 +122,12 @@ class LocalVersusViewTest {
             var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
             root.setFinishClip(null);
             new Scene(root,960,640); root.applyCss(); root.layout();
-            assertNull(match.snapshot(PlayerSide.PLAYER1).holdBlock());
+            assertFalse(match.snapshot(PlayerSide.PLAYER1).holdUsed());
             key(root,KeyCode.Q);
-            assertNotNull(match.snapshot(PlayerSide.PLAYER1).holdBlock(),"1P는 Q로 보관");
-            assertNull(match.snapshot(PlayerSide.PLAYER2).holdBlock(),"2P는 영향 없음");
+            assertTrue(match.snapshot(PlayerSide.PLAYER1).holdUsed(),"1P는 Q로 보관");
+            assertFalse(match.snapshot(PlayerSide.PLAYER2).holdUsed(),"2P는 영향 없음");
             key(root,KeyCode.SLASH);
-            assertNotNull(match.snapshot(PlayerSide.PLAYER2).holdBlock(),"2P는 /로 보관");
+            assertTrue(match.snapshot(PlayerSide.PLAYER2).holdUsed(),"2P는 /로 보관");
             root.redraw();
         }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
         assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());

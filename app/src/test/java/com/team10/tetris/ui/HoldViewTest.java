@@ -29,8 +29,9 @@ class HoldViewTest {
                 Scene scene = new Scene(view, 960, 640);
                 view.applyCss(); view.layout();
                 view.fireEvent(press(KeyCode.C));
-                assertEquals(TetrominoType.T, engine.getHoldBlock().getType());
+                assertNull(engine.getHoldBlock(), "보관 칸은 비어 있다");
                 assertEquals(TetrominoType.O, engine.getCurrentBlock().getType());
+                assertEquals(TetrominoType.T, engine.getNextBlock().getType(), "현재 블록이 NEXT로 돌아간다");
                 view.fireEvent(press(KeyCode.C));
                 assertEquals(TetrominoType.O, engine.getCurrentBlock().getType(), "연속 보관은 무시");
                 assertTrue(engine.isHoldUsed());

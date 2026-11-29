@@ -152,21 +152,18 @@ public class GameEngine {
         return state == GameState.PLAYING && !holdUsed && currentBlock.getItem() == null;
     }
     /**
-     * 현재 블록을 보관하고, 보관 중이던 블록(없으면 NEXT)을 꺼낸다. 한 블록당 한 번만 가능하며
-     * 아이템 블록은 효과 처리를 위해 보관하지 않는다. 꺼낸 블록이 놓일 자리가 없으면 게임 오버다.
+     * 현재 블록을 NEXT 자리로 되돌리고 NEXT였던 블록을 꺼낸다(둘을 맞바꾼다). 보관 칸은 쓰지 않아 항상 비어 있다.
+     * 한 블록당 한 번만 가능하며 아이템 블록은 효과 처리를 위해 되돌리지 않는다. 꺼낸 블록이 놓일 자리가 없으면 게임 오버다.
      */
     public boolean hold() {
         if (!canHold()) return false;
-        Tetromino keep = new Tetromino(currentBlock.getType(), 0, 3);
-        boolean placed;
-        if (holdBlock == null) {
-            holdBlock = keep;
-            placed = spawnBlock();
-        } else {
-            Tetromino out = holdBlock;
-            holdBlock = keep;
-            currentBlock = out;
-            placed = board.canPlace(out);
+        Tetromino out = nextBlock;
+        nextBlock = new Tetromino(currentBlock.getType(), 0, 3);
+        currentBlock = out;
+        boolean placed = board.canPlace(out);
+        if (placed) {
+            penalties.activatePending();
+            if (config.mode() == GameMode.ITEM && out.getItem() != null) out.getItem().item().onSpawn(penalties);
         }
         holdUsed = true;
         lastMoveRotation = false;
