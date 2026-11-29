@@ -10,6 +10,8 @@ import com.team10.tetris.profile.ProfileStore;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 
@@ -32,12 +34,14 @@ public final class GameSettings {
     private boolean screenShake = true;
     private boolean loading;
     private int demoItemLines = 1;
-    private GameKeyBindings keyBindings = GameKeyBindings.defaults();
+    private final ObjectProperty<GameKeyBindings> keyBindings = new SimpleObjectProperty<>(GameKeyBindings.defaults());
 
-    public GameKeyBindings getKeyBindings() { return keyBindings; }
-    public void setKeyBindings(GameKeyBindings keys) { keyBindings = Objects.requireNonNull(keys); }
+    public GameKeyBindings getKeyBindings() { return keyBindings.get(); }
+    /** 설정 화면의 키 안내가 바뀐 키를 바로 보여 주도록 관찰할 수 있게 한다. */
+    public ObjectProperty<GameKeyBindings> keyBindingsProperty() { return keyBindings; }
+    public void setKeyBindings(GameKeyBindings keys) { keyBindings.set(Objects.requireNonNull(keys)); }
     public SettingsData snapshot() {
-        return new SettingsData(isColorBlindMode(), dropSpeed, displayMode, demoMode, demoItemLines, keyBindings, screenShake,
+        return new SettingsData(isColorBlindMode(), dropSpeed, displayMode, demoMode, demoItemLines, getKeyBindings(), screenShake,
                 bgmVolume.get(), effectVolume, attackVolume);
     }
     public void save() throws IOException { settingsManager.saveSettings(snapshot()); }
@@ -51,7 +55,7 @@ public final class GameSettings {
         try {
             colorBlindMode.set(data.colorBlindMode());
             dropSpeed = data.dropSpeed(); displayMode = data.displayMode();
-            demoMode = data.demoMode(); demoItemLines = data.demoItemLines(); keyBindings = data.keyBindings();
+            demoMode = data.demoMode(); demoItemLines = data.demoItemLines(); keyBindings.set(data.keyBindings());
             screenShake = data.screenShake();
             effectVolume = data.effectVolume(); attackVolume = data.attackVolume();
             bgmVolume.set(data.bgmVolume());
