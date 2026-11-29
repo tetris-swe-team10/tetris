@@ -3,6 +3,7 @@ package com.team10.tetris.settings;
 import java.io.IOException;
 import java.util.Objects;
 import com.team10.tetris.input.GameKeyBindings;
+import com.team10.tetris.profile.*;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
@@ -12,6 +13,27 @@ import javafx.beans.property.SimpleBooleanProperty;
 /** 모든 설정 화면과 게임이 공유하는 설정 상태. */
 public final class GameSettings {
     private final SettingsManager settingsManager;
+    private final ProfileStore profileStore;
+    private GuestProfile profile;
+    public GuestProfile getProfile() {
+        if (profile == null) profile = profileStore.load();
+        return profile;
+    }
+    public void saveProfile(GuestProfile changed) throws IOException {
+        if (!getProfile().id().equals(changed.id())) throw new IllegalArgumentException("Profile ID cannot change");
+        profileStore.save(Objects.requireNonNull(changed));
+        profile = changed;
+    }
+    public void updateProfile(java.util.function.UnaryOperator<GuestProfile> change) {
+        try { saveProfile(change.apply(getProfile())); }
+        catch (IOException failure) { System.err.println("프로필 저장 실패: " + failure.getMessage()); }
+    }
+    public ProfileStore profileStore() {
+        return new ProfileStore() {
+            public GuestProfile load() { return getProfile(); }
+            public void save(GuestProfile changed) throws IOException { saveProfile(changed); }
+        };
+    }
     private final BooleanProperty colorBlindMode =
             new SimpleBooleanProperty(this, "colorBlindMode", false);
 
@@ -90,6 +112,7 @@ public final class GameSettings {
 
     public GameSettings(SettingsManager settingsManager) {
         this.settingsManager = Objects.requireNonNull(settingsManager);
+        profileStore = new LocalProfileStore(settingsManager.directory().resolve("profile.properties"));
         apply(settingsManager.loadSettings());
         colorBlindMode.addListener(
                 (observable, oldValue, newValue) -> saveColorBlindMode(newValue));

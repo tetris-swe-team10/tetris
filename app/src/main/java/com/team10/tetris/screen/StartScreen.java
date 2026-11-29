@@ -63,8 +63,10 @@ public final class StartScreen extends BorderPane {
         menu.getChildren().addAll(menuButtons);
         for (int i = 0; i < menuButtons.size(); i++) {
             Button button = menuButtons.get(i);
-            button.setMinSize(332, 42); button.setPrefSize(332, 42); button.setMaxSize(332, 42);
-            button.relocate(24, 22 + 50 * i);
+            double height = menuButtons.size() > 6 ? 40 : 42;
+            double step = menuButtons.size() > 6 ? 44 : 50;
+            button.setMinSize(332, height); button.setPrefSize(332, height); button.setMaxSize(332, height);
+            button.relocate(24, 22 + step * i);
         }
         // 모서리 리벳 4개 (시안: 4px 원, #8a6a4a). JavaFX는 SVG 이미지를 읽지 못해 원으로 그린다.
         for (double[] corner : new double[][] {{8, 8}, {372, 8}, {8, 338}, {372, 338}}) {

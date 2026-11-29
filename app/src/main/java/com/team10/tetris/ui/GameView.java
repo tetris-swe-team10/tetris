@@ -66,6 +66,7 @@ public class GameView extends BorderPane {
     private final ScreenShake shake = new ScreenShake();
     private final GlowPulse glow = new GlowPulse();
     private final CharacterCutIn characterCutIn;
+    private final Region skinTint = new Region();
     private int seenLandings = -1, seenCleared = -1;
 
     /** 세로 모드(V13 6-4)에서 오른쪽 카드를 줄이는 배율. */
@@ -103,11 +104,17 @@ public class GameView extends BorderPane {
     public GameView() {
         this(new GameEngine(GameConfig.DEFAULT));
     }
+    public void setSkin(com.team10.tetris.shop.Skin skin) {
+        skinTint.setBackground(skin.hasTint() ? new javafx.scene.layout.Background(new javafx.scene.layout.BackgroundFill(
+                javafx.scene.paint.Color.web(skin.tint(), skin.tintOpacity()), null, null)) : null);
+        if (characterCutIn != null) characterCutIn.useImage(skin.characterImage());
+    }
 
     public GameView(GameEngine engine, GameSettings settings) {
         this(engine);
 
         this.gameSettings = settings;
+        setSkin(com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
         refreshControls();
         applyOrientation();
         engine.setBaseDropIntervalMs(settings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
@@ -121,7 +128,7 @@ public class GameView extends BorderPane {
         AppFonts.apply(this);
         this.engine = engine;
         controller = new GameController(engine);
-        characterCutIn = engine.getConfig().mode() == GameMode.NORMAL ? new CharacterCutIn() : null;
+        characterCutIn = engine.getConfig().mode() == GameMode.NORMAL ? new CharacterCutIn(null) : null;
 
         boardCanvas = new Canvas(
                 Board.WIDTH * CELL_SIZE,
@@ -286,6 +293,7 @@ public class GameView extends BorderPane {
         designStage.fullBleed(sky);
         designStage.fullBleed(wall);
         designStage.fullBleed(dim);
+        designStage.fullBleed(skinTint);
         designStage.layer(title, subtitle, scorePanel, linesPanel, levelPanel, controlsPanel, demoPanel, speedGauge,
                 speedCaption, frame, well, boardCanvas, crenels[0], crenels[1], crenels[2], crenels[3], crenels[4],
                 crenels[5], crenels[6], crenels[7], nextPanel, holdPanel, modePanel, itemPanel, penaltyLabel,

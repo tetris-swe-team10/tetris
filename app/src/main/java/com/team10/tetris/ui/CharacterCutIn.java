@@ -11,8 +11,10 @@ final class CharacterCutIn extends ImageView {
     private int elapsed;
 
     CharacterCutIn() {
-        super(new Image(Objects.requireNonNull(CharacterCutIn.class.getResource(
-                "/com/team10/tetris/images/levi.png")).toExternalForm(), SIZE, SIZE, true, true));
+        this("/com/team10/tetris/images/levi.png");
+    }
+    CharacterCutIn(String resource) {
+        useImage(resource);
         setId("four-line-character");
         setFitWidth(SIZE);
         setFitHeight(SIZE);
@@ -24,7 +26,13 @@ final class CharacterCutIn extends ImageView {
         setVisible(false);
     }
 
+    void useImage(String resource) {
+        setVisible(false);
+        setImage(resource == null ? null : new Image(Objects.requireNonNull(CharacterCutIn.class.getResource(resource)).toExternalForm(), SIZE, SIZE, true, true));
+    }
+
     void play() {
+        if (getImage() == null) return;
         elapsed = 0;
         setTranslateX(-SIZE - LEFT);
         setVisible(true);

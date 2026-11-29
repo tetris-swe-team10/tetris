@@ -117,6 +117,7 @@ public final class AppController {
                 StartMenuAction.START_GAME, this::showModeSelection,
                 StartMenuAction.LOCAL_VERSUS, this::showVersusSelection,
                 StartMenuAction.P2P_VERSUS, this::showP2pConnect,
+                StartMenuAction.OPEN_SHOP, () -> showScreen(new com.team10.tetris.shop.ShopScreen(settings, this::showStartMenu)),
                 StartMenuAction.OPEN_SETTINGS, this::showSettingsScreen,
                 StartMenuAction.OPEN_SCOREBOARD, this::showScoreboard,
                 StartMenuAction.EXIT, Platform::exit), MenuKeyBindings.defaults());
@@ -324,6 +325,8 @@ public final class AppController {
     }
 
     private void showGameOver(int score, int clearedLines, GameConfig config, GameSnapshot finalBoard) {
+        settings.updateProfile(profile -> com.team10.tetris.shop.ShopRules.earn(profile,
+                com.team10.tetris.shop.ShopRules.pointsForScore(score)));
         GameOverView view = new GameOverView(scoreboardManager);
         view.setOnRestart(() -> showScreen(createGameView(config)));
         view.setOnMainMenu(this::showStartMenu);
