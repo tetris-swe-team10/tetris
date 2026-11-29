@@ -20,7 +20,7 @@
 
 ## 실행/검증
 
-프로젝트 루트에서 `.\gradlew.bat :app:run` → 상점. 사용자가 별도 상점 PR용 브랜치를 예외 승인하여 같은 폴더의 feature/character-shop에서 진행했다. 최초 기준은 demo-main d9c840f이며, PR 충돌 해소를 위해 720a012까지 반영했다. V13 화면/음량/ESC 모달을 보존한다. 상점 기반은 Claude 8b7802f, 공유 profile 파일은 81c61e1을 재사용했다. 기존 #140/#143과 공통 파일 정의를 맞추기 위한 선행 의존이며 Claude PR의 생성/리뷰/병합은 하지 않았다.
+프로젝트 루트에서 `.\gradlew.bat :app:run` → 상점. 사용자가 별도 상점 PR용 브랜치를 예외 승인하여 같은 폴더의 feature/character-shop에서 진행했다. 최초 기준은 demo-main d9c840f이며, PR 충돌 해소를 위해 882d3b8까지 반영했다. V13 화면/음량/ESC 모달을 보존한다. 상점 기반은 Claude 8b7802f, 공유 profile 파일은 81c61e1을 재사용했다. 기존 #140/#143과 공통 파일 정의를 맞추기 위한 선행 의존이며 Claude PR의 생성/리뷰/병합은 하지 않았다.
 
 CharacterShopTest: 5종 이름·가격·부족 점수·구매/중복 구매·장착·파일 복구·점수 적립 경계.
 CharacterShopUiTest: 실제 카드 구매/장착→5개 이미지의 4줄 연출·페이지 범위·기본 미장착·누적 줄 차단·저장 실패.

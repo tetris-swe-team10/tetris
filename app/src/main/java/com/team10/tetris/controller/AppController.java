@@ -145,15 +145,18 @@ public final class AppController {
     }
 
     /** P2P 대기실. 시작하면 P2P 게임 화면으로 넘어간다. */
-    private void showP2pLobby(ConnectionChannel channel, P2pRole role) {
+    private void showP2pLobby(ConnectionChannel rawChannel, P2pRole role) {
+        // 채팅은 연결 통로를 감싸서 처리한다. 대기실·게임은 감싼 통로를 그대로 쓴다.
+        com.team10.tetris.chat.ChatSession chat = new com.team10.tetris.chat.ChatSession(rawChannel);
+        ConnectionChannel channel = chat;
         P2pGameLauncher launcher = new P2pGameScreenLauncher(this::showScreen, settings.getKeyBindings(), settings.isColorBlindMode(),
                 outcome -> {
                     menuMusic.pause();
                     AchievementToast.showAll(stage, achievements.recordP2pResult(outcome));
-                }).withAttackVolume(settings::getAttackVolume).withEffectVolume(settings::getEffectVolume)
+                }, chat).withAttackVolume(settings::getAttackVolume).withEffectVolume(settings::getEffectVolume)
                 .withScreenShake(settings::isScreenShake);
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
-        P2pLobbyScreen view = new P2pLobbyScreen(lobby);
+        P2pLobbyScreen view = new P2pLobbyScreen(lobby, chat);
         lobby.setOnReturnToLobby(() -> {
             showScreen(view);
             view.focusDefault();
