@@ -49,6 +49,7 @@ import com.team10.tetris.ui.AchievementToast;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.LocalVersusView;
 import com.team10.tetris.ui.ScoreboardView;
+import com.team10.tetris.ui.StartupIntro;
 import com.team10.tetris.ui.CanvasBoardRenderer;
 
 import javafx.application.Platform;
@@ -62,9 +63,12 @@ import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
+import javafx.scene.media.MediaException;
 
 /** 화면 전환과 사용자 흐름을 담당하는 애플리케이션 컨트롤러. */
 public final class AppController {
+    private static final System.Logger LOGGER = System.getLogger(AppController.class.getName());
     private static final int WINDOW_WIDTH = 960;
     private static final int WINDOW_HEIGHT = 640;
 
@@ -74,6 +78,8 @@ public final class AppController {
     private final AchievementManager achievements;
     private final MenuMusic menuMusic = new MenuMusic();
     private Scene scene;
+    private double windowFrameWidth;
+    private double windowFrameHeight;
     private Difficulty lastSelectedDifficulty = Difficulty.NORMAL;
 
     public AppController(Stage stage, GameSettings settings, ScoreboardManager scoreboardManager) {
@@ -88,13 +94,23 @@ public final class AppController {
         this.achievements = Objects.requireNonNull(achievements);
     }
 
+    /** 시작 메뉴를 바로 표시한다. */
     public void start() {
+        start(false);
+    }
+
+    /** 앱 진입 시 필요하면 시작 메뉴 앞에 인트로를 재생한다. */
+    public void start(boolean playIntro) {
         StartScreen startScreen = createStartScreen();
-        scene = new Scene(startScreen, WINDOW_WIDTH, WINDOW_HEIGHT);
+        StartupIntro intro = playIntro ? createStartupIntro() : null;
+        scene = new Scene(intro == null ? startScreen : intro, WINDOW_WIDTH, WINDOW_HEIGHT, javafx.scene.paint.Color.BLACK);
         menuMusic.setVolume(settings.getBgmVolume() / 100.0);
         settings.bgmVolumeProperty().addListener((observable, previous, volume) -> menuMusic.setVolume(volume.intValue() / 100.0));
         scene.rootProperty().addListener((observable, previous, current) -> menuMusic.updateForScreen(current));
-        stage.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, event -> menuMusic.close());
+        stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> {
+            if (intro != null) intro.close();
+            menuMusic.close();
+        });
         addStylesheet("start-screen.css");
         addStylesheet("settings.css");
         stage.setTitle("Tetris");
@@ -102,9 +118,34 @@ public final class AppController {
         stage.setMinHeight(560);
         stage.setScene(scene);
         stage.show();
-        menuMusic.updateForScreen(startScreen);
+        windowFrameWidth = Math.max(0, stage.getWidth() - scene.getWidth());
+        windowFrameHeight = Math.max(0, stage.getHeight() - scene.getHeight());
         applyDisplayMode(settings.getDisplayMode());
-        startScreen.requestMenuFocus();
+        if (intro == null) {
+            menuMusic.updateForScreen(startScreen);
+            startScreen.requestMenuFocus();
+        } else {
+            intro.play();
+        }
+    }
+
+    private StartupIntro createStartupIntro() {
+        try {
+            return new StartupIntro(this::fadeInStartMenu);
+        } catch (IOException | MediaException exception) {
+            LOGGER.log(System.Logger.Level.WARNING, "시작 인트로를 열 수 없어 메뉴로 이동합니다.", exception);
+            return null;
+        }
+    }
+
+    private void fadeInStartMenu() {
+        StartScreen menu = createStartScreen();
+        menu.setOpacity(0);
+        showScreen(menu);
+        menu.requestMenuFocus();
+        var fade = new javafx.animation.FadeTransition(javafx.util.Duration.millis(650), menu);
+        fade.setToValue(1);
+        fade.play();
     }
 
     private void addStylesheet(String name) {
@@ -140,6 +181,8 @@ public final class AppController {
         if (!notice.isEmpty()) flow.showNotice(notice, error);
         P2pConnectScreen view = new P2pConnectScreen(flow, this::showStartMenu);
         view.setOnMultiVersus(this::showMultiConnect);
+        view.setOnOnlineServer(() -> showScreen(new com.team10.tetris.server.OnlineHubScreen(
+                this::showScreen, this::showP2pConnect, settings.getKeyBindings(), settings.isColorBlindMode(), settings.profileStore())));
         showScreen(view);
         view.focusDefault();
     }
@@ -297,9 +340,18 @@ public final class AppController {
         stage.setFullScreenExitKeyCombination(javafx.scene.input.KeyCombination.NO_MATCH);
         stage.setFullScreen(mode == DisplayMode.FULL_SCREEN);
         if (mode == DisplayMode.FULL_SCREEN) return;
-        stage.setMinWidth(mode == DisplayMode.PORTRAIT ? 600 : 800);
-        stage.setWidth(mode == DisplayMode.PORTRAIT ? 640 : WINDOW_WIDTH);
-        stage.setHeight(mode == DisplayMode.PORTRAIT ? 900 : WINDOW_HEIGHT);
+        // 화면이 작거나 윈도우 배율이 크면 세로 모드 창이 화면 밖으로 나가므로, 작업 영역 안에 들어오게 같은 비율로 줄인다.
+        double fit = Math.min(1, javafx.stage.Screen.getPrimary().getVisualBounds().getHeight()
+                / (windowFrameHeight + (mode == DisplayMode.PORTRAIT ? 900 : WINDOW_HEIGHT)));
+        if (mode == DisplayMode.PORTRAIT) {
+            stage.setMinWidth(Math.min(600, 640 * fit));
+            stage.setWidth(windowFrameWidth + 640 * fit);
+            stage.setHeight(windowFrameHeight * fit + 900 * fit);
+        } else {
+            stage.setMinWidth(800);
+            stage.setWidth(windowFrameWidth + WINDOW_WIDTH);
+            stage.setHeight(windowFrameHeight + WINDOW_HEIGHT);
+        }
         stage.centerOnScreen();
     }
 

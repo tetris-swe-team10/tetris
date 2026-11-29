@@ -100,6 +100,26 @@ class GameSnapshotValidationTest {
     }
 
     @Test
+    void emptyOrRaggedPieceShapesAreRejectedBecauseTheRendererNeedsARectangle() {
+        GameSnapshot s = good();
+        for (List<List<Integer>> shape : List.<List<List<Integer>>>of(
+                List.of(), List.of(List.of()), List.of(List.of(1, 1), List.of(1)), List.of(List.of(1), List.of(1, 1)))) {
+            assertThrows(IllegalArgumentException.class, () -> with(s, f -> {
+                f.next = new PieceSnapshot(TetrominoType.O, 0, 0, shape);
+                return f;
+            }).requireWellFormed(), "NEXT 모양: " + shape);
+            assertThrows(IllegalArgumentException.class, () -> with(s, f -> {
+                f.hold = new PieceSnapshot(TetrominoType.O, 0, 0, shape);
+                return f;
+            }).requireWellFormed(), "HOLD 모양: " + shape);
+        }
+        assertDoesNotThrow(() -> with(s, f -> {
+            f.next = new PieceSnapshot(TetrominoType.I, 0, 0, List.of(List.of(1, 1, 1, 1)));
+            return f;
+        }).requireWellFormed(), "1행 4열 직사각형은 올바르다");
+    }
+
+    @Test
     void messagesRefuseABadSnapshotSoTheyCanNeverReachTheScreen() {
         GameSnapshot bad = with(good(), f -> { f.cells = List.of(); return f; });
         assertThrows(IllegalArgumentException.class, () -> new BoardStateMessage(1, bad));

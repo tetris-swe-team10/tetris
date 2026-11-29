@@ -50,6 +50,7 @@ public class GameView extends BorderPane {
     private final Label penaltyLabel = new Label();
     private final Label demoLabel = new Label();
     private final Label itemLabel = new Label();
+    private final javafx.scene.image.ImageView nextItemPictogram = new javafx.scene.image.ImageView();
 
     private final Button resultButton = new Button("결과 보기");
     private final Label difficultyLabel = new Label();
@@ -66,7 +67,8 @@ public class GameView extends BorderPane {
     private final ScreenShake shake = new ScreenShake();
     private final GlowPulse glow = new GlowPulse();
     private final CharacterCutIn characterCutIn;
-    private final Region skinTint = new Region();
+    private final Region skinArtwork = new Region();
+    private final Region backgroundDim = new Region();
     private final com.team10.tetris.audio.LandingSound landingSound = new com.team10.tetris.audio.LandingSound(
             () -> this.gameSettings == null ? 100 : this.gameSettings.getEffectVolume());
     private int seenLandings = -1, seenCleared = -1;
@@ -106,12 +108,17 @@ public class GameView extends BorderPane {
     public GameView() {
         this(new GameEngine(GameConfig.DEFAULT));
     }
+    public void setSkin(com.team10.tetris.shop.Skin skin) {
+        boolean hasArtwork = com.team10.tetris.shop.SkinArtwork.apply(skinArtwork, skin);
+        backgroundDim.setOpacity(hasArtwork ? 0.32 : 1.0);
+        if (characterCutIn != null) characterCutIn.useImage(skin.characterImage());
+    }
 
     public GameView(GameEngine engine, GameSettings settings) {
         this(engine);
 
         this.gameSettings = settings;
-        applySkin(com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
+        setSkin(com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
         refreshControls();
         applyOrientation();
         engine.setBaseDropIntervalMs(settings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
@@ -121,17 +128,11 @@ public class GameView extends BorderPane {
                 new WeakChangeListener<>(colorBlindModeListener));
     }
 
-    /** 스킨의 색을 배경 위에 덮는다. 색이 없는 스킨(기본)이면 덮지 않는다. 게임 능력에는 영향이 없다. */
-    private void applySkin(com.team10.tetris.shop.Skin skin) {
-        skinTint.setBackground(skin.hasTint() ? new javafx.scene.layout.Background(new javafx.scene.layout.BackgroundFill(
-                javafx.scene.paint.Color.web(skin.tint(), skin.tintOpacity()), null, null)) : null);
-    }
-
     public GameView(GameEngine engine) {
         AppFonts.apply(this);
         this.engine = engine;
         controller = new GameController(engine);
-        characterCutIn = engine.getConfig().mode() == GameMode.NORMAL ? new CharacterCutIn() : null;
+        characterCutIn = engine.getConfig().mode() == GameMode.NORMAL ? new CharacterCutIn(null) : null;
 
         boardCanvas = new Canvas(
                 Board.WIDTH * CELL_SIZE,
@@ -145,9 +146,16 @@ public class GameView extends BorderPane {
         getStylesheets().add(java.util.Objects.requireNonNull(
                 GameView.class.getResource("/com/team10/tetris/game-screen.css")).toExternalForm());
 
-        Label title = text("성벽 테트리스", "v13-title", 60, 22);
-        Label subtitle = text("WALL SIEGE TETRIS", "v13-cap", 62, 84);
-        subtitle.getStyleClass().add("fs-11");
+        var logo = new javafx.scene.image.ImageView(new javafx.scene.image.Image(
+                java.util.Objects.requireNonNull(GameView.class.getResource(
+                        "/com/team10/tetris/wallsiege/logo-tetris.png")).toExternalForm()));
+        logo.setId("game-logo");
+        logo.setAccessibleText("TETRIS");
+        logo.setFitWidth(270);
+        logo.setFitHeight(76);
+        logo.setPreserveRatio(true);
+        logo.setMouseTransparent(true);
+        logo.relocate(60, 22);
 
         scoreLabel.getStyleClass().add("v13-num-big");
         scoreLabel.relocate(20, 34);
@@ -255,6 +263,10 @@ public class GameView extends BorderPane {
 
         itemLabel.setId("next-item-description");
         itemLabel.setWrapText(true);
+        nextItemPictogram.setFitWidth(28);
+        nextItemPictogram.setFitHeight(28);
+        nextItemPictogram.setPreserveRatio(true);
+        itemLabel.setGraphicTextGap(10);
         itemLabel.setPrefWidth(280);
         itemLabel.getStyleClass().add("v13-body");
         itemLabel.relocate(20, 40);
@@ -289,15 +301,15 @@ public class GameView extends BorderPane {
         wall.getStyleClass().add("game-wall");
         wall.setEffect(new javafx.scene.effect.GaussianBlur(5));
         wall.setCache(true);
-        Region dim = new Region();
-        dim.getStyleClass().add("game-dim");
+        backgroundDim.getStyleClass().add("game-dim");
+        skinArtwork.setId("equipped-skin-background");
         DesignStage designStage = new DesignStage(V13_WIDTH, V13_HEIGHT);
         stage = designStage;
         designStage.fullBleed(sky);
         designStage.fullBleed(wall);
-        designStage.fullBleed(dim);
-        designStage.fullBleed(skinTint); // 장착한 스킨의 색을 어둡게 가린 배경 위에 덮는 층(기본 스킨이면 비어 있다)
-        designStage.layer(title, subtitle, scorePanel, linesPanel, levelPanel, controlsPanel, demoPanel, speedGauge,
+        designStage.fullBleed(skinArtwork);
+        designStage.fullBleed(backgroundDim);
+        designStage.layer(logo, scorePanel, linesPanel, levelPanel, controlsPanel, demoPanel, speedGauge,
                 speedCaption, frame, well, boardCanvas, crenels[0], crenels[1], crenels[2], crenels[3], crenels[4],
                 crenels[5], crenels[6], crenels[7], nextPanel, holdPanel, modePanel, itemPanel, penaltyLabel,
                 resultButton, settingsButton, escKey, escHint, holdKey, holdHint, clearBanner);
@@ -307,7 +319,7 @@ public class GameView extends BorderPane {
             characterLayer.setClip(new javafx.scene.shape.Rectangle(V13_WIDTH, V13_HEIGHT));
         }
         double s = PORTRAIT_SCALE;
-        spot(title, 24, 22); spot(subtitle, 26, 84);
+        spot(logo, 24, 22);
         spot(scorePanel, 388, 110, s, 320, 122); spot(linesPanel, 388, 209, s, 150, 104);
         spot(levelPanel, 502.875, 209, s, 158, 104);
         spot(controlsPanel, 388, 613, s, 320, 322); spot(demoPanel, 388, 613, s, 320, 322);
@@ -581,6 +593,7 @@ public class GameView extends BorderPane {
             button.setMinSize(width, 48);
             button.setMaxSize(width, 48);
         }
+        if (characterCutIn != null) characterCutIn.layoutFor(portrait);
         if (characterLayer != null)
             characterLayer.setClip(new javafx.scene.shape.Rectangle(designWidth(), designHeight()));
         if (modal != null) modal.fit(designWidth(), designHeight());
@@ -714,6 +727,9 @@ public class GameView extends BorderPane {
         linesLabel.setText(String.format("%02d", snapshot.totalClearedLines()));
         var nextItem = snapshot.nextBlock().item();
         itemLabel.setText(nextItem == null ? "" : nextItem.symbol() + " " + nextItem.description());
+        var pictogram = nextItem == null ? null : ItemPictogram.image(nextItem.symbol());
+        nextItemPictogram.setImage(pictogram);
+        itemLabel.setGraphic(pictogram == null ? null : nextItemPictogram);
         itemPanel.setVisible(nextItem != null);
         holdCanvas.setAccessibleText(snapshot.holdBlock() == null ? "보관한 블록 없음" : "보관한 블록 " + snapshot.holdBlock().type());
         nextCanvas.setAccessibleText(nextItem == null ? "다음 블록 " + snapshot.nextBlock().type()

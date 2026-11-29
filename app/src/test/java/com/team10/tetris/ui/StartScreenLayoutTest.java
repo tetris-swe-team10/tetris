@@ -24,9 +24,10 @@ class StartScreenLayoutTest {
         AtomicReference<Throwable> failure=new AtomicReference<>();
         Platform.runLater(()->{
             try {
-                for(int[] size:new int[][]{{1180,750},{960,720},{640,900},{1920,1080},{640,480}}) {
+                for(int[] size:new int[][]{{960,640},{1180,750},{960,720},{640,900},{1920,1080},{640,480}}) {
                     StartScreen view=new StartScreen(Map.of(StartMenuAction.START_GAME,()->{},
                             StartMenuAction.OPEN_SETTINGS,()->{},StartMenuAction.OPEN_SCOREBOARD,()->{},
+                            StartMenuAction.LOCAL_VERSUS,()->{},StartMenuAction.P2P_VERSUS,()->{},
                             StartMenuAction.EXIT,()->{}),MenuKeyBindings.defaults());
                     Scene scene=new Scene(view,size[0],size[1]);
                     scene.getStylesheets().add(getClass().getResource("/com/team10/tetris/start-screen.css").toExternalForm());
@@ -36,6 +37,11 @@ class StartScreenLayoutTest {
                         assertTrue(bounds.getMinX()>=0 && bounds.getMaxX()<=size[0]);
                         assertTrue(bounds.getMinY()>=0 && bounds.getMaxY()<=size[1]);
                         assertTrue(((Button)node).getWidth()>150);
+                    }
+                    if (size[0] < size[1]) {
+                        var menu = view.lookup(".menu");
+                        var bounds = menu.localToScene(menu.getLayoutBounds());
+                        assertEquals(size[0] / 2.0, bounds.getCenterX(), 1.0);
                     }
                     WritableImage image=scene.snapshot(null);
                     BufferedImage png=new BufferedImage(size[0],size[1],BufferedImage.TYPE_INT_ARGB);

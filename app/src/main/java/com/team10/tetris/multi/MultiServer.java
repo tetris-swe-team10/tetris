@@ -51,7 +51,7 @@ public final class MultiServer implements AutoCloseable {
         do {
             key = random.nextLong();
         } while (key == 0);
-        String code = String.format("%06d", random.nextInt(1_000_000));
+        String code = String.format(java.util.Locale.ROOT, "%06d", random.nextInt(1_000_000));
         MultiServer server = new MultiServer(new ServerSocket(port), key, code);
         server.start();
         return server;

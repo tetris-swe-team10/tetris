@@ -30,6 +30,7 @@ public final class MediaFinishClip implements FinishClip {
     private static final Duration STALL_LIMIT = Duration.millis(1500);
     private static final Duration START_GRACE = Duration.seconds(4);
 
+    private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(MediaFinishClip.class.getName());
     private static MediaPlayer sharedPlayer;
     private static Path sharedFile;
 
@@ -119,13 +120,15 @@ public final class MediaFinishClip implements FinishClip {
             player = sharedPlayer();
             mediaView.setMediaPlayer(player);
             player.setOnEndOfMedia(this::finish);
-            player.setOnError(this::finish);
-            player.setOnHalted(this::finish);
+            MediaPlayer current = player;
+            player.setOnError(() -> { log("재생 오류", current.getError()); finish(); });
+            player.setOnHalted(() -> { log("재생 중단", current.getError()); finish(); });
             player.seek(Duration.ZERO);
             view.setVisible(true);
             player.play();
             startWatching();
         } catch (IOException | RuntimeException failure) {
+            log("재생기를 만들지 못함", failure);
             discardSharedPlayer();
             finish();
         }
@@ -154,6 +157,11 @@ public final class MediaFinishClip implements FinishClip {
             sharedPlayer = new MediaPlayer(new Media(sharedFile.toUri().toString()));
         }
         return sharedPlayer;
+    }
+
+    /** 영상 없이 넘어가는 까닭을 콘솔에 남긴다(조용히 넘어가면 원인을 찾을 수 없다). */
+    private static void log(String reason, Throwable cause) {
+        LOG.log(java.util.logging.Level.WARNING, "대전 종료 영상을 건너뜀: " + reason, cause);
     }
 
     private static void discardSharedPlayer() {
@@ -196,6 +204,7 @@ public final class MediaFinishClip implements FinishClip {
         boolean started = lastTime.greaterThan(Duration.ZERO);
         if (started ? sinceProgressMs > STALL_LIMIT.toMillis() : sinceStartMs > START_GRACE.toMillis()) {
             // 멈췄다. 이 재생기는 믿지 않고 다음 재생 때 새로 만든다.
+            log(started ? "재생이 멈춤" : "4초 안에 시작하지 못함", player.getError());
             discardSharedPlayer();
             finish();
         }

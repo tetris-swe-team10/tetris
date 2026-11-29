@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -11,11 +12,9 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.control.Separator;
 import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.Node;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -45,27 +44,12 @@ public final class SettingsPanel extends VBox {
         setMinHeight(VBox.USE_PREF_SIZE);
 
         rebuild();
-        // 포커스가 있는 줄 왼쪽에 금색 막대(V13)
-        sceneProperty().addListener((observable, oldScene, scene) -> {
-            if (scene != null) scene.focusOwnerProperty().addListener((o, before, focus) -> markFocusedRow(focus));
-        });
-    }
-
-    private static final javafx.css.PseudoClass FOCUSED_ROW = javafx.css.PseudoClass.getPseudoClass("focused-row");
-
-    private void markFocusedRow(Node focus) {
-        for (Node row : lookupAll(".settings-row")) {
-            boolean inside = false;
-            for (Node cursor = focus; cursor != null; cursor = cursor.getParent()) if (cursor == row) inside = true;
-            row.pseudoClassStateChanged(FOCUSED_ROW, inside);
-        }
     }
 
     private void rebuild() {
         getChildren().clear();
         VBox demoItems = createDemoItemSection();
-        demoItems.setVisible(settings.isDemoMode());
-        demoItems.setManaged(settings.isDemoMode());
+        demoItems.setDisable(!settings.isDemoMode());
 
         getChildren().addAll(
                 createDropSpeedSection(),
@@ -87,8 +71,7 @@ public final class SettingsPanel extends VBox {
                         settings.isDemoMode(),
                         enabled -> {
                             settings.setDemoMode(enabled);
-                            demoItems.setVisible(enabled);
-                            demoItems.setManaged(enabled);
+                            demoItems.setDisable(!enabled);
                         }),
                 demoItems,
                 createVolumeSection("배경음 음량", "메뉴와 게임 배경음의 크기입니다.",
@@ -98,9 +81,8 @@ public final class SettingsPanel extends VBox {
                 createVolumeSection("공격음 음량", "공격을 보내거나 받을 때 나는 효과음의 크기입니다.",
                         settings.getAttackVolume(), settings::setAttackVolume),
                 createNicknameSection(),
-                createScoreSection(),
-                persistenceStatus);
-        com.team10.tetris.ui.GameView.applyV13Fonts(this);
+                createScoreSection());
+
     }
 
     private VBox createDemoItemSection() {
@@ -123,8 +105,8 @@ public final class SettingsPanel extends VBox {
             value.setText(settings.getDemoItemLines() + "줄마다");
         });
         HBox row = new HBox(12, less, value, more);
-        row.setAlignment(Pos.CENTER_LEFT);
-        return rowOf(section, row);
+        row.getStyleClass().add("settings-choice-row");
+        return attachControl(section, row);
     }
 
     private VBox createDropSpeedSection() {
@@ -134,24 +116,21 @@ public final class SettingsPanel extends VBox {
 
         ToggleGroup group = new ToggleGroup();
         HBox choices = new HBox(10);
-        choices.getStyleClass().add("settings-choice-row");
+        choices.getStyleClass().addAll("settings-choice-row", "settings-speed-row");
 
         for (DropSpeed speed : DropSpeed.values()) {
             ToggleButton button = new ToggleButton(speed.label());
-            button.getStyleClass().add("v13-seg");
-            button.setMinWidth(Region.USE_PREF_SIZE);
             button.setToggleGroup(group);
             button.setSelected(speed == settings.getDropSpeed());
-            button.setMaxWidth(Double.MAX_VALUE);
+            button.setMinWidth(Region.USE_PREF_SIZE);
             button.setOnAction(event -> {
                 settings.setDropSpeed(speed);
                 button.setSelected(true);
             });
-            HBox.setHgrow(button, Priority.ALWAYS);
             choices.getChildren().add(button);
         }
 
-        return rowOf(section, choices);
+        return attachControl(section, choices);
     }
 
     /** 음량: 0~100을 5 단위로 움직이는 슬라이더와 현재 값. 마우스로 끌거나 ←→로 5씩 바꾼다. */
@@ -166,7 +145,7 @@ public final class SettingsPanel extends VBox {
         slider.setBlockIncrement(5);
         slider.setPrefWidth(200);
         slider.setFocusTraversable(true);
-        Label value = new Label(volumeText((int) current));
+        Label value = new Label(volumeText(current));
         value.getStyleClass().add("settings-section-title");
         value.setMinWidth(56);
         value.setAlignment(Pos.CENTER_RIGHT);
@@ -181,20 +160,10 @@ public final class SettingsPanel extends VBox {
         });
         HBox control = new HBox(12, slider, value);
         control.setAlignment(Pos.CENTER_RIGHT);
-        return rowOf(text, control);
+        return attachControl(text, control);
     }
 
     private static String volumeText(int volume) { return volume == 0 ? "끔" : volume + "%"; }
-
-    /** V13 설정 줄: 왼쪽에 제목·설명, 오른쪽에 조작 도구. */
-    private static VBox rowOf(VBox text, Node control) {
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox row = new HBox(16, text, spacer, control);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.getStyleClass().add("settings-row");
-        return new VBox(row);
-    }
 
     private VBox createDisplayModeSection() {
         VBox section = createSection(
@@ -204,12 +173,13 @@ public final class SettingsPanel extends VBox {
         ComboBox<DisplayMode> modes = new ComboBox<>();
         modes.getItems().setAll(DisplayMode.values());
         modes.setValue(settings.getDisplayMode());
-        modes.setMaxWidth(Double.MAX_VALUE);
+        modes.setPrefWidth(160);
         modes.setOnShown(event -> {
             if (modes.getSkin() instanceof ComboBoxListViewSkin<?> skin
                     && skin.getPopupContent() instanceof ListView<?> list) {
                 list.getFocusModel().focus(modes.getSelectionModel().getSelectedIndex());
                 if (list.getProperties().putIfAbsent("settings-mode-keys", true) == null) {
+                    list.getStyleClass().add("settings-mode-popup");
                     list.addEventFilter(KeyEvent.KEY_PRESSED, key -> {
                         KeyCode code = key.getCode();
                         if (code == KeyCode.UP || code == KeyCode.DOWN
@@ -253,8 +223,7 @@ public final class SettingsPanel extends VBox {
             }
         });
 
-        modes.setPrefWidth(236);
-        return rowOf(section, modes);
+        return attachControl(section, modes);
     }
 
     private VBox createControlsSection(Runnable onKeyChangeRequested) {
@@ -262,6 +231,8 @@ public final class SettingsPanel extends VBox {
                 "조작 키",
                 settings.getKeyBindings().description());
         Button changeButton = new Button("키 변경");
+        changeButton.setMinWidth(Region.USE_PREF_SIZE);
+
         changeButton.getStyleClass().add("secondary-button");
         changeButton.setId("change-keys");
         changeButton.setOnAction(event -> {
@@ -275,10 +246,9 @@ public final class SettingsPanel extends VBox {
             });
             changeButton.requestFocus();
         });
-        return rowOf(section, changeButton);
+        return attachControl(section, changeButton);
     }
 
-    /** 켜기/끄기: 시안(V13)의 OFF|ON 두 칸 선택. Enter는 선택된 칸이면 반대로 바꾸고, 아니면 그 칸을 고른다. */
     private VBox createToggleSection(
             String title,
             String description,
@@ -289,17 +259,23 @@ public final class SettingsPanel extends VBox {
         ToggleButton off = new ToggleButton("OFF");
         ToggleButton on = new ToggleButton("ON");
         for (ToggleButton button : new ToggleButton[] {off, on}) {
-            button.getStyleClass().add("v13-seg");
             button.setToggleGroup(group);
-            button.setMinWidth(56);
+            button.setAccessibleText(title + " " + button.getText());
         }
         off.setSelected(!selected);
         on.setSelected(selected);
-        off.setOnAction(event -> { off.setSelected(true); onChanged.accept(false); });
-        on.setOnAction(event -> { on.setSelected(true); onChanged.accept(true); });
-        HBox segment = new HBox(4, off, on);
+        off.setOnAction(event -> {
+            off.setSelected(true);
+            onChanged.accept(false);
+        });
+        on.setOnAction(event -> {
+            on.setSelected(true);
+            onChanged.accept(true);
+        });
+
+        HBox segment = new HBox(2, off, on);
         segment.getStyleClass().addAll("settings-choice-row", "settings-switch-row");
-        return rowOf(text, segment);
+        return attachControl(text, segment);
     }
 
     /** 화면 하단: 복귀 버튼은 왼쪽, 저장·초기화는 오른쪽에 배치한다. */
@@ -328,18 +304,20 @@ public final class SettingsPanel extends VBox {
                 persistenceStatus.setText("설정 초기화에 실패했습니다. 기존 설정을 유지합니다.");
             }
         });
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox actions = new HBox(10);
         actions.getChildren().addAll(navigationButtons);
-        actions.getChildren().addAll(spacer, save, reset);
+        persistenceStatus.setMinWidth(0);
+        persistenceStatus.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(persistenceStatus, Priority.ALWAYS);
+        actions.getChildren().addAll(persistenceStatus, reset, save);
         actions.setId("settings-footer");
         actions.getStyleClass().add("settings-actions");
-        persistenceStatus.setGraphic(new javafx.scene.shape.Circle(5, javafx.scene.paint.Color.web("#6fbf5a")));
         persistenceStatus.setId("settings-save-status");
-        persistenceStatus.setWrapText(true); persistenceStatus.getStyleClass().add("settings-description");
+        persistenceStatus.setWrapText(true);
+        persistenceStatus.getStyleClass().addAll("settings-description", "settings-save-status");
         persistenceStatus.visibleProperty().bind(persistenceStatus.textProperty().isNotEmpty());
-        persistenceStatus.managedProperty().bind(persistenceStatus.visibleProperty());
+
+
         return actions;
     }
 
@@ -358,7 +336,7 @@ public final class SettingsPanel extends VBox {
             });
             change.requestFocus();
         });
-        return rowOf(section, change);
+        return attachControl(section, change);
     }
 
     private VBox createScoreSection() {
@@ -369,7 +347,16 @@ public final class SettingsPanel extends VBox {
         resetButton.getStyleClass().add("danger-button");
         resetButton.setOnAction(event -> onScoreReset.run());
 
-        return rowOf(section, resetButton);
+        return attachControl(section, resetButton);
+    }
+
+    private static VBox attachControl(VBox text, Node control) {
+        HBox.setHgrow(text, Priority.ALWAYS);
+        HBox line = new HBox(12, text, control);
+        line.setAlignment(Pos.CENTER_LEFT);
+        VBox row = new VBox(line);
+        row.getStyleClass().add("settings-row");
+        return row;
     }
 
     private VBox createSection(String title, String description) {
@@ -378,7 +365,7 @@ public final class SettingsPanel extends VBox {
         Label descriptionLabel = new Label(description);
         descriptionLabel.getStyleClass().add("settings-description");
         descriptionLabel.setWrapText(true);
-        VBox section = new VBox(6, titleLabel, descriptionLabel);
+        VBox section = new VBox(0, titleLabel, descriptionLabel);
         section.setMinWidth(0);
         return section;
     }

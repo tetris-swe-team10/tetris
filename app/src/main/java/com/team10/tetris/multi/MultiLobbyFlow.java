@@ -25,7 +25,7 @@ import com.team10.tetris.net.NetMessage;
  */
 public final class MultiLobbyFlow {
 
-    private final ConnectionChannel channel;
+    private final RoomChatSession channel;
     private final int myId;
     private final MultiServer server;
     private final MultiGameLauncher launcher;
@@ -41,7 +41,8 @@ public final class MultiLobbyFlow {
      * @param server 방장이면 내가 연 서버, 손님이면 null
      */
     public MultiLobbyFlow(ConnectionChannel channel, int myId, MultiServer server, MultiGameLauncher launcher) {
-        this.channel = Objects.requireNonNull(channel);
+        this.channel = new RoomChatSession(Objects.requireNonNull(channel));
+        this.channel.enterRoom("p2p", myId);
         this.myId = myId;
         this.server = server;
         this.launcher = Objects.requireNonNull(launcher);
@@ -79,6 +80,7 @@ public final class MultiLobbyFlow {
     public int myId() {
         return myId;
     }
+    public RoomChatSession chat() { return channel; }
 
     public Optional<PlayerInfo> me() {
         return players.stream().filter(player -> player.id() == myId).findFirst();

@@ -51,11 +51,12 @@ public final class MultiGameView extends BorderPane {
     private static final double[] OPPONENT_X = {640, 744, 848};
     private static final int LOG_LINES = 4;
 
-    private final MultiMatch match;
+    private final MultiGameModel match;
     private final BoardRenderer renderer;
     private final GameKeyBindings keys;
     private final Runnable onBackToLobby;
     private final Runnable onLeave;
+    private final String returnLabel;
     private final Canvas myBoard = new Canvas(240, 480);
     private final Canvas next = new Canvas(84, 84);
     private final Canvas hold = new Canvas(84, 84);
@@ -89,13 +90,19 @@ public final class MultiGameView extends BorderPane {
         this.effectVolume = Objects.requireNonNull(effectVolume);
     }
 
-    public MultiGameView(MultiMatch match, BoardRenderer renderer, GameKeyBindings keys,
+    public MultiGameView(MultiGameModel match, BoardRenderer renderer, GameKeyBindings keys,
             Runnable onBackToLobby, Runnable onLeave) {
+        this(match, renderer, keys, onBackToLobby, onLeave, "▶ 대기실로");
+    }
+
+    public MultiGameView(MultiGameModel match, BoardRenderer renderer, GameKeyBindings keys,
+            Runnable onBackToLobby, Runnable onLeave, String returnLabel) {
         this.match = Objects.requireNonNull(match);
         this.renderer = Objects.requireNonNull(renderer);
         this.keys = Objects.requireNonNull(keys);
         this.onBackToLobby = Objects.requireNonNull(onBackToLobby);
         this.onLeave = Objects.requireNonNull(onLeave);
+        this.returnLabel = Objects.requireNonNull(returnLabel);
         AppFonts.apply(this);
         getStyleClass().add("p2p-game");
         getStylesheets().add(Objects.requireNonNull(
@@ -533,7 +540,7 @@ public final class MultiGameView extends BorderPane {
             panel.getChildren().add(row);
         }
         double buttonY = height - 80;
-        Button lobby = button("▶ 대기실로", 220, 48, () -> leave(true));
+        Button lobby = button(returnLabel, 220, 48, () -> leave(true));
         lobby.getStyleClass().add("p2p-primary");
         at(lobby, 30, buttonY);
         Button exit = button("방에서 나가기", 220, 48, () -> leave(false));

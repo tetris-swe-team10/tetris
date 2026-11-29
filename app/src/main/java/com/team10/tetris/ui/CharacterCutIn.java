@@ -11,8 +11,10 @@ final class CharacterCutIn extends ImageView {
     private int elapsed;
 
     CharacterCutIn() {
-        super(new Image(Objects.requireNonNull(CharacterCutIn.class.getResource(
-                "/com/team10/tetris/images/levi.png")).toExternalForm(), SIZE, SIZE, true, true));
+        this("/com/team10/tetris/images/levi.png");
+    }
+    CharacterCutIn(String resource) {
+        useImage(resource);
         setId("four-line-character");
         setFitWidth(SIZE);
         setFitHeight(SIZE);
@@ -24,9 +26,15 @@ final class CharacterCutIn extends ImageView {
         setVisible(false);
     }
 
+    void useImage(String resource) {
+        setVisible(false);
+        setImage(resource == null ? null : new Image(Objects.requireNonNull(CharacterCutIn.class.getResource(resource)).toExternalForm(), SIZE, SIZE, true, true));
+    }
+
     void play() {
+        if (getImage() == null) return;
         elapsed = 0;
-        setTranslateX(-SIZE - LEFT);
+        setTranslateX(-getFitWidth() - getLayoutX());
         setVisible(true);
     }
 
@@ -37,8 +45,15 @@ final class CharacterCutIn extends ImageView {
         if (elapsed < SLIDE_MS) hidden = 1 - ease((double) elapsed / SLIDE_MS);
         else if (elapsed < SLIDE_MS + HOLD_MS) hidden = 0;
         else hidden = ease((double) (elapsed - SLIDE_MS - HOLD_MS) / SLIDE_MS);
-        setTranslateX(-(SIZE + LEFT) * hidden);
+        setTranslateX(-(getFitWidth() + getLayoutX()) * hidden);
         if (elapsed == 2 * SLIDE_MS + HOLD_MS) setVisible(false);
+    }
+
+    void layoutFor(boolean portrait) {
+        setFitWidth(portrait ? 128 : SIZE);
+        setFitHeight(portrait ? 128 : SIZE);
+        relocate(portrait ? 388 : LEFT, portrait ? 766 : 364);
+        if (isVisible()) advance(0);
     }
 
     private static double ease(double t) { return t * t * (3 - 2 * t); }

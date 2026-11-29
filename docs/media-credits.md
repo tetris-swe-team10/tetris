@@ -8,6 +8,10 @@
 | 게임 음악 「My War」 | `audio/game-my-war.mp3` (약 11MB) | 사용자 제공 MP3 | **미확인** — 상업 음원으로 보임 |
 | 게임 음악 「ətˈæk 0N tάɪtn」 | `audio/game-attack-on-titan.mp3` (약 10MB) | 사용자 제공 MP3 | **미확인** — 상업 음원으로 보임 |
 | 4줄 삭제 캐릭터 그림 | `images/levi.png` | 사용자 제공, 원본을 편집 없이 복사 ([screen-effects.md](screen-effects.md)) | **미확인** — 상업 작품의 캐릭터로 보임 |
+| 상점 캐릭터 애니 | `images/annie.png` | 사용자 제공 `애니.png`, 편집 없이 복사 ([character-shop.md](character-shop.md)) | **미확인** — 원출처 URL·이용 허락 미제공 |
+| 상점 캐릭터 미카사 | `images/mikasa.png` | 사용자 제공 `미카사.png`, 편집 없이 복사 ([character-shop.md](character-shop.md)) | **미확인** — 원출처 URL·이용 허락 미제공 |
+| 상점 캐릭터 한지 | `images/hange.png` | 사용자 제공 `한지.png`, 편집 없이 복사 ([character-shop.md](character-shop.md)) | **미확인** — 원출처 URL·이용 허락 미제공 |
+| 상점 캐릭터 에렌 | `images/eren.png` | 사용자 제공 `에렌.png`, 편집 없이 복사 ([character-shop.md](character-shop.md)) | **미확인** — 원출처 URL·이용 허락 미제공 |
 | 대전 종료 영상 | `clips/versus-finish.mp4` (약 2MB) | 사용자 제공 ([finish-clip.md](finish-clip.md)) | **미확인** — 출처 기록 없음 |
 | 블록 착지 효과음 | `audio/block-land.mp3` | 사용자 제공 `block.mp3`, SHA-256 `ACE413E3…FA95` ([landing-sound.md](landing-sound.md)) | 사용자가 확인한 것으로 봄 |
 | 공격 효과음 | `audio/attack.wav` | 이 프로젝트에서 직접 합성(PR #137 브랜치) | 해당 없음(직접 제작) |

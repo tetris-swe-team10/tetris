@@ -166,7 +166,10 @@ public final class MultiConnectScreen extends P2pScreen {
         Button connect = primary(connecting ? "들어가는 중…" : "들어가기", () -> flow.join(field.getText()));
         connect.setDisable(connecting);
         connect.getStyleClass().add("p2p-wide");
-        input.getChildren().add(place(connect, 26, 328, 504, 48));
+        // 최근 접속이 3개면 마지막 행이 y=326까지 차지하므로, 접속 버튼은 마지막 행 아래 12px 이상 띄운다.
+        int shownRecent = connecting ? 0 : Math.min(P2pConnectScreen.RECENT_SHOWN, hosts.size());
+        double connectY = Math.max(328, 204 + 42 * shownRecent - 4 + 12);
+        input.getChildren().add(place(connect, 26, connectY, 504, 48));
         nodes.add(input);
 
         Pane status = at(panel(268, 400), 636, 124);

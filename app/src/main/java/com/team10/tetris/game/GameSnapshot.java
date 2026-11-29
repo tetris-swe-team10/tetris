@@ -78,10 +78,14 @@ public record GameSnapshot(List<List<Integer>> cells, PieceSnapshot currentBlock
 
     private static void requirePiece(PieceSnapshot piece) {
         if (piece == null) return;
-        if (piece.shape() == null || piece.shape().size() > 4 || (piece.type() == null && piece.item() == null))
+        if (piece.shape() == null || piece.shape().isEmpty() || piece.shape().size() > 4
+                || (piece.type() == null && piece.item() == null))
             throw new IllegalArgumentException("piece");
+        // 렌더러(NEXT·HOLD)는 첫 행이 있다고 보고 모든 행이 같은 폭이라고 가정한다.
+        int width = piece.shape().get(0) == null ? 0 : piece.shape().get(0).size();
         for (List<Integer> row : piece.shape()) {
-            if (row == null || row.size() > 4 || hasNull(row)) throw new IllegalArgumentException("piece shape");
+            if (row == null || row.isEmpty() || row.size() > 4 || row.size() != width || hasNull(row))
+                throw new IllegalArgumentException("piece shape");
         }
         if (piece.item() != null && piece.item().symbol() == null) throw new IllegalArgumentException("item symbol");
     }

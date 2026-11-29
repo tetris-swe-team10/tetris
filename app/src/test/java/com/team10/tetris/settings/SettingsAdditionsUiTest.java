@@ -123,12 +123,39 @@ class SettingsAdditionsUiTest {
             assertEquals(DropSpeed.NORMAL,settings.getDropSpeed());assertFalse(settings.isDemoMode());
             var combo=(ComboBox<?>)root.lookup(".combo-box");assertEquals(DisplayMode.WINDOWED,combo.getValue());
             assertTrue(root.lookupAll(".toggle-button").stream().anyMatch(n->n instanceof ToggleButton t && t.getText().equals("보통") && t.isSelected()));
-            Button save=(Button)root.lookup("#save-settings");save.requestFocus();key(root,KeyCode.RIGHT);
+            Button save=(Button)root.lookup("#save-settings");save.requestFocus();key(root,KeyCode.LEFT);
             assertEquals(root.lookup("#reset-settings"),stage.getScene().getFocusOwner());
-            key(root,KeyCode.LEFT);key(root,KeyCode.ENTER);
+            key(root,KeyCode.RIGHT);key(root,KeyCode.ENTER);
             assertEquals(DropSpeed.NORMAL,new GameSettings(new SettingsManager(temp.resolve("settings.properties"))).getDropSpeed());
         });
     }
+    @Test void appSettingsUsesTheFigmaBackdropAndTwoColumns() throws Exception {
+        fx(() -> {
+            var app = new com.team10.tetris.controller.AppController(stage, settings,
+                    new com.team10.tetris.score.ScoreboardManager(temp.resolve("scores.tsv")));
+            app.start();
+            Parent menu = stage.getScene().getRoot();
+            menu.lookupAll(".button").stream()
+                    .filter(node -> node instanceof Button button && button.getText().equals("설정"))
+                    .map(Button.class::cast).findFirst().orElseThrow().fire();
+
+            Parent root = stage.getScene().getRoot();
+            root.applyCss();
+            root.layout();
+            assertInstanceOf(SettingsScreen.class, root);
+            var shade = (javafx.scene.layout.Region) root.lookup(".settings-backdrop-shade");
+            assertEquals(javafx.scene.paint.Color.rgb(18, 12, 10, .55),
+                    shade.getBackground().getFills().getFirst().getFill());
+            Node panel = root.lookup(".settings-row");
+            Node preview = root.lookup(".settings-preview");
+            assertTrue(preview.localToScene(0, 0).getX() > panel.localToScene(0, 0).getX());
+            assertEquals("Black Han Sans", ((Label) root.lookup(".settings-title")).getFont().getFamily());
+            var footer = root.lookup("#settings-footer");
+            assertTrue(footer.localToScene(footer.getBoundsInLocal()).getMaxY() <= stage.getScene().getHeight());
+            capture(stage.getScene(), "settings-from-menu");
+        });
+    }
+
     @Test void footerFitsPortraitAndLandscapeInBothSettingsScreens() throws Exception {
         fx(() -> {
             for (boolean paused : new boolean[]{false, true}) {
@@ -214,6 +241,7 @@ class SettingsAdditionsUiTest {
             GameSettings restored = new GameSettings(new SettingsManager(temp.resolve("settings.properties")));
             new com.team10.tetris.controller.AppController(stage, restored,
                     new com.team10.tetris.score.ScoreboardManager(temp.resolve("scores.tsv"))).start();
+            assertInstanceOf(com.team10.tetris.screen.StartScreen.class, stage.getScene().getRoot());
             assertTrue(stage.getWidth() < 800);
             assertTrue(stage.getHeight() > stage.getWidth());
             assertEquals(javafx.scene.input.KeyCombination.NO_MATCH, stage.getFullScreenExitKeyCombination());
@@ -238,9 +266,9 @@ class SettingsAdditionsUiTest {
             settings.setDropSpeed(DropSpeed.FAST);
             SettingsPanel panel=new SettingsPanel(settings,m->{},()->{},null);
             var root=new javafx.scene.layout.VBox(panel,panel.createFooter());show(root);
-            click(root,"save-settings");assertTrue(((Label)panel.lookup("#settings-save-status")).getText().contains("못했습니다"));
+            click(root,"save-settings");assertTrue(((Label)root.lookup("#settings-save-status")).getText().contains("못했습니다"));
             click(root,"reset-settings");assertEquals(DropSpeed.FAST,settings.getDropSpeed());
-            assertTrue(((Label)panel.lookup("#settings-save-status")).getText().contains("실패"));
+            assertTrue(((Label)root.lookup("#settings-save-status")).getText().contains("실패"));
         });
     }
 }
