@@ -39,6 +39,7 @@
 | 대전 공격 연출(빛줄기·효과음) | [attack-effects.md](attack-effects.md) |
 | 대전 종료 영상(mp4) | [finish-clip.md](finish-clip.md) |
 | 도전과제(업적) 알림 | [achievements.md](achievements.md) |
+| 다인 대전 모드(도전 과제, demo-main) | [multi-versus.md](multi-versus.md) |
 
 ## 자료를 판단하는 기준
 

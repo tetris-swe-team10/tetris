@@ -264,10 +264,13 @@ public final class P2pMatch {
             }
         } else if (message instanceof AttackMessage attack) {
             if (result == null && !engine.isGameOver()) {
+                int pendingBefore = engine.getPendingAttack().size();
                 engine.receiveAttack(attack.lines());
-                if (!attack.lines().isEmpty()) {
+                // 대기 줄은 10줄이 상한이라 일부만 들어갈 수 있다. 연출의 「+N」은 실제로 들어간 줄 수를 보여 주고, 하나도 못 들어가면 연출하지 않는다.
+                int added = engine.getPendingAttack().size() - pendingBefore;
+                if (added > 0) {
                     receivedAttackSeq++;
-                    receivedAttackLines = attack.lines().size();
+                    receivedAttackLines = added;
                 }
             }
             afterLocalChange();
