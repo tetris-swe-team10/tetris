@@ -28,21 +28,3 @@
 .start-screen .menu-button:disabled {
     -fx-opacity: 0.45;
 }
-.start-screen .menu-play-badge {
-    -fx-min-width: 20;
-    -fx-min-height: 20;
-    -fx-pref-width: 20;
-    -fx-pref-height: 20;
-    -fx-max-width: 20;
-    -fx-max-height: 20;
-    -fx-background-color: linear-gradient(to bottom, #91c8e7, #416785);
-    -fx-background-radius: 5;
-}
-.start-screen .menu-play-triangle {
-    -fx-shape: "M 0 0 L 9 5 L 0 10 Z";
-    -fx-min-width: 9;
-    -fx-min-height: 10;
-    -fx-max-width: 9;
-    -fx-max-height: 10;
-    -fx-background-color: #ffffff;
-}

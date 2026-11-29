@@ -21,7 +21,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import com.team10.tetris.ui.ItemBadge;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
@@ -150,12 +149,19 @@ public final class ModeSelectionScreen extends BorderPane {
         String[][] items = {{"E", "작은 폭탄"}, {"B", "암전"}, {"K", "회전 잠금"}, {"L", "줄 삭제"}, {"W", "무게추"}};
         for (int i = 0; i < items.length; i++) {
             double x = 22 + 74 * i;
-            ImageView badge = new ImageView(ItemBadge.image(items[i][0]));
-            badge.setFitWidth(32);
-            badge.setFitHeight(32);
-            badge.setPreserveRatio(true);
+            String path = "/com/team10/tetris/wallsiege/items/pictogram-" + items[i][0] + ".png";
+            ImageView pictogram = new ImageView(new Image(Objects.requireNonNull(
+                    getClass().getResource(path), path).toExternalForm()));
+            pictogram.setFitWidth(28);
+            pictogram.setFitHeight(28);
+            pictogram.setPreserveRatio(true);
+            var icon = new javafx.scene.layout.StackPane(pictogram);
+            icon.getStyleClass().add("mode-item-icon");
+            icon.setMinSize(42, 42);
+            icon.setPrefSize(42, 42);
+            icon.setMaxSize(42, 42);
             Label slot = new Label();
-            slot.setGraphic(badge);
+            slot.setGraphic(icon);
             slot.setAccessibleText(items[i][0] + " " + items[i][1]);
             slot.getStyleClass().add("mode-item-slot");
             slot.setMinSize(64, 84);
@@ -246,7 +252,6 @@ public final class ModeSelectionScreen extends BorderPane {
             boolean selected = index == selection.selectedIndex();
             cards.get(index).pseudoClassStateChanged(SELECTED, selected);
             startButtons.get(index).pseudoClassStateChanged(SELECTED, selected);
-            startButtons.get(index).setText((selected ? "▶ " : "") + (index == 0 ? "일반 모드 시작" : "아이템 모드 시작"));
         }
         for (Difficulty value : Difficulty.values()) {
             boolean chosen = value == difficulty;

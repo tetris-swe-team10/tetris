@@ -12,8 +12,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 import javafx.geometry.Pos;
 import javafx.scene.transform.Scale;
@@ -215,17 +213,6 @@ public final class StartScreen extends BorderPane {
             Button button = menuButtons.get(index);
             boolean selected = index == selection.selectedIndex();
             button.pseudoClassStateChanged(SELECTED, selected);
-            if (selected != (button.getGraphic() != null)) {
-                button.setGraphic(selected ? selectionIcon() : null);
-            }
         }
     }
-    private static StackPane selectionIcon() {
-        Region triangle = new Region();
-        triangle.getStyleClass().add("menu-play-triangle");
-        StackPane badge = new StackPane(triangle);
-        badge.getStyleClass().add("menu-play-badge");
-        return badge;
-    }
-
 }

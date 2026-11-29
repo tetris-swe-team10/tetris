@@ -11,6 +11,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -46,15 +47,26 @@ public final class SettingsScreen extends BorderPane {
         backButton.setMaxWidth(220);
         backButton.setOnAction(event -> onBack.run());
 
-        HBox.setHgrow(panel, Priority.ALWAYS);
-        HBox body = new HBox(20, panel, createSideCard(settings));
-        body.setFillHeight(false);
+        VBox previewCard = createSideCard(settings);
+        GridPane body = new GridPane();
+        body.setHgap(20);
+        body.setVgap(16);
+        body.add(panel, 0, 0);
+        body.add(previewCard, 1, 0);
+        GridPane.setHgrow(panel, Priority.ALWAYS);
+        GridPane.setFillHeight(previewCard, false);
+        GridPane.setValignment(previewCard, javafx.geometry.VPos.TOP);
+        widthProperty().addListener((observable, before, width) -> {
+            boolean stacked = width.doubleValue() < 850;
+            GridPane.setColumnIndex(previewCard, stacked ? 0 : 1);
+            GridPane.setRowIndex(previewCard, stacked ? 1 : 0);
+        });
         VBox content = new VBox(10, eyebrow, title, description, body, panel.createFooter(backButton));
         content.getStyleClass().add("settings-content");
         content.setAlignment(Pos.TOP_CENTER);
         content.setMinWidth(0);
         content.setMinHeight(VBox.USE_PREF_SIZE);
-        content.maxWidthProperty().bind(javafx.beans.binding.Bindings.min(1100, widthProperty().multiply(.9)));
+        content.maxWidthProperty().bind(javafx.beans.binding.Bindings.min(1100, widthProperty().multiply(.96)));
         content.setMaxHeight(VBox.USE_PREF_SIZE);
         content.setPadding(new Insets(24, 24, 32, 24));
 
@@ -102,9 +114,9 @@ public final class SettingsScreen extends BorderPane {
     private static VBox createSideCard(GameSettings settings) {
         VBox card = new VBox(8);
         card.getStyleClass().add("settings-side");
-        card.setMinWidth(300);
-        card.setPrefWidth(320);
-        card.setMaxWidth(340);
+        card.setMinWidth(360);
+        card.setPrefWidth(360);
+        card.setMaxWidth(360);
         Label preview = new Label("PREVIEW");
         preview.getStyleClass().add("settings-eyebrow");
         Label blocks = new Label("블록 미리보기");
@@ -132,12 +144,13 @@ public final class SettingsScreen extends BorderPane {
         label.getStyleClass().add("settings-description");
         javafx.scene.canvas.Canvas canvas = new javafx.scene.canvas.Canvas(7 * 42, 34);
         var gc = canvas.getGraphicsContext2D();
+        gc.setImageSmoothing(false);
         com.team10.tetris.game.TetrominoType[] types = {com.team10.tetris.game.TetrominoType.I,
                 com.team10.tetris.game.TetrominoType.O, com.team10.tetris.game.TetrominoType.T,
                 com.team10.tetris.game.TetrominoType.S, com.team10.tetris.game.TetrominoType.Z,
                 com.team10.tetris.game.TetrominoType.J, com.team10.tetris.game.TetrominoType.L};
         for (int i = 0; i < types.length; i++)
-            com.team10.tetris.ui.CanvasBoardRenderer.drawSwatch(gc, i * 42, 0, 34, palette.styleOf(types[i]));
+            com.team10.tetris.ui.CanvasBoardRenderer.drawSwatch(gc, i * 42, 0, 34, palette, types[i]);
         VBox box = new VBox(4, label, canvas);
         box.setPadding(new Insets(6));
         return box;

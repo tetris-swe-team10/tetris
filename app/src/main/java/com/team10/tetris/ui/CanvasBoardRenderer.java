@@ -3,6 +3,7 @@ package com.team10.tetris.ui;
 import com.team10.tetris.game.Board;
 import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.PieceSnapshot;
+import com.team10.tetris.game.TetrominoType;
 import com.team10.tetris.game.versus.AttackLines;
 
 import javafx.geometry.VPos;
@@ -30,9 +31,6 @@ public final class CanvasBoardRenderer implements BoardRenderer {
     static final Color BLACKOUT_BACKGROUND = Color.web("#010205");
     static final Color PANEL_BACKGROUND = Color.web("#1A1411");
 
-    /** 상대에게 받은 공격 줄의 회색 칸(V-5). 팔레트와 관계없이 같은 회색이다. */
-    static final BlockStyle GARBAGE = BlockStyle.plain(Color.web("#6B7280"));
-
     private BlockPalette palette = BlockPalette.NORMAL;
 
     @Override
@@ -43,6 +41,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
     @Override
     public void drawBoard(Canvas canvas, GameSnapshot snapshot) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
+        gc.setImageSmoothing(false);
         double cell = canvas.getWidth() / Board.WIDTH;
 
         gc.setFill(snapshot.blackoutActive() ? BLACKOUT_BACKGROUND : BOARD_BACKGROUND);
@@ -78,10 +77,13 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         for (int row = 0; row < Board.HEIGHT; row++) {
             for (int col = 0; col < Board.WIDTH; col++) {
                 if (snapshot.cells().get(row).get(col) != 0) {
-                    BlockStyle style = snapshot.isGarbage(row, col)
-                            ? GARBAGE
-                            : palette.styleOf(snapshot.cellTypes().get(row).get(col));
-                    drawCell(gc, row, col, cell, style);
+                    double x = col * cell + 1;
+                    double y = row * cell + 1;
+                    if (snapshot.isGarbage(row, col)) {
+                        gc.drawImage(BlockArtwork.GARBAGE, x, y, cell - 2, cell - 2);
+                    } else {
+                        drawSwatch(gc, x, y, cell - 2, palette, snapshot.cellTypes().get(row).get(col));
+                    }
                 }
             }
         }
@@ -94,12 +96,12 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         if (snapshot.currentBlock() != null) {
             PieceSnapshot block = snapshot.currentBlock();
             var shape = block.shape();
-            BlockStyle style = palette.styleOf(block.type());
 
             for (int row = 0; row < shape.size(); row++) {
                 for (int col = 0; col < shape.get(row).size(); col++) {
                     if (shape.get(row).get(col) == 1) {
-                        drawCell(gc, block.row() + row, block.col() + col, cell, style);
+                        drawSwatch(gc, (block.col() + col) * cell + 1, (block.row() + row) * cell + 1,
+                                cell - 2, palette, block.type());
                     }
                 }
             }
@@ -131,6 +133,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
     @Override
     public void drawNext(Canvas canvas, GameSnapshot snapshot) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
+        gc.setImageSmoothing(false);
 
         gc.setFill(PANEL_BACKGROUND);
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
@@ -138,7 +141,6 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         PieceSnapshot nextBlock = snapshot.nextBlock();
         if (nextBlock == null) return;
         var shape = nextBlock.shape();
-        BlockStyle style = palette.styleOf(nextBlock.type());
 
         int previewCellSize = (int) (Math.min(canvas.getWidth(), canvas.getHeight()) / PREVIEW_CELLS);
 
@@ -148,11 +150,8 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         for (int row = 0; row < shape.size(); row++) {
             for (int col = 0; col < shape.get(row).size(); col++) {
                 if (shape.get(row).get(col) == 1) {
-                    drawBlock(gc,
-                            startX + col * previewCellSize,
-                            startY + row * previewCellSize,
-                            previewCellSize - 2,
-                            style);
+                    drawSwatch(gc, startX + col * previewCellSize, startY + row * previewCellSize,
+                            previewCellSize - 2, palette, nextBlock.type());
                 }
             }
         }
@@ -162,6 +161,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
     @Override
     public void drawHold(Canvas canvas, GameSnapshot snapshot) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
+        gc.setImageSmoothing(false);
 
         gc.setFill(PANEL_BACKGROUND);
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
@@ -169,7 +169,6 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         PieceSnapshot hold = snapshot.holdBlock();
         if (hold == null) return;
         var shape = hold.shape();
-        BlockStyle style = palette.styleOf(hold.type());
         int cellSize = (int) (Math.min(canvas.getWidth(), canvas.getHeight()) / PREVIEW_CELLS);
         int startX = ((int) canvas.getWidth() - shape.get(0).size() * cellSize) / 2;
         int startY = ((int) canvas.getHeight() - shape.size() * cellSize) / 2;
@@ -179,10 +178,12 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         for (int row = 0; row < shape.size(); row++) {
             for (int col = 0; col < shape.get(row).size(); col++) {
                 if (shape.get(row).get(col) == 1) {
-                    drawBlock(gc, startX + col * cellSize, startY + row * cellSize, cellSize - 2, style);
+                    drawSwatch(gc, startX + col * cellSize, startY + row * cellSize,
+                            cellSize - 2, palette, hold.type());
                 }
             }
         }
+        drawItemMarkers(gc, hold, startX, startY, cellSize);
         gc.restore();
     }
 
@@ -190,6 +191,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
     @Override
     public void drawPendingAttack(Canvas canvas, AttackLines pending) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
+        gc.setImageSmoothing(false);
         gc.setFill(PANEL_BACKGROUND);
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
         if (pending == null || pending.isEmpty()) return;
@@ -200,7 +202,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
             double y = bottom - (pending.size() - r) * cell;
             for (int c = 0; c < Board.WIDTH; c++) {
                 if (pending.rows().get(r).get(c)) {
-                    drawBlock(gc, c * cell + 1, y + 1, cell - 2, GARBAGE);
+                    gc.drawImage(BlockArtwork.GARBAGE, c * cell + 1, y + 1, cell - 2, cell - 2);
                 }
             }
         }
@@ -237,20 +239,13 @@ public final class CanvasBoardRenderer implements BoardRenderer {
     }
 
     private static void drawGhost(GraphicsContext gc, PieceSnapshot ghost, double cell) {
-        gc.save();
-        gc.setFill(Color.web("#CBD5E1", 0.08));
-        gc.setStroke(Color.web("#CBD5E1", 0.8));
-        gc.setLineWidth(1.5);
         for (int row = 0; row < ghost.shape().size(); row++) {
             for (int col = 0; col < ghost.shape().get(row).size(); col++) {
                 if (ghost.shape().get(row).get(col) == 0) continue;
-                double x = (ghost.col() + col) * cell + 3;
-                double y = (ghost.row() + row) * cell + 3;
-                gc.fillRect(x, y, cell - 6, cell - 6);
-                gc.strokeRect(x, y, cell - 6, cell - 6);
+                gc.drawImage(BlockArtwork.GHOST, (ghost.col() + col) * cell,
+                        (ghost.row() + row) * cell, cell, cell);
             }
         }
-        gc.restore();
     }
 
     /** 부착형은 한 칸, 블록형 아이템은 모든 점유 칸에 배지를 그린다. */
@@ -289,13 +284,15 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         gc.restore();
     }
 
-    private static void drawCell(GraphicsContext gc, int row, int col, double cell, BlockStyle style) {
-        drawBlock(gc, col * cell + 1, row * cell + 1, cell - 2, style);
-    }
-
-    /** 설정 미리보기처럼 보드 밖에서 블록 한 칸을 그린다. */
-    public static void drawSwatch(GraphicsContext gc, double x, double y, double size, BlockStyle style) {
-        drawBlock(gc, x, y, size, style);
+    /** 설정 미리보기와 게임에서 같은 도안으로 한 칸을 그린다. */
+    public static void drawSwatch(GraphicsContext gc, double x, double y, double size,
+            BlockPalette palette, TetrominoType type) {
+        var artwork = BlockArtwork.tile(palette, type);
+        if (artwork == null) {
+            drawBlock(gc, x, y, size, palette.styleOf(type));
+        } else {
+            gc.drawImage(artwork, x, y, size, size);
+        }
     }
 
     // 블록 한 칸: 채우기 → 무늬 → 외곽선

@@ -96,7 +96,7 @@ public final class AppController {
     public void start() {
         StartScreen startScreen = createStartScreen();
         StartupIntro intro = createStartupIntro();
-        scene = new Scene(intro == null ? startScreen : intro, WINDOW_WIDTH, WINDOW_HEIGHT);
+        scene = new Scene(intro == null ? startScreen : intro, WINDOW_WIDTH, WINDOW_HEIGHT, javafx.scene.paint.Color.BLACK);
         scene.rootProperty().addListener((observable, previous, current) -> menuMusic.updateForScreen(current));
         stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> {
             if (intro != null) intro.close();
@@ -122,10 +122,20 @@ public final class AppController {
 
     private StartupIntro createStartupIntro() {
         try {
-            return new StartupIntro(this::showStartMenu);
+            return new StartupIntro(this::fadeInStartMenu);
         } catch (IOException | MediaException exception) {
             return null;
         }
+    }
+
+    private void fadeInStartMenu() {
+        StartScreen menu = createStartScreen();
+        menu.setOpacity(0);
+        showScreen(menu);
+        menu.requestMenuFocus();
+        var fade = new javafx.animation.FadeTransition(javafx.util.Duration.millis(650), menu);
+        fade.setToValue(1);
+        fade.play();
     }
 
     private void addStylesheet(String name) {

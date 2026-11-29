@@ -24,6 +24,7 @@ public final class StartupIntro extends StackPane {
     private final MediaPlayer player;
     private final MediaView video;
     private final PauseTransition timeout = new PauseTransition(Duration.seconds(10));
+    private final PauseTransition blackout = new PauseTransition(Duration.seconds(2));
     private final Runnable onFinished;
     private boolean closed;
 
@@ -50,7 +51,8 @@ public final class StartupIntro extends StackPane {
             }
         });
         timeout.setOnFinished(event -> finish());
-        player.setOnEndOfMedia(this::finish);
+        blackout.setOnFinished(event -> finish());
+        player.setOnEndOfMedia(this::holdBlack);
         player.setOnError(this::finish);
         player.setOnHalted(this::finish);
         media.setOnError(this::finish);
@@ -70,9 +72,24 @@ public final class StartupIntro extends StackPane {
     public void close() {
         if (closed) return;
         closed = true;
+        blackout.stop();
+        releaseVideo();
+    }
+
+    private void holdBlack() {
+        if (closed) return;
+        getChildren().clear();
+        releaseVideo();
+        requestFocus();
+        blackout.playFromStart();
+    }
+
+    private void releaseVideo() {
         timeout.stop();
-        video.setMediaPlayer(null);
-        player.dispose();
+        if (video.getMediaPlayer() != null) {
+            video.setMediaPlayer(null);
+            player.dispose();
+        }
     }
 
     private void finish() {
