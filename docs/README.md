@@ -36,9 +36,11 @@
 | 화면 흔들림·빛 효과(1인 게임) | [screen-effects.md](screen-effects.md) |
 | V12 Wall Siege 디자인 적용 | [wall-siege-theme.md](wall-siege-theme.md) |
 | V13 진격풍 디자인 적용 점검표 | [v13-design-gap.md](v13-design-gap.md) |
+| 구매형 캐릭터 5종·장착별 4줄 연출 | [character-shop.md](character-shop.md) |
 | P2P 채팅·이모티콘 | [p2p-chat.md](p2p-chat.md) |
 | 대전 공격 연출(빛줄기·효과음) | [attack-effects.md](attack-effects.md) |
 | 스킨 상점·점수 | [shop.md](shop.md) |
+| 캐릭터 상점(5종)·장착 캐릭터 4줄 삭제 연출 | [character-shop.md](character-shop.md) |
 | 게스트 프로필·서버 연동 약속 | [profile-contract.md](profile-contract.md) |
 | 대전 종료 영상(mp4) | [finish-clip.md](finish-clip.md) |
 | 도전과제(업적) 알림 | [achievements.md](achievements.md) |
