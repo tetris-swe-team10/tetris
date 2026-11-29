@@ -136,9 +136,16 @@ public class GameView extends BorderPane {
         getStylesheets().add(java.util.Objects.requireNonNull(
                 GameView.class.getResource("/com/team10/tetris/game-screen.css")).toExternalForm());
 
-        Label title = text("성벽 테트리스", "v13-title", 60, 22);
-        Label subtitle = text("WALL SIEGE TETRIS", "v13-cap", 62, 84);
-        subtitle.getStyleClass().add("fs-11");
+        var logo = new javafx.scene.image.ImageView(new javafx.scene.image.Image(
+                java.util.Objects.requireNonNull(GameView.class.getResource(
+                        "/com/team10/tetris/wallsiege/logo-tetris.png")).toExternalForm()));
+        logo.setId("game-logo");
+        logo.setAccessibleText("TETRIS");
+        logo.setFitWidth(270);
+        logo.setFitHeight(76);
+        logo.setPreserveRatio(true);
+        logo.setMouseTransparent(true);
+        logo.relocate(60, 22);
 
         scoreLabel.getStyleClass().add("v13-num-big");
         scoreLabel.relocate(20, 34);
@@ -291,7 +298,7 @@ public class GameView extends BorderPane {
         designStage.fullBleed(sky);
         designStage.fullBleed(wall);
         designStage.fullBleed(dim);
-        designStage.layer(title, subtitle, scorePanel, linesPanel, levelPanel, controlsPanel, demoPanel, speedGauge,
+        designStage.layer(logo, scorePanel, linesPanel, levelPanel, controlsPanel, demoPanel, speedGauge,
                 speedCaption, frame, well, boardCanvas, crenels[0], crenels[1], crenels[2], crenels[3], crenels[4],
                 crenels[5], crenels[6], crenels[7], nextPanel, holdPanel, modePanel, itemPanel, penaltyLabel,
                 resultButton, settingsButton, escKey, escHint, holdKey, holdHint, clearBanner);
@@ -301,7 +308,7 @@ public class GameView extends BorderPane {
             characterLayer.setClip(new javafx.scene.shape.Rectangle(V13_WIDTH, V13_HEIGHT));
         }
         double s = PORTRAIT_SCALE;
-        spot(title, 24, 22); spot(subtitle, 26, 84);
+        spot(logo, 24, 22);
         spot(scorePanel, 388, 110, s, 320, 122); spot(linesPanel, 388, 209, s, 150, 104);
         spot(levelPanel, 502.875, 209, s, 158, 104);
         spot(controlsPanel, 388, 613, s, 320, 322); spot(demoPanel, 388, 613, s, 320, 322);
