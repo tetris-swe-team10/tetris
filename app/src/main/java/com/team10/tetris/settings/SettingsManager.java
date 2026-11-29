@@ -131,9 +131,18 @@ public class SettingsManager {
     }
 
     public void saveSettings(SettingsData data) throws IOException {
+        saveSettings(data, null);
+    }
+
+    /**
+     * 설정과 난이도를 파일 한 번 쓰기로 함께 저장한다(설정 초기화가 반쯤만 저장되는 일을 막는다).
+     * {@code difficulty}가 null이면 저장된 난이도는 그대로 둔다.
+     */
+    public void saveSettings(SettingsData data, Difficulty difficulty) throws IOException {
         Properties properties;
         try { properties = load(); }
         catch (IOException | IllegalArgumentException exception) { properties = new Properties(); }
+        if (difficulty != null) properties.setProperty(DIFFICULTY_KEY, difficulty.name());
         properties.setProperty(COLOR_BLIND_MODE_KEY, Boolean.toString(data.colorBlindMode()));
         properties.setProperty("dropSpeed", data.dropSpeed().name());
         properties.setProperty("displayMode", data.displayMode().name());

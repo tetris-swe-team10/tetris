@@ -33,9 +33,13 @@ import com.team10.tetris.net.SocketConnectionChannel;
  * 두 프로세스의 시계를 같다고 가정하지 않으므로 왕복을 상한으로 판정한다(왕복 ≤ 200ms면 입력 → 상대 화면도 200ms 이하).
  * 양쪽이 동시에 입력하고, 서버 프로세스의 판정도 출력에서 확인한다. 모니터가 실제로 갱신되는 약 한 프레임은 포함하지 않는다.
  * 창을 띄운 직후 준비 입력 {@value P2pLatencyBench#WARM_UP_INPUTS}회는 값을 보여 주되 판정에서 뺀다.
+ *
+ * <p>한 PC에서 화면 두 개를 그리므로 PC 부하에 따라 값이 흔들린다(관측 왕복 최대 54~193ms). 그래서 {@code benchmark} 태그로
+ * {@code uiTest}·전체 측정에서는 빼고 {@code nfrTest}에서만 참고 측정으로 돌린다. 평가 판정은 두 PC 실측({@code p2pBench})으로 한다.
  */
 @Tag("ui")
 @Tag("nfr")
+@Tag("benchmark")
 @Timeout(120)
 class P2pLocalhostLatencyTest {
     private static final int SAMPLES = 20;
