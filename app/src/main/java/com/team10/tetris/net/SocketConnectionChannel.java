@@ -113,6 +113,8 @@ public final class SocketConnectionChannel implements ConnectionChannel {
     private final ConnectionHealth health;
     private volatile ScheduledExecutorService healthCheck;
     private final Queue<NetMessage> inbox = new ConcurrentLinkedQueue<>();
+    private boolean framed;
+    private int outgoingLimit = Integer.MAX_VALUE;
     private final BlockingQueue<NetMessage> outbox = new LinkedBlockingQueue<>();
     private final Object stateLock = new Object();
 
@@ -168,6 +170,17 @@ public final class SocketConnectionChannel implements ConnectionChannel {
         return connect(host, port, timeoutMs, uiExecutor, ConnectionHealth.Settings.DEFAULT);
     }
 
+    /** 전용 서버용 TLS 접속. 표준 trustStore와 서버 이름 검증을 사용한다. */
+    public static SocketConnectionChannel connectDedicated(String host, int port, int timeoutMs, boolean tls, Executor executor) {
+        Objects.requireNonNull(host);
+        if (timeoutMs <= 0) throw new IllegalArgumentException("timeoutMs must be positive");
+        SocketConnectionChannel channel = new SocketConnectionChannel(executor, ConnectionHealth.Settings.DEFAULT);
+        channel.framed = true;
+        channel.outgoingLimit = 1024;
+        channel.startThread("server-connect", () -> channel.connectAndRead(host, port, timeoutMs, tls));
+        return channel;
+    }
+
     /** 점검 기준을 바꿔 접속하는 클라이언트. (테스트용) */
     static SocketConnectionChannel connect(String host, int port, int timeoutMs, Executor uiExecutor,
             ConnectionHealth.Settings healthSettings) {
@@ -183,17 +196,21 @@ public final class SocketConnectionChannel implements ConnectionChannel {
      * 1:1 서버·클라이언트와 같은 직렬화·입력 필터·연결 점검을 쓴다. 콜백은 {@code uiExecutor}에서 실행한다.
      */
     public static SocketConnectionChannel accepted(Socket accepted, Executor uiExecutor) {
+        return accepted(accepted, uiExecutor, false);
+    }
+
+    public static SocketConnectionChannel acceptedDedicated(Socket accepted, Executor executor) {
+        return accepted(accepted, executor, true);
+    }
+
+    private static SocketConnectionChannel accepted(Socket accepted, Executor uiExecutor, boolean framed) {
         Objects.requireNonNull(accepted);
         SocketConnectionChannel channel = new SocketConnectionChannel(uiExecutor, ConnectionHealth.Settings.DEFAULT);
+        channel.framed = framed;
+        if (framed) channel.outgoingLimit = 32;
         channel.socket = accepted;
         // 1:1 서버·클라이언트와 같은 인사(스트림 헤더 교환) 뒤에 통신을 시작한다. 인사에 실패하면 이 채널만 닫는다.
-        channel.startThread("p2p-session", () -> {
-            try {
-                channel.communicate(accepted, handshake(accepted));
-            } catch (IOException | RuntimeException e) {
-                channel.close();
-            }
-        });
+        channel.startThread("p2p-session", () -> channel.communicate(accepted));
         return channel;
     }
 
@@ -206,6 +223,7 @@ public final class SocketConnectionChannel implements ConnectionChannel {
     @Override
     public void send(NetMessage message) {
         Objects.requireNonNull(message);
+        if (outbox.size() >= outgoingLimit) { close(); return; }
         if (state != ConnectionState.DISCONNECTED) outbox.add(message);
     }
 
@@ -271,17 +289,40 @@ public final class SocketConnectionChannel implements ConnectionChannel {
     }
 
     private void connectAndRead(String host, int port, int timeoutMs) {
+        connectAndRead(host, port, timeoutMs, false);
+    }
+
+    private void connectAndRead(String host, int port, int timeoutMs, boolean secure) {
         try {
-            Socket created = new Socket();
+            Socket created = secure ? javax.net.ssl.SSLSocketFactory.getDefault().createSocket() : new Socket();
+            if (created instanceof javax.net.ssl.SSLSocket tls) {
+                var parameters = tls.getSSLParameters();
+                parameters.setEndpointIdentificationAlgorithm("HTTPS");
+                tls.setSSLParameters(parameters);
+            }
             socket = created;
             created.connect(new InetSocketAddress(host, port), timeoutMs);
-            communicate(created, handshake(created));
+            communicate(created);
         } catch (IOException | IllegalArgumentException e) {
             close();
         }
     }
 
     private record Streams(ObjectOutputStream out, ObjectInputStream in) { }
+
+    private void communicate(Socket connected) {
+        try {
+            if (state == ConnectionState.DISCONNECTED) return;
+            connected.setTcpNoDelay(true);
+            connected.setSoTimeout(DEFAULT_CONNECT_TIMEOUT_MS);
+            if (framed) communicateFramed(connected);
+            else communicate(connected, handshake(connected));
+        } catch (IOException | ClassNotFoundException | RuntimeException failure) {
+            // 인사 실패는 이 접속만 닫으며, 기존 P2P 수신 경로의 재대기는 유지한다.
+        } finally {
+            close();
+        }
+    }
 
     /** 스트림 헤더를 주고받는다. 제한 시간 안에 올바른 헤더가 오지 않으면 예외를 던진다. */
     private static Streams handshake(Socket connected) throws IOException {
@@ -318,19 +359,43 @@ public final class SocketConnectionChannel implements ConnectionChannel {
             if (!(received instanceof NetMessage message)) {
                 throw new IOException("NetMessage가 아닌 객체를 받았습니다: " + received.getClass().getName());
             }
+            receive(message);
+        }
+    }
+
+    private void receive(NetMessage message) {
             long now = System.nanoTime();
             if (message instanceof ConnectionHealth.Ping ping) {
                 health.received(now);
-                outbox.add(new ConnectionHealth.Pong(ping.sentNanos()));
+                send(new ConnectionHealth.Pong(ping.sentNanos()));
             } else if (message instanceof ConnectionHealth.Pong pong) {
                 health.pong(pong.sentNanos(), now);
                 updateLagState();
             } else {
+                if (framed && inbox.size() >= 32) { close(); return; }
                 health.received(now);
                 inbox.add(message);
                 uiExecutor.execute(this::drain);
             }
-        }
+    }
+
+    private void communicateFramed(Socket connected) throws IOException, ClassNotFoundException {
+        var out = new java.io.DataOutputStream(new BufferedOutputStream(connected.getOutputStream()));
+        var in = new java.io.DataInputStream(new BufferedInputStream(connected.getInputStream()));
+        out.writeInt(0x54545231); out.flush();
+        if (in.readInt() != 0x54545231) throw new IOException("Not a compatible online server");
+        connected.setSoTimeout(0);
+        startThread("server-send", () -> {
+            try {
+                while (true) {
+                    NetMessage message = outbox.take();
+                    if (message == STOP_WRITER || state == ConnectionState.DISCONNECTED) return;
+                    MessageFrame.write(out, message);
+                }
+            } catch (IOException | InterruptedException | RuntimeException failure) { close(); }
+        });
+        changeState(ConnectionState.CONNECTED); startHealthCheck();
+        while (state != ConnectionState.DISCONNECTED) receive(MessageFrame.read(in));
     }
 
     /** 연결 후 주기적으로 핑을 보내고 랙·무응답을 점검한다. */
@@ -356,7 +421,7 @@ public final class SocketConnectionChannel implements ConnectionChannel {
             return;
         }
         Long ping = health.tick(now);
-        if (ping != null) outbox.add(new ConnectionHealth.Ping(ping));
+        if (ping != null) send(new ConnectionHealth.Ping(ping));
         updateLagState();
     }
 
