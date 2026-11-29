@@ -1,14 +1,16 @@
 package com.team10.tetris.input;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import com.team10.tetris.NfrReport;
 import com.team10.tetris.game.Board;
 import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.GameController;
@@ -21,6 +23,7 @@ import javafx.scene.input.KeyCode;
 /**
  * 비기능 요구사항 2-12·2-13(평가표 6-7·6-8): 초당 3회 이하로 반복한 키 입력이 하나도 빠지지 않고,
  * 입력부터 블럭 이동까지 1초 미만에 반영된다. 실제 키 배치(기본 키)에서 게임 명령을 얻어 실제 시간 간격으로 보낸다.
+ * 결과는 {@link NfrReport}로 요약·CSV를 남긴다({@code gradlew nfrTest}에서 표로 출력).
  */
 @Tag("nfr")
 class InputPerformanceTest {
@@ -30,6 +33,9 @@ class InputPerformanceTest {
     @Test
     @DisplayName("2-12: 초당 1·2·3회로 반복한 아래 키 입력이 모두 한 칸씩 반영된다")
     void repeatedInputsUpToThreePerSecondAreAllApplied() {
+        List<String> csv = new ArrayList<>(List.of("inputs_per_second,index,expected_row,actual_row"));
+        int applied = 0;
+        int total = 0;
         for (int rate = 1; rate <= 3; rate++) {
             GameController controller = newController();
             GameCommand down = GameKeyBindings.defaults().commandFor(KeyCode.DOWN).orElseThrow();
@@ -38,10 +44,17 @@ class InputPerformanceTest {
             for (int i = 1; i <= INPUTS_PER_RATE; i++) {
                 previous = waitUntil(previous, period);
                 controller.handle(down);
-                assertEquals(i, controller.snapshot().currentBlock().row(),
-                        "초당 " + rate + "회 입력 중 " + i + "번째 입력이 반영되지 않음");
+                int row = controller.snapshot().currentBlock().row();
+                total++;
+                if (row == i) applied++;
+                csv.add(rate + "," + i + "," + i + "," + row);
             }
         }
+        NfrReport.csv("input-repeat.csv", csv);
+        boolean pass = applied == total;
+        NfrReport.result("2-12", "초당 1·2·3회 반복 입력이 모두 반영", applied + "/" + total + "회 반영",
+                "모두 반영", pass);
+        assertTrue(pass, "반복 입력 중 " + (total - applied) + "회가 반영되지 않음");
     }
 
     @Test
@@ -51,16 +64,27 @@ class InputPerformanceTest {
         long period = (ONE_SECOND_NS + 2) / 3;
         long previous = 0;
         KeyCode[] keys = {KeyCode.DOWN, KeyCode.LEFT, KeyCode.RIGHT, KeyCode.DOWN, KeyCode.RIGHT, KeyCode.LEFT};
-        for (KeyCode key : keys) {
+        List<String> csv = new ArrayList<>(List.of("index,key,moved,latency_ms"));
+        double worst = 0;
+        int moved = 0;
+        for (int i = 0; i < keys.length; i++) {
             previous = waitUntil(previous, period);
             var before = controller.snapshot().currentBlock();
             long start = System.nanoTime();
-            controller.handle(GameKeyBindings.defaults().commandFor(key).orElseThrow());
+            controller.handle(GameKeyBindings.defaults().commandFor(keys[i]).orElseThrow());
             var after = controller.snapshot().currentBlock();
-            long latency = System.nanoTime() - start;
-            assertTrue(after.row() != before.row() || after.col() != before.col(), key + " 입력이 블럭에 반영되지 않음");
-            assertTrue(latency < ONE_SECOND_NS, key + " 입력 지연 " + latency / 1_000_000 + "ms");
+            double latencyMs = (System.nanoTime() - start) / 1_000_000.0;
+            boolean didMove = after.row() != before.row() || after.col() != before.col();
+            if (didMove) moved++;
+            worst = Math.max(worst, latencyMs);
+            csv.add((i + 1) + "," + keys[i] + "," + didMove + "," + String.format("%.3f", latencyMs));
         }
+        NfrReport.csv("input-latency-engine.csv", csv);
+        boolean pass = moved == keys.length && worst < 1000;
+        NfrReport.result("2-13", "초당 3회 입력 → 블럭 이동(게임 로직)", "최대 " + NfrReport.ms(worst)
+                + ", " + moved + "/" + keys.length + "회 이동", "1000ms 미만", pass);
+        assertTrue(moved == keys.length, "반영되지 않은 입력이 있음");
+        assertTrue(worst < 1000, "입력 지연 최대 " + worst + "ms");
     }
 
     private static GameController newController() {

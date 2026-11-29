@@ -1,12 +1,9 @@
 package com.team10.tetris.p2p;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,6 +12,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import com.team10.tetris.NfrReport;
 import com.team10.tetris.net.P2pRole;
 import com.team10.tetris.net.SocketConnectionChannel;
 
@@ -47,24 +45,33 @@ class P2pLocalhostLatencyTest {
             assertTrue(server.awaitOpponentBoard(5_000) && client.awaitOpponentBoard(5_000), "첫 보드 상태를 받지 못함");
 
             List<String> csv = new ArrayList<>(List.of("direction,index,one_way_ms,round_trip_ms"));
-            double worst = 0;
+            List<Double> oneWays = new ArrayList<>();
+            int lost = 0;
             for (int i = 1; i <= SAMPLES; i++) {
                 for (var direction : List.of(new Object[]{"server->client", server}, new Object[]{"client->server", client})) {
                     P2pLatencyProbe sender = (P2pLatencyProbe) direction[1];
                     P2pLatencyProbe.Sample sample = sender.measureOnce(i, 2_000);
-                    assertNotNull(sample, direction[0] + " " + i + "번째 입력이 상대에게 2초 안에 표시되지 않음");
+                    if (sample == null) {
+                        lost++;
+                        csv.add(direction[0] + "," + i + ",timeout,timeout");
+                        continue;
+                    }
                     double oneWay = sample.sameClockOneWayMs();
-                    worst = Math.max(worst, oneWay);
+                    oneWays.add(oneWay);
                     csv.add(direction[0] + "," + i + "," + String.format("%.2f", oneWay) + ","
                             + String.format("%.2f", sample.roundTripMs()));
-                    assertTrue(oneWay < LIMIT_MS, direction[0] + " " + i + "번째 입력 → 상대 화면 " + oneWay + "ms");
                 }
                 Thread.sleep(100);
             }
-            Path output = Path.of("build/performance/p2p-localhost-latency.csv");
-            Files.createDirectories(output.getParent());
-            Files.write(output, csv);
-            System.out.printf("P2P localhost 입력→상대 화면 최대 %.1fms (%d회 × 양방향)%n", worst, SAMPLES);
+            NfrReport.csv("p2p-localhost-latency.csv", csv);
+            double worst = oneWays.stream().mapToDouble(Double::doubleValue).max().orElse(Double.NaN);
+            double average = oneWays.stream().mapToDouble(Double::doubleValue).average().orElse(Double.NaN);
+            boolean pass = lost == 0 && worst < LIMIT_MS;
+            NfrReport.result("8-24", "P2P 키 입력 → 상대 화면(127.0.0.1, 양방향 " + SAMPLES + "회씩)",
+                    "평균 " + NfrReport.ms(average) + " · 최대 " + NfrReport.ms(worst) + (lost > 0 ? " · 응답 없음 " + lost : ""),
+                    "200ms 미만(같은 LAN 실측은 p2pBench)", pass);
+            assertTrue(lost == 0, "상대에게 2초 안에 표시되지 않은 입력 " + lost + "회");
+            assertTrue(worst < LIMIT_MS, "입력 → 상대 화면 최대 " + worst + "ms");
         }
     }
 }

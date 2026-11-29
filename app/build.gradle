@@ -59,6 +59,45 @@ tasks.register('uiTest', Test) {
     shouldRunAfter tasks.named('test')
 }
 
+// 시연용: 비기능 요구사항(nfr 태그) 측정 테스트만 실행하고, 요구사항 번호별 측정값 표를 출력한다(데스크톱 필요).
+// 원자료 CSV는 build/performance/에 남는다. 사용법: docs/quality-and-evaluation.md
+def nfrSummary = layout.buildDirectory.file('performance/nfr-summary.txt')
+tasks.register('nfrTest', Test) {
+    description = 'Runs non-functional requirement measurements (tag nfr) and prints a summary table.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'nfr'
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        events 'passed', 'failed'
+        exceptionFormat = 'full'
+    }
+    doFirst { delete nfrSummary }
+    finalizedBy 'nfrReport'
+}
+
+tasks.register('nfrReport') {
+    description = 'Prints the latest non-functional requirement summary (run nfrTest first).'
+    group = 'verification'
+    def summary = nfrSummary
+    doLast {
+        def file = summary.get().asFile
+        println ''
+        println '================ 비기능 요구사항 측정 결과 ================'
+        if (file.exists()) {
+            file.readLines('UTF-8').each { println it }
+        } else {
+            println '결과가 없습니다. 먼저 nfrTest를 실행하세요.'
+        }
+        println "원자료: ${file.parentFile}"
+        println '같은 LAN 두 PC의 8-24 실측은 p2pBench로 따로 확인합니다.'
+        println '=========================================================='
+    }
+}
+
 // 전체 main 코드를 분모로 두며, 데스크톱 uiTest를 실행했다면 그 결과도 합친다.
 tasks.named('jacocoTestReport') {
     dependsOn tasks.named('test')
