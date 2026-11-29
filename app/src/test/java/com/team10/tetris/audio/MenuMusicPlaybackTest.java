@@ -71,4 +71,26 @@ class MenuMusicPlaybackTest {
             fx(() -> { music.close(); return null; });
         }
     }
+
+    @Test void volumeChangeReachesExistingAndLaterPlayers() throws Exception {
+        try { Platform.startup(() -> Platform.setImplicitExit(false)); }
+        catch (IllegalStateException alreadyStarted) { }
+        AtomicReference<MediaPlayer> made = new AtomicReference<>();
+        MusicPlaylist music = fx(() -> new MusicPlaylist(List.of(MenuMusic.RESOURCE), track -> {
+            MediaPlayer player = new MediaPlayer(new Media(MenuMusic.class.getResource(MenuMusic.RESOURCE).toExternalForm()));
+            player.setMute(true);
+            made.set(player);
+            return player;
+        }));
+        try {
+            fx(() -> { music.setVolume(0.5); music.setPlaying(true); return null; });
+            assertEquals(0.5, fx(() -> made.get().getVolume()), 1e-9, "재생기를 만들 때 정한 음량을 쓴다");
+            fx(() -> { music.setVolume(0.1); return null; });
+            assertEquals(0.1, fx(() -> made.get().getVolume()), 1e-9, "이미 만든 재생기에도 바로 적용");
+            fx(() -> { music.setVolume(7); return null; });
+            assertEquals(1.0, fx(() -> made.get().getVolume()), 1e-9, "범위를 넘으면 1로 자른다");
+        } finally {
+            fx(() -> { music.close(); return null; });
+        }
+    }
 }

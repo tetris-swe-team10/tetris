@@ -2,6 +2,7 @@ package com.team10.tetris.audio;
 
 import java.util.List;
 import java.util.Objects;
+import com.team10.tetris.multi.MultiGameView;
 import com.team10.tetris.p2p.P2pGameView;
 import com.team10.tetris.ui.GameView;
 import com.team10.tetris.ui.LocalVersusView;
@@ -29,6 +30,9 @@ public final class MenuMusic implements AutoCloseable {
         this.menu.restartAt(Duration.seconds(111));
     }
 
+    /** 배경음 음량(0~1). 메뉴 곡과 게임 곡에 함께 적용한다. */
+    public void setVolume(double volume) { menu.setVolume(volume); gameplay.setVolume(volume); }
+
     public void updateForScreen(Parent screen) {
         Parent game = findGameplay(Objects.requireNonNull(screen));
         if (game != null && game != activeGame) gameplay.restartAt(Duration.ZERO);
@@ -50,7 +54,8 @@ public final class MenuMusic implements AutoCloseable {
     static boolean isGameplayScreen(Class<?> screenType) {
         return GameView.class.isAssignableFrom(screenType)
                 || LocalVersusView.class.isAssignableFrom(screenType)
-                || P2pGameView.class.isAssignableFrom(screenType);
+                || P2pGameView.class.isAssignableFrom(screenType)
+                || MultiGameView.class.isAssignableFrom(screenType);
     }
 
     void setMenuVisible(boolean visible) {

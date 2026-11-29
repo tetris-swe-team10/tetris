@@ -343,3 +343,24 @@
 .settings-screen:short-window .settings-row {
     -fx-min-height: 51px;
 }
+
+/* 음량 슬라이더(V13): 어두운 홈에 금색 손잡이 */
+.volume-slider .track {
+    -fx-background-color: #0e0a08;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 3px;
+    -fx-background-radius: 3px;
+    -fx-pref-height: 10px;
+}
+.volume-slider .thumb {
+    -fx-background-color: #e0b060;
+    -fx-background-radius: 3px;
+    -fx-border-color: #8f2519;
+    -fx-border-radius: 3px;
+    -fx-pref-width: 14px;
+    -fx-pref-height: 22px;
+    -fx-padding: 0;
+}
+.volume-slider:focused .thumb { -fx-background-color: #f2e6d0; }
+.volume-slider:focused { -fx-background-color: transparent; -fx-background-insets: 0; }

@@ -78,8 +78,7 @@ public final class SettingsScreen extends BorderPane {
         });
 
         HBox footer = panel.createFooter(backButton);
-        VBox.setMargin(footer, new Insets(9, 0, 0, 0));
-        VBox content = new VBox(7, header, body, footer);
+        VBox content = new VBox(7, header, body);
         content.getStyleClass().add("settings-content");
         content.setAlignment(Pos.TOP_LEFT);
         content.setMinWidth(0);
@@ -103,9 +102,14 @@ public final class SettingsScreen extends BorderPane {
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         scrollPane.setPannable(true);
-        setCenter(new StackPane(wall, shade, scrollPane));
+        footer.maxWidthProperty().bind(content.maxWidthProperty());
+        VBox.setMargin(footer, new Insets(8, 0, 12, 0));
+        VBox layout = new VBox(scrollPane, footer);
+        layout.setAlignment(Pos.TOP_CENTER);
+        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+        setCenter(new StackPane(wall, shade, layout));
 
-        SettingsNavigation.install(this, centeredContent, scrollPane);
+        SettingsNavigation.install(this, layout, scrollPane);
         setFocusTraversable(true);
         setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ESCAPE) {

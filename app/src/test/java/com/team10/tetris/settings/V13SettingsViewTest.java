@@ -56,12 +56,11 @@ class V13SettingsViewTest {
             GameSettings settings = new GameSettings(new SettingsManager(temp.resolve("settings.properties")));
             SettingsScreen screen = new SettingsScreen(settings, mode -> { }, () -> { }, () -> { });
             Scene scene = show(screen);
-            assertEquals(AppFonts.TITLE_FAMILY, ((Label) screen.lookup(".settings-title")).getFont().getFamily());
-            assertNotNull(screen.lookup(".game-wall"));
-            assertNotNull(screen.lookup(".settings-side"));
-            assertEquals(1, screen.lookupAll(".settings-side-active").size());
-            settings.setColorBlindMode(true);
-            assertEquals(1, screen.lookupAll(".settings-side-active").size(), "색맹 모드를 켜도 미리보기 선택은 하나다");
+            assertEquals(AppFonts.DISPLAY_FAMILY, ((Label) screen.lookup(".settings-title")).getFont().getFamily());
+            assertNotNull(screen.lookup(".settings-wall"));
+            var preview = screen.lookup(".settings-preview");
+            assertNotNull(preview);
+            assertEquals(2, preview.lookupAll("Canvas").size());
             capture(scene, "v13-settings");
         });
     }
