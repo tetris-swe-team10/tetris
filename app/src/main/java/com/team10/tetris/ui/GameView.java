@@ -33,7 +33,7 @@ public class GameView extends BorderPane {
     private static final int CELL_SIZE = 32;
     private static final int TIMER_STEP_MS = 50;
     /** V13 시안 크기. */
-    static final double V13_WIDTH = 1180, V13_HEIGHT = 750;
+    public static final double V13_WIDTH = 1180, V13_HEIGHT = 750;
     private static final double GAUGE_INNER = 317;
 
     private final GameEngine engine;
@@ -295,7 +295,7 @@ public class GameView extends BorderPane {
         designStage.fullBleed(sky);
         designStage.fullBleed(wall);
         designStage.fullBleed(dim);
-        designStage.fullBleed(skinTint);
+        designStage.fullBleed(skinTint); // 장착한 스킨의 색을 어둡게 가린 배경 위에 덮는 층(기본 스킨이면 비어 있다)
         designStage.layer(title, subtitle, scorePanel, linesPanel, levelPanel, controlsPanel, demoPanel, speedGauge,
                 speedCaption, frame, well, boardCanvas, crenels[0], crenels[1], crenels[2], crenels[3], crenels[4],
                 crenels[5], crenels[6], crenels[7], nextPanel, holdPanel, modePanel, itemPanel, penaltyLabel,

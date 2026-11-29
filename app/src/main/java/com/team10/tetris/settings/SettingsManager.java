@@ -33,7 +33,11 @@ public class SettingsManager {
     public SettingsManager(Path filePath) {
         this.filePath = filePath;
     }
-    public Path directory() { return filePath.toAbsolutePath().getParent(); }
+
+    /** 설정 파일이 들어 있는 폴더. 같은 폴더에 프로필 파일을 둔다(테스트는 임시 폴더라 서로 섞이지 않는다). */
+    public Path directory() {
+        return filePath.toAbsolutePath().getParent();
+    }
 
     /** 색맹 모드 값을 저장한다. 파일에 있던 다른 설정은 그대로 둔다. */
     public void saveColorBlindMode(boolean colorBlindMode) throws IOException {

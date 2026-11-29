@@ -137,10 +137,41 @@ class ChatSessionTest {
     @Test
     void updateListenerFiresOnRecordAndOnMute() {
         List<String> events = new ArrayList<>();
-        theirs.setOnUpdate(() -> events.add("u"));
+        theirs.addOnUpdate(() -> events.add("u"));
         mine.sendText("hi");
         theirs.setMuted(true);
         assertEquals(2, events.size());
+    }
+
+    @Test
+    void nicknamesAreExchangedValidatedAndDefaultToMeAndPeer() {
+        assertEquals("나", mine.myName());
+        assertEquals("상대", mine.peerName());
+        List<String> changes = new ArrayList<>();
+        theirs.addOnNameChange(() -> changes.add(theirs.peerName()));
+        mine.setMyNickname("  리바이  ");
+        assertEquals("리바이", mine.myName());
+        assertEquals("리바이", theirs.peerName(), "상대에게 닉네임이 전달된다");
+        assertEquals(List.of("리바이"), changes);
+        mine.setMyNickname("   ");
+        mine.setMyNickname("가".repeat(ChatSession.MAX_NICKNAME + 1));
+        assertEquals("리바이", mine.myName(), "비었거나 너무 길면 무시");
+        link.server().send(new com.team10.tetris.net.NicknameMessage("가".repeat(40)));
+        link.server().send(new com.team10.tetris.net.NicknameMessage("\n\t"));
+        assertEquals("리바이", theirs.peerName(), "잘못된 닉네임이 와도 이전 값 유지");
+    }
+
+    @Test
+    void aNicknameSentBeforeThePeerSessionExistsIsStillDelivered() {
+        LinkedFakeChannels early = new LinkedFakeChannels();
+        ChatSession first = new ChatSession(early.server(), now::get);
+        first.setMyNickname("먼저");
+        ChatSession late = new ChatSession(early.client(), now::get); // 상대 세션은 나중에 만들어도 보관된 메시지를 받는다
+        assertEquals("먼저", late.peerName());
+        first.close();
+        first.setMyNickname("끊김 뒤");
+        assertEquals("끊김 뒤", first.myName(), "끊긴 뒤에는 보내지 않지만 내 이름은 바뀐다");
+        assertEquals("먼저", late.peerName());
     }
 
     @Test

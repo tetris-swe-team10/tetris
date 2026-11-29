@@ -20,7 +20,7 @@
 
 ## 실행/검증
 
-프로젝트 루트에서 `.\gradlew.bat :app:run` → 상점. 사용자가 별도 상점 PR용 브랜치를 예외 승인하여 같은 폴더의 feature/character-shop에서 진행했다. 최초 기준은 demo-main d9c840f이며, PR 충돌 해소를 위해 882d3b8까지 반영했다. V13 화면/음량/ESC 모달을 보존한다. 상점 기반은 Claude 8b7802f, 공유 profile 파일은 81c61e1을 재사용했다. 기존 #140/#143과 공통 파일 정의를 맞추기 위한 선행 의존이며 Claude PR의 생성/리뷰/병합은 하지 않았다.
+프로젝트 루트에서 `.\gradlew.bat :app:run` → 상점. 사용자 승인으로 같은 폴더의 feature/character-shop을 사용한다. 최신 demo-main 80a28f7 기준의 Claude 정리 커밋 102bec9를 반영했으며, 프로필·메뉴·점수 적립은 demo-main 구현을 그대로 사용한다. Claude PR의 생성/리뷰/병합은 하지 않았다.
 
 CharacterShopTest: 5종 이름·가격·부족 점수·구매/중복 구매·장착·파일 복구·점수 적립 경계.
 CharacterShopUiTest: 실제 카드 구매/장착→5개 이미지의 4줄 연출·페이지 범위·기본 미장착·누적 줄 차단·저장 실패.
@@ -30,6 +30,8 @@ CharacterShopUiTest: 실제 카드 구매/장착→5개 이미지의 4줄 연출
 화면 캡처: app/build/ui-smoke/character-shop.png, character-levi/annie/mikasa/hange/eren.png.
 
 ## 공통 상점 파일을 통합할 때
+
+2026-11-29 후속: Claude의 정리 커밋 `102bec9`(demo-main `80a28f7` 기준)를 기존 PR #166 브랜치에 반영했다. 프로필·시작 메뉴·점수 적립은 현재 demo-main 구현을 사용하고, 캐릭터 기능만 추가한다. 외부 자료 기록은 #161의 `docs/media-credits.md`를 재사용해 사용자 제공 이미지 4장을 추가했다. 5,000점은 첫 구현 기본값이며 팀 확정 가격으로 표시하지 않는다.
 
 이 브랜치는 최신 demo-main의 GameView/AppController에 추가분만 반영했다. 실제 캐릭터 추가분은 Skin의 선택 이미지 필드(기존 6인자 생성자 호환), 카탈로그 5종, 이미지 4개, ShopScreen의 5개씩 페이지/미리보기, CharacterCutIn.useImage와 GameView의 장착 이미지 전달이다.
 

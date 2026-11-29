@@ -57,24 +57,22 @@ public final class StartScreen extends BorderPane {
         menuButtons = menuActions.stream().map(this::createMenuButton).toList();
         Pane menu = new Pane();
         menu.getStyleClass().add("menu");
-        menu.setPrefSize(380, 346);
-        menu.setMinSize(380, 346);
-        menu.setMaxSize(380, 346);
+        menu.setPrefSize(380, 362);
+        menu.setMinSize(380, 362);
+        menu.setMaxSize(380, 362);
         menu.getChildren().addAll(menuButtons);
         for (int i = 0; i < menuButtons.size(); i++) {
             Button button = menuButtons.get(i);
-            double height = menuButtons.size() > 6 ? 40 : 42;
-            double step = menuButtons.size() > 6 ? 44 : 50;
-            button.setMinSize(332, height); button.setPrefSize(332, height); button.setMaxSize(332, height);
-            button.relocate(24, 22 + step * i);
+            button.setMinSize(332, 42); button.setPrefSize(332, 42); button.setMaxSize(332, 42);
+            button.relocate(24, 22 + 46 * i);
         }
         // 모서리 리벳 4개 (시안: 4px 원, #8a6a4a). JavaFX는 SVG 이미지를 읽지 못해 원으로 그린다.
-        for (double[] corner : new double[][] {{8, 8}, {372, 8}, {8, 338}, {372, 338}}) {
+        for (double[] corner : new double[][] {{8, 8}, {372, 8}, {8, 354}, {372, 354}}) {
             Circle rivet = new Circle(corner[0], corner[1], 2, Color.web("#8a6a4a"));
             rivet.setMouseTransparent(true);
             menu.getChildren().add(rivet);
         }
-        menu.relocate(64, 340);
+        menu.relocate(64, 334);
 
         Label guide = new Label("↑ ↓ / W S 이동  ·  Enter / Space 선택");
         guide.getStyleClass().add("guide");

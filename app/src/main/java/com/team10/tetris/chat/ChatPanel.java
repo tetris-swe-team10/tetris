@@ -43,6 +43,7 @@ public final class ChatPanel extends Pane {
     private final ToggleButton mute = new ToggleButton("채팅 끄기");
     private final List<Button> emojiButtons = new ArrayList<>();
     private final double messageWidth, messageHeight;
+    private final Runnable updater = this::render;
     private final Timeline refresh = new Timeline(new KeyFrame(Duration.millis(500), event -> render()));
     private String status = "";
     private long statusUntilMs;
@@ -96,9 +97,16 @@ public final class ChatPanel extends Pane {
             emojiButtons.add(button);
             getChildren().add(button);
         }
-        session.setOnUpdate(this::render);
+        // 화면에 붙어 있는 동안만 갱신 알림을 받는다. 게임 화면은 재대전마다 새로 만들어지므로 떨어질 때 지우지 않으면 지난 패널이 쌓인다.
         sceneProperty().addListener((observable, old, scene) -> {
-            if (scene == null) refresh.stop(); else refresh.play();
+            if (scene == null) {
+                refresh.stop();
+                session.removeOnUpdate(updater);
+            } else {
+                session.addOnUpdate(updater);
+                render();
+                refresh.play();
+            }
         });
         refresh.setCycleCount(Animation.INDEFINITE);
     }
@@ -240,7 +248,7 @@ public final class ChatPanel extends Pane {
         for (int i = entries.size() - 1; i >= 0; i--) {
             Entry entry = entries.get(i);
             if (gameMode && now - entry.atMs() > GAME_VISIBLE_MS) break;
-            String text = describe(entry);
+            String text = describe(entry, session.myName(), session.peerName());
             double height = measure(text);
             if (used + height > messageHeight) break;
             Label line = new Label(text);
@@ -260,8 +268,8 @@ public final class ChatPanel extends Pane {
         return lines;
     }
 
-    static String describe(Entry entry) {
-        String who = entry.mine() ? "나" : "상대";
+    static String describe(Entry entry, String myName, String peerName) {
+        String who = entry.mine() ? myName : peerName;
         return entry.isEmoji() ? who + " : " + entry.emoji().glyph() + " " + entry.emoji().label() : who + " : " + entry.text();
     }
 
