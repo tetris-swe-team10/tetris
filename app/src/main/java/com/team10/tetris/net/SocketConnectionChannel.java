@@ -81,6 +81,9 @@ public final class SocketConnectionChannel implements ConnectionChannel {
      * 연결 하나가 읽는 스트림용 필터. {@code ObjectInputFilter}의 바이트·참조 수는 스트림 전체의 누적값이라 그대로 상한을 걸면
      * 정상 대전도 오래 하면 끊긴다. 최상위 객체(depth 1)가 시작될 때의 값을 기준으로 삼아 <b>메시지 하나</b>의 증가량에만 상한을 건다.
      * 스트림 하나를 읽는 스레드 하나만 쓴다.
+     *
+     * <p><b>한계</b>: 문자열 한 개는 JDK가 필터를 부르지 않고 통째로 읽으므로, 한 메시지 안의 아주 긴 문자열은 <b>다 읽은 뒤</b> 다음 검사에서야
+     * 거절된다(1MB 상한이 문자열을 읽는 도중에는 걸리지 않는다). 메모리를 쓰는 양은 문자열 한 개분(이 연결이 보내는 만큼)이며 이후 연결은 끊긴다.
      */
     static ObjectInputFilter newStreamFilter() {
         ObjectInputFilter types = ObjectInputFilter.Config.createFilter(TYPE_RULES);
