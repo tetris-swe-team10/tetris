@@ -253,7 +253,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         gc.restore();
     }
 
-    /** 부착형은 한 칸, 블록형 아이템(무게추)은 모든 칸에 문자를 그린다. */
+    /** 부착형은 한 칸, 블록형 아이템은 모든 점유 칸에 배지를 그린다. */
     private static void drawItemMarkers(GraphicsContext gc, PieceSnapshot piece, double x, double y, double size) {
         var item = piece.item();
         if (item == null) return;
@@ -269,6 +269,11 @@ public final class CanvasBoardRenderer implements BoardRenderer {
 
     /** 문자와 명암 테두리로 구분해 일반·색맹 팔레트 모두에서 읽을 수 있게 한다. */
     private static void drawItemMarker(GraphicsContext gc, double x, double y, double size, String symbol) {
+        var badge = ItemBadge.image(symbol);
+        if (badge != null) {
+            gc.drawImage(badge, x, y, size, size);
+            return;
+        }
         gc.save();
         double inset = 3;
         gc.setFill(Color.web("#111827"));

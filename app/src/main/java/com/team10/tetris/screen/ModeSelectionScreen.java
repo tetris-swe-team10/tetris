@@ -21,6 +21,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import com.team10.tetris.ui.ItemBadge;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
@@ -149,7 +150,13 @@ public final class ModeSelectionScreen extends BorderPane {
         String[][] items = {{"E", "작은 폭탄"}, {"B", "암전"}, {"K", "회전 잠금"}, {"L", "줄 삭제"}, {"W", "무게추"}};
         for (int i = 0; i < items.length; i++) {
             double x = 22 + 74 * i;
-            Label slot = new Label(items[i][0]);
+            ImageView badge = new ImageView(ItemBadge.image(items[i][0]));
+            badge.setFitWidth(32);
+            badge.setFitHeight(32);
+            badge.setPreserveRatio(true);
+            Label slot = new Label();
+            slot.setGraphic(badge);
+            slot.setAccessibleText(items[i][0] + " " + items[i][1]);
             slot.getStyleClass().add("mode-item-slot");
             slot.setMinSize(64, 84);
             slot.setPrefSize(64, 84);
