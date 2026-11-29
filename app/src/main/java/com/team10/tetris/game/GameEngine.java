@@ -29,6 +29,10 @@ public class GameEngine {
     private final Board board;
     private final GameConfig config;
     private final PieceGenerator generator;
+    PieceGenerator pieceGenerator() { return generator; }
+    private boolean modernRules;
+    private Tetromino holdBlock;
+    private boolean holdUsed;
     private final ScoringPolicy scoring;
     private final ItemAssigner itemAssigner;
     private int pendingItems;
@@ -85,7 +89,9 @@ public class GameEngine {
 
     public GameEngine(GameConfig config) {
         this(new Board(), null, config,
-                new WeightedPieceGenerator(config.difficulty(), new Random()), new StandardScoringPolicy());
+                config.difficulty() == Difficulty.NORMAL ? new SevenBagGenerator(new Random())
+                        : new WeightedPieceGenerator(config.difficulty(), new Random()), new StandardScoringPolicy());
+        modernRules = true;
     }
     public GameEngine(Board board, Tetromino currentBlock) {
         this(board, currentBlock, GameConfig.DEFAULT,
@@ -121,6 +127,38 @@ public class GameEngine {
     public boolean isPaused() { return state == GameState.PAUSED; }
     public int getDropIntervalMs() { return dropIntervalMs; }
     public int getTotalClearedLines() { return totalClearedLines; }
+
+    public Tetromino getHoldBlock() { return holdBlock; }
+    public boolean isHoldUsed() { return holdUsed; }
+    /** 지금 보관할 수 있는지: 진행 중이고, 이번 블록에서 쓰지 않았고, 아이템 블록이 아니다. */
+    public boolean canHold() {
+        return !versusEnabled && state == GameState.PLAYING && !holdUsed && currentBlock.getItem() == null;
+    }
+    /**
+     * 현재 블록을 보관하고, 보관 중이던 블록(없으면 NEXT)을 꺼낸다. 한 블록당 한 번만 가능하며
+     * 아이템 블록은 효과 처리를 위해 보관하지 않는다. 꺼낸 블록이 놓일 자리가 없으면 게임 오버다.
+     */
+    public boolean hold() {
+        if (!canHold()) return false;
+        Tetromino keep = new Tetromino(currentBlock.getType(), 0, 3);
+        boolean placed;
+        if (holdBlock == null) {
+            holdBlock = keep;
+            placed = spawnBlock();
+        } else {
+            Tetromino out = holdBlock;
+            holdBlock = keep;
+            currentBlock = out;
+            placed = board.canPlace(out);
+        }
+        holdUsed = true;
+        if (!placed) {
+            state = GameState.GAME_OVER;
+            penalties.reset();
+            demoRequestedItem = null;
+        }
+        return true;
+    }
 
     /** 5줄을 지울 때마다 1씩 오르는 레벨(1부터). 낙하 속도 단계와 같다. */
     public int getLevel() { return 1 + totalClearedLines / LINES_PER_SPEED_UP; }
@@ -185,7 +223,7 @@ public class GameEngine {
                 dropIntervalMs, clearingRows, cellTypes, penalties.blackoutActive(), penalties.rotationLocked(),
                 effectCells, !effectCells.isEmpty() && effectElapsedMs / 75 % 2 == 0,
                 versusEnabled ? cells.stream().map(line -> line.stream().map(value -> value == Board.GARBAGE).toList()).toList() : List.of(),
-                getPendingAttack());
+                getPendingAttack(), holdBlock == null ? null : PieceSnapshot.of(holdBlock), holdUsed);
     }
     private boolean moveHorizontal(int delta) {
         if (state != GameState.PLAYING) return false;
@@ -352,12 +390,33 @@ public class GameEngine {
             state = GameState.GAME_OVER;
             penalties.reset();
             demoRequestedItem = null;
+        } else {
+            holdUsed = false;
         }
     }
+    /** 바닥이나 쌓인 블록 위에 닿아 있어 한 칸 더 내려갈 수 없는지. */
+    public boolean isGrounded() {
+        if (state != GameState.PLAYING || currentBlock instanceof WeightPiece) return false;
+        currentBlock.move(1, 0);
+        boolean blocked = !board.canPlace(currentBlock);
+        currentBlock.move(-1, 0);
+        return blocked;
+    }
+    public boolean isModernRules() { return modernRules; }
+    /** 회전이 막히면 제자리 → 좌우 1·2칸(I 블록은 3칸까지) → 위 1칸(바닥 킥) 순으로 밀어 넣어 본다. 모두 막히면 회전하지 않는다. */
+    private static final int[][] KICKS = {{0, -1}, {0, 1}, {0, -2}, {0, 2}, {0, -3}, {0, 3}, {-1, 0}, {-1, -1}, {-1, 1}};
     public boolean rotateClockwise() {
         if (state != GameState.PLAYING || penalties.rotationLocked() || !currentBlock.canRotate()) return false;
         currentBlock.rotateClockwise();
         if (board.canPlace(currentBlock)) return true;
+        if (modernRules) {
+            for (int[] kick : KICKS) {
+                if (Math.abs(kick[1]) == 3 && currentBlock.getType() != TetrominoType.I) continue;
+                currentBlock.move(kick[0], kick[1]);
+                if (board.canPlace(currentBlock)) return true;
+                currentBlock.move(-kick[0], -kick[1]);
+            }
+        }
         currentBlock.rotateCounterClockwise();
         return false;
     }

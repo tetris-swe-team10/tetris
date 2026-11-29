@@ -130,12 +130,20 @@ public final class CanvasBoardRenderer implements BoardRenderer {
 
     @Override
     public void drawNext(Canvas canvas, GameSnapshot snapshot) {
+        drawPreview(canvas, snapshot.nextBlock());
+    }
+
+    @Override
+    public void drawHold(Canvas canvas, GameSnapshot snapshot) {
+        drawPreview(canvas, snapshot.holdBlock());
+    }
+
+    private void drawPreview(Canvas canvas, PieceSnapshot nextBlock) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
 
         gc.setFill(PANEL_BACKGROUND);
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
-        PieceSnapshot nextBlock = snapshot.nextBlock();
         if (nextBlock == null) return;
         var shape = nextBlock.shape();
         BlockStyle style = palette.styleOf(nextBlock.type());

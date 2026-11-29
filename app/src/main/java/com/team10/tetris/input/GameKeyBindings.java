@@ -44,6 +44,6 @@ public final class GameKeyBindings {
     }
     public String description() {
         return String.join("   ", ACTIONS.stream().map(action -> label(action) + " " + keyFor(action).getName()).toList())
-                + "   SPACE 바로 내리기";
+                + "   SPACE 바로 내리기" + (keys.containsValue(KeyCode.C) ? "" : "   C 보관");
     }
 }

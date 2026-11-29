@@ -21,6 +21,8 @@ public final class GameKeyInput {
         record Command(GameCommand command) implements Action { }
         /** 데모 아이템 요청 (1~5) */
         record DemoItem(int number) implements Action { }
+        /** 보관 키 */
+        record Hold() implements Action { }
         /** ESC: 설정 열기 */
         record OpenSettings() implements Action { }
     }
@@ -37,7 +39,9 @@ public final class GameKeyInput {
         if (demo >= 1 && demo <= 3 || demo >= 4 && itemDemoEnabled) {
             return Optional.of(new Action.DemoItem(demo));
         }
-        return bindings.commandFor(key).map(Action.Command::new);
+        var command = bindings.commandFor(key);
+        if (key == KeyCode.C && command.isEmpty()) return Optional.of(new Action.Hold());
+        return command.map(Action.Command::new);
     }
 
     private static int demoNumber(KeyCode key) {

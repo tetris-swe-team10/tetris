@@ -4,7 +4,6 @@ import com.team10.tetris.game.Board;
 import com.team10.tetris.game.GameEngine;
 import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameController;
-import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.GameState;
 import com.team10.tetris.input.GameKeyBindings;
@@ -21,6 +20,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -39,6 +39,9 @@ public class GameView extends BorderPane {
     private GameSnapshot snapshot;
     private final Canvas boardCanvas;
     private final Canvas nextCanvas;
+    private final Canvas holdCanvas = new Canvas(84, 84);
+    private final Label holdCaption = new Label();
+    private boolean holdPressed;
 
     private final Label scoreLabel = new Label();
     private final Label linesLabel = new Label();
@@ -221,11 +224,24 @@ public class GameView extends BorderPane {
                 case GameKeyInput.Action.OpenSettings open -> requestSettings();
                 case GameKeyInput.Action.DemoItem demo -> engine.requestDemoItem(demo.number());
                 case GameKeyInput.Action.Command command -> controller.handle(command.command());
+                case GameKeyInput.Action.Hold hold -> {
+                    if (!holdPressed) controller.hold();
+                    holdPressed = true;
+                }
             }
 
             redraw();
             checkGameOver();
             event.consume();
+        });
+
+        installHoldPreview();
+
+        setOnKeyReleased(event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.C) holdPressed = false;
+        });
+        focusedProperty().addListener((observable, oldValue, focused) -> {
+            if (!focused) holdPressed = false;
         });
 
         gameLoop = new GameLoop(TIMER_STEP_MS, this::updateGame);
@@ -250,6 +266,26 @@ public class GameView extends BorderPane {
         setOnMouseClicked(event -> requestFocus());
 
         redraw();
+    }
+
+    private void installHoldPreview() {
+        Pane previewParent = (Pane) nextCanvas.getParent();
+        double x = nextCanvas.getLayoutX() + nextCanvas.getWidth() + 8;
+        double y = nextCanvas.getLayoutY();
+        holdCaption.getStyleClass().addAll("game-note", "v13-body");
+        holdCaption.relocate(x, y + 5);
+        holdCanvas.setId("hold-preview");
+        holdCanvas.relocate(x, y + 23);
+        previewParent.getChildren().addAll(holdCaption, holdCanvas);
+    }
+
+    private void redrawHold() {
+        renderer.drawHold(holdCanvas, snapshot);
+        var bindings = gameSettings == null ? GameKeyBindings.defaults() : gameSettings.getKeyBindings();
+        holdCaption.setText(bindings.commandFor(javafx.scene.input.KeyCode.C).isEmpty()
+                ? "HOLD · C" : "HOLD");
+        holdCanvas.setAccessibleText(snapshot.holdBlock() == null
+                ? "보관한 블록 없음" : "보관한 블록 " + snapshot.holdBlock().type());
     }
 
     public GameEngine getEngine() {
@@ -424,6 +460,7 @@ public class GameView extends BorderPane {
         itemLabel.setGraphic(pictogram == null ? null : nextItemPictogram);
         itemLabel.setVisible(nextItem != null);
         itemLabel.setManaged(nextItem != null);
+        redrawHold();
         nextCanvas.setAccessibleText(nextItem == null ? "다음 블록 " + snapshot.nextBlock().type()
                 : "다음 블록 " + nextItem.symbol() + " " + nextItem.description());
         var activeItem = snapshot.currentBlock() == null ? null : snapshot.currentBlock().item();
