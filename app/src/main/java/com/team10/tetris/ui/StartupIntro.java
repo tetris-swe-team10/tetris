@@ -18,6 +18,7 @@ import javafx.util.Duration;
 
 /** 앱 시작 시 한 번 재생하고 재생 실패나 건너뛰기에도 메뉴로 넘긴다. */
 public final class StartupIntro extends StackPane {
+    private static final System.Logger LOGGER = System.getLogger(StartupIntro.class.getName());
     private static final String RESOURCE = "/com/team10/tetris/video/startup-intro.mp4";
 
     private final Media media;
@@ -50,19 +51,20 @@ public final class StartupIntro extends StackPane {
                 finish();
             }
         });
-        timeout.setOnFinished(event -> finish());
+        timeout.setOnFinished(event -> playbackFailed("재생 제한 시간 초과", null));
         blackout.setOnFinished(event -> finish());
         player.setOnEndOfMedia(this::holdBlack);
-        player.setOnError(this::finish);
-        player.setOnHalted(this::finish);
-        media.setOnError(this::finish);
+        player.setOnError(() -> playbackFailed("플레이어 오류", player.getError()));
+        player.setOnHalted(() -> playbackFailed("재생 중단", player.getError()));
+        media.setOnError(() -> playbackFailed("미디어 오류", media.getError()));
     }
 
     public void play() {
         if (closed) return;
         requestFocus();
-        if (player.getError() != null || media.getError() != null) {
-            finish();
+        var error = player.getError() != null ? player.getError() : media.getError();
+        if (error != null) {
+            playbackFailed("재생 준비 실패", error);
             return;
         }
         timeout.playFromStart();
@@ -90,6 +92,12 @@ public final class StartupIntro extends StackPane {
             video.setMediaPlayer(null);
             player.dispose();
         }
+    }
+
+    private void playbackFailed(String reason, Throwable error) {
+        if (closed) return;
+        LOGGER.log(System.Logger.Level.WARNING, "시작 인트로 재생 실패: " + reason, error);
+        finish();
     }
 
     private void finish() {

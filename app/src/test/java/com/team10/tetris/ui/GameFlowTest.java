@@ -1,8 +1,10 @@
 package com.team10.tetris.ui;
 
-import com.team10.tetris.App;
+import com.team10.tetris.controller.AppController;
 import com.team10.tetris.game.*;
 import com.team10.tetris.score.ScoreboardManager;
+import com.team10.tetris.settings.GameSettings;
+import com.team10.tetris.settings.SettingsManager;
 import com.team10.tetris.screen.StartScreen;
 import com.team10.tetris.screen.ModeSelectionScreen;
 import javafx.application.Platform;
@@ -98,8 +100,10 @@ class GameFlowTest {
         onFx(() -> {
             Stage stage = new Stage();
             try {
-                new App().start(stage);
+                new AppController(stage, new GameSettings(new SettingsManager(temp.resolve("settings.properties"))),
+                        new ScoreboardManager(temp.resolve("scores.tsv"))).start();
                 stage.getScene().getRoot().applyCss();
+                assertInstanceOf(StartScreen.class, stage.getScene().getRoot());
                 button(stage.getScene().getRoot(), "게임 시작").fire();
                 ModeSelectionScreen modes = assertInstanceOf(ModeSelectionScreen.class, stage.getScene().getRoot());
                 capture(stage.getScene(), "mode-selection");

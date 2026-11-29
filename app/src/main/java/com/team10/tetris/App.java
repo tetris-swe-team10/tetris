@@ -15,7 +15,7 @@ public class App extends Application {
         stage.getIcons().add(new javafx.scene.image.Image(java.util.Objects.requireNonNull(
                 App.class.getResource("/com/team10/tetris/icons/tetris.png")).toExternalForm()));
         new AppController(stage, new GameSettings(new SettingsManager()),
-                new ScoreboardManager()).start();
+                new ScoreboardManager()).start(true);
     }
 
     public static void main(String[] args) { launch(); }

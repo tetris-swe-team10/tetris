@@ -68,6 +68,7 @@ import javafx.scene.media.MediaException;
 
 /** 화면 전환과 사용자 흐름을 담당하는 애플리케이션 컨트롤러. */
 public final class AppController {
+    private static final System.Logger LOGGER = System.getLogger(AppController.class.getName());
     private static final int WINDOW_WIDTH = 960;
     private static final int WINDOW_HEIGHT = 640;
 
@@ -93,9 +94,15 @@ public final class AppController {
         this.achievements = Objects.requireNonNull(achievements);
     }
 
+    /** 시작 메뉴를 바로 표시한다. */
     public void start() {
+        start(false);
+    }
+
+    /** 앱 진입 시 필요하면 시작 메뉴 앞에 인트로를 재생한다. */
+    public void start(boolean playIntro) {
         StartScreen startScreen = createStartScreen();
-        StartupIntro intro = createStartupIntro();
+        StartupIntro intro = playIntro ? createStartupIntro() : null;
         scene = new Scene(intro == null ? startScreen : intro, WINDOW_WIDTH, WINDOW_HEIGHT, javafx.scene.paint.Color.BLACK);
         menuMusic.setVolume(settings.getBgmVolume() / 100.0);
         settings.bgmVolumeProperty().addListener((observable, previous, volume) -> menuMusic.setVolume(volume.intValue() / 100.0));
@@ -126,6 +133,7 @@ public final class AppController {
         try {
             return new StartupIntro(this::fadeInStartMenu);
         } catch (IOException | MediaException exception) {
+            LOGGER.log(System.Logger.Level.WARNING, "시작 인트로를 열 수 없어 메뉴로 이동합니다.", exception);
             return null;
         }
     }
