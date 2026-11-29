@@ -83,6 +83,15 @@ tasks.register('p2pDemo', JavaExec) {
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
 }
 
+// 요구사항 8-24(같은 LAN 키 입력 → 상대 화면 200ms 이하) 두 PC 측정 도구(테스트 코드, 배포에 포함되지 않음). 사용법: docs/p2p-connection-check.md
+tasks.register('p2pBench', JavaExec) {
+    description = 'Measures P2P input-to-opponent-screen latency between two PCs on the same LAN.'
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.team10.tetris.p2p.P2pLatencyBench'
+    jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
