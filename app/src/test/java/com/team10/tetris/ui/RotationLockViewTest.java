@@ -33,7 +33,7 @@ class RotationLockViewTest {
                 game.hardDrop(); game.advanceClear(300);
                 GameView view=new GameView(game);
                 scene=new Scene(view,960,720); view.applyCss(); view.layout();
-                assertTrue(hasLabel(view,"K 회전 잠금 · 이 블록은 회전 불가"));
+                assertTrue(hasLabel(view,"회전 잠금 · 이 블록은 회전 불가"));
                 game.hardDrop(); view.redraw();
                 assertTrue(hasLabel(view,"K 회전 잠금 · 현재 블록"));
                 PieceSnapshot before=game.snapshot().currentBlock();

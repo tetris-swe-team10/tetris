@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.GameSnapshot;
@@ -16,7 +17,11 @@ import com.team10.tetris.game.versus.VersusResult;
 import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.input.GameKeyInput;
 import com.team10.tetris.net.P2pRole;
+import com.team10.tetris.settings.DisplayMode;
+import com.team10.tetris.settings.GameSettings;
+import com.team10.tetris.settings.P2pSettingsPane;
 import com.team10.tetris.ui.AppFonts;
+import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.BoardRenderer;
 import com.team10.tetris.ui.DesignStage;
 import com.team10.tetris.ui.KeyText;
@@ -50,11 +55,16 @@ public final class P2pGameView extends BorderPane {
 
     private final P2pMatch match;
     private final BoardRenderer renderer;
-    private final GameKeyBindings keys;
+    private final GameSettings settings;
+    private final Consumer<DisplayMode> onDisplayModeChanged;
+    /** 조작 키. ESC 설정 창에서 바꾸면 창을 닫을 때 다시 읽는다. */
+    private GameKeyBindings keys;
     private final Runnable onBackToLobby;
     private final Runnable onLeaveAfterDisconnect;
     private final Canvas[] boards = {new Canvas(240, 480), new Canvas(160, 320)};
     private final Canvas next = new Canvas(84, 84);
+    /** 다음에 받을 공격 줄(회색 칸)을 그림으로 보여 준다. */
+    private final Canvas pendingAttack = new Canvas(84, 168);
     private final Region[] gaugeFill = {new Region(), new Region()};
     private final double[] gaugeInner = {497, 337};
     private final Label[] scores = {new Label(), new Label()};
@@ -65,17 +75,30 @@ public final class P2pGameView extends BorderPane {
     private final Region lagBox = new Region();
     private final Region overlayDim = new Region();
     private final Pane overlay = new Pane();
+    private final Pane menuLayer = new Pane();
+    private final Label controls = new Label();
+    /** ESC 설정 창. 닫혀 있으면 null. 열려 있어도 게임은 계속 진행한다. */
+    private P2pSettingsPane menu;
     private final List<Button> overlayButtons = new ArrayList<>();
     private final Set<KeyCode> held = new HashSet<>();
     private final Map<KeyCode, Integer> repeatAfterMs = new HashMap<>();
     private final AnimationTimer timer;
     private boolean overlayShown;
 
-    public P2pGameView(P2pMatch match, BoardRenderer renderer, GameKeyBindings keys,
-            Runnable onBackToLobby, Runnable onLeaveAfterDisconnect) {
+    /**
+     * @param settings              조작 키·색맹 모드를 읽고, ESC 설정 창에서 바꾼다
+     * @param onDisplayModeChanged  설정 창에서 화면 모드를 바꿨을 때 창에 적용하는 방법
+     * @param onBackToLobby         결과 화면에서 [대기실로], 또는 기권했을 때
+     * @param onLeaveAfterDisconnect 연결이 끊겼거나 결과 화면에서 [처음 화면으로]
+     */
+    public P2pGameView(P2pMatch match, BoardRenderer renderer, GameSettings settings,
+            Consumer<DisplayMode> onDisplayModeChanged, Runnable onBackToLobby, Runnable onLeaveAfterDisconnect) {
         this.match = Objects.requireNonNull(match);
         this.renderer = Objects.requireNonNull(renderer);
-        this.keys = Objects.requireNonNull(keys);
+        this.settings = Objects.requireNonNull(settings);
+        this.onDisplayModeChanged = Objects.requireNonNull(onDisplayModeChanged);
+        this.keys = settings.getKeyBindings();
+        renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
         this.onBackToLobby = Objects.requireNonNull(onBackToLobby);
         this.onLeaveAfterDisconnect = Objects.requireNonNull(onLeaveAfterDisconnect);
         AppFonts.apply(this);
@@ -103,6 +126,7 @@ public final class P2pGameView extends BorderPane {
         waitingOpponent.setWrapText(true);
         at(waitingOpponent, 650, 120);
         Pane nextPanel = sidePanel("NEXT", next, 10, 80);
+        Pane pendingPanel = sidePanel("다음 공격", pendingAttack, 10, 240, 210);
         Region myGauge = gauge(388, 80, 16, 500);
         Region peerGauge = gauge(824, 80, 12, 340);
         for (int i = 0; i < 2; i++) {
@@ -120,14 +144,14 @@ public final class P2pGameView extends BorderPane {
         at(lagBox, 420, 340);
         lagWarning.getStyleClass().add("p2p-lag-text");
         at(lagWarning, 432, 352);
-        Label controls = new Label(controlsText());
+        controls.setText(controlsText());
         controls.getStyleClass().add("p2p-controls");
         at(controls, 640, 448);
         Label note = new Label("내 화면은 내 엔진, 상대 화면은 받은 스냅샷을 그립니다.");
         note.getStyleClass().add("p2p-note");
-        at(note, 640, 480);
+        at(note, 640, 500);
         nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], waitingOpponent,
-                nextPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
+                nextPanel, pendingPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
                 lagWarning, controls, note));
 
         Region sky = new Region();
@@ -144,6 +168,8 @@ public final class P2pGameView extends BorderPane {
         overlayDim.setVisible(false);
         overlay.setPickOnBounds(false);
         overlay.setPrefSize(960, 640);
+        menuLayer.setPickOnBounds(false);
+        menuLayer.setPrefSize(960, 640);
         DesignStage stage = new DesignStage();
         stage.fullBleed(sky);
         stage.fullBleed(wall);
@@ -151,6 +177,7 @@ public final class P2pGameView extends BorderPane {
         stage.layer(nodes.toArray(new Node[0]));
         stage.fullBleed(overlayDim);
         stage.layer(overlay);
+        stage.layer(menuLayer);
         setCenter(stage);
 
         setFocusTraversable(true);
@@ -211,8 +238,10 @@ public final class P2pGameView extends BorderPane {
         return at(panel, 420, 80);
     }
 
-    private Pane sidePanel(String title, Canvas canvas, double x, double y) {
-        Pane panel = panel(100, 150);
+    private Pane sidePanel(String title, Canvas canvas, double x, double y) { return sidePanel(title, canvas, x, y, 150); }
+
+    private Pane sidePanel(String title, Canvas canvas, double x, double y, double height) {
+        Pane panel = panel(100, height);
         Label caption = at(new Label(title), 12, 10);
         caption.getStyleClass().add("p2p-caption-small");
         at(canvas, 8, 32);
@@ -256,7 +285,7 @@ public final class P2pGameView extends BorderPane {
         return KeyText.of(keys.keyFor(GameCommand.LEFT)) + " " + KeyText.of(keys.keyFor(GameCommand.RIGHT)) + " 이동  "
                 + KeyText.of(keys.keyFor(GameCommand.ROTATE)) + " 회전  "
                 + KeyText.of(keys.keyFor(GameCommand.DOWN)) + " 내리기  "
-                + "SPACE 바로 내리기";
+                + "SPACE 바로 내리기\nESC 설정·기권 (게임은 계속 진행)";
     }
 
     // ---- 입력과 진행 ----
@@ -270,11 +299,18 @@ public final class P2pGameView extends BorderPane {
     }
 
     private void onKeyPressed(KeyEvent event) {
+        // 설정 창이 열려 있으면 키는 창이 처리한다(방향키는 항목 이동, ESC는 닫기). 블록 조작은 하지 않는다.
+        if (menu != null) return;
         if (match.result().isPresent()) {
             if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
                 leave();
                 event.consume();
             }
+            return;
+        }
+        if (event.getCode() == KeyCode.ESCAPE) {
+            openMenu();
+            event.consume();
             return;
         }
         Optional<GameCommand> command = commandFor(event);
@@ -299,7 +335,7 @@ public final class P2pGameView extends BorderPane {
     /** 한 프레임: 경과 시간 진행과 누르고 있는 키 반복. */
     void advanceFrame(int elapsedMs) {
         match.advance(elapsedMs);
-        if (match.result().isEmpty()) {
+        if (match.result().isEmpty() && menu == null) {
             for (KeyCode code : List.copyOf(held)) {
                 Integer until = repeatAfterMs.get(code);
                 if (until == null) continue;
@@ -314,6 +350,46 @@ public final class P2pGameView extends BorderPane {
         redraw();
     }
 
+    // ---- ESC 설정 창과 기권 ----
+
+    /** 게임을 멈추지 않고 설정 창을 띄운다. 누르고 있던 키는 놓은 것으로 본다. */
+    private void openMenu() {
+        held.clear();
+        repeatAfterMs.clear();
+        menu = new P2pSettingsPane(settings, onDisplayModeChanged, this::closeMenu, this::forfeit);
+        menu.setPrefSize(960, 640);
+        menuLayer.getChildren().setAll(menu);
+        menu.requestFocus();
+    }
+
+    /** 설정 창을 닫고, 창에서 바꾼 조작 키·색맹 모드를 바로 적용한다. */
+    void closeMenu() {
+        if (menu == null) return;
+        menuLayer.getChildren().clear();
+        menu = null;
+        held.clear();
+        repeatAfterMs.clear();
+        keys = settings.getKeyBindings();
+        controls.setText(controlsText());
+        renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
+        redraw();
+        if (overlayShown && !overlayButtons.isEmpty()) overlayButtons.get(0).requestFocus();
+        else requestFocus();
+    }
+
+    /** 설정 창의 [기권하기]: 확인 없이 기권하고 바로 대기실로 간다. 그 사이 결과가 나왔으면 결과 화면을 보여 준다. */
+    private void forfeit() {
+        closeMenu();
+        if (!match.forfeit()) return;
+        timer.stop();
+        onBackToLobby.run();
+    }
+
+    /** 설정 창이 열려 있는지. */
+    boolean menuOpen() {
+        return menu != null;
+    }
+
     // ---- 그리기 ----
 
     /** 현재 상태로 다시 그린다. */
@@ -321,6 +397,7 @@ public final class P2pGameView extends BorderPane {
         GameSnapshot mine = match.mySnapshot();
         renderer.drawBoard(boards[0], mine);
         renderer.drawNext(next, mine);
+        renderer.drawPendingAttack(pendingAttack, mine.pendingAttack());
         scores[0].setText(scoreText(mine));
         setGauge(0, mine);
         match.opponentSnapshot().ifPresentOrElse(snapshot -> {
@@ -333,6 +410,8 @@ public final class P2pGameView extends BorderPane {
         drawClock();
         drawLatency();
         Optional<P2pMatch.Outcome> outcome = match.outcome();
+        // 설정 창이 열린 채로 결과가 나오면 창을 닫고 결과를 보여 준다.
+        if (outcome.isPresent() && menu != null) closeMenu();
         if (outcome.isPresent() && !overlayShown) {
             overlayShown = true;
             showOutcome(outcome.get(), match.result().orElseThrow());
@@ -426,6 +505,14 @@ public final class P2pGameView extends BorderPane {
             title.setAlignment(Pos.CENTER);
             at(title, 0, 52);
             panel.getChildren().add(title);
+            if (result.reason() == VersusResult.Reason.FORFEIT) {
+                Label reason = new Label(outcome == P2pMatch.Outcome.WIN ? "상대가 기권했습니다." : "기권했습니다.");
+                reason.getStyleClass().add("p2p-note");
+                reason.setPrefWidth(496);
+                reason.setAlignment(Pos.CENTER);
+                at(reason, 0, 124);
+                panel.getChildren().add(reason);
+            }
             String[] names = {match.role() == P2pRole.SERVER ? "나 (서버)" : "나 (클라이언트)",
                 match.role() == P2pRole.SERVER ? "상대 (클라이언트)" : "상대 (서버)"};
             GameSnapshot[] snapshots = {match.mySnapshot(), match.opponentSnapshot().orElse(match.mySnapshot())};

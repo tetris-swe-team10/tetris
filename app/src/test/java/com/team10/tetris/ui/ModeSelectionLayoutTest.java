@@ -79,14 +79,18 @@ class ModeSelectionLayoutTest {
                 GameEngine engine=new GameEngine(new GameConfig(mode,difficulty));GameView root=new GameView(engine);
                 Scene scene=new Scene(root,960,720);root.applyCss();root.layout();
                 Label modeLabel=(Label)root.lookup("#current-mode"), level=(Label)root.lookup("#current-difficulty");
-                assertEquals(mode+" 모드",modeLabel.getText());assertEquals(difficulty.toString().toUpperCase()+" · 보통 속도",level.getText());
-                for(Label label:List.of(modeLabel,level)) {
+                Label speed = (Label) root.lookup("#current-speed");
+                assertEquals(mode + " 모드", modeLabel.getText());
+                assertEquals(difficulty.toString().toUpperCase(), level.getText());
+                assertEquals("보통 속도", speed.getText());
+                for(Label label:List.of(modeLabel, level, speed)) {
                     var bounds=label.localToScene(label.getBoundsInLocal());
                     assertTrue(bounds.getMinX()>=0 && bounds.getMaxX()<=960);
                     assertTrue(bounds.getMinY()>=0 && bounds.getMaxY()<=720);
                 }
                 capture(scene,"session-"+mode.name()+"-"+difficulty.name());
-                root.getEngine().pause();root.redraw();assertEquals(difficulty.toString().toUpperCase()+" · 보통 속도",level.getText());
+                root.getEngine().pause();root.redraw();assertEquals(difficulty.toString().toUpperCase(), level.getText());
+                assertEquals("보통 속도", speed.getText());
                 scene.setRoot(new StackPane());
             }
         });

@@ -2,6 +2,7 @@ package com.team10.tetris.settings;
 
 import java.io.IOException;
 import java.util.Objects;
+import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.input.GameKeyBindings;
 
 import javafx.beans.property.BooleanProperty;
@@ -20,6 +21,7 @@ public final class GameSettings {
     private boolean loading;
     private int demoItemLines = 1;
     private GameKeyBindings keyBindings = GameKeyBindings.defaults();
+    private Difficulty difficulty = Difficulty.NORMAL;
 
     public GameKeyBindings getKeyBindings() { return keyBindings; }
     public void setKeyBindings(GameKeyBindings keys) { keyBindings = Objects.requireNonNull(keys); }
@@ -29,8 +31,22 @@ public final class GameSettings {
     public void save() throws IOException { settingsManager.saveSettings(snapshot()); }
     public void resetDefaults() throws IOException {
         SettingsData defaults = SettingsData.defaults();
-        settingsManager.saveSettings(defaults);
+        settingsManager.saveSettings(defaults, Difficulty.NORMAL); // 한 번에 써서 실패하면 파일과 화면 모두 그대로
         apply(defaults);
+        difficulty = Difficulty.NORMAL;
+    }
+
+    /** 마지막으로 고른 난이도. 다음 실행에서도 그대로 선택돼 있다. */
+    public Difficulty getDifficulty() { return difficulty; }
+
+    /** 게임 시작 때 고른 난이도를 기억하고 바로 파일에 저장한다. 저장에 실패해도 이번 실행에서는 유지한다. */
+    public void setDifficulty(Difficulty value) {
+        difficulty = Objects.requireNonNull(value);
+        try {
+            settingsManager.saveDifficulty(value);
+        } catch (IOException exception) {
+            System.err.println("난이도 설정을 저장하지 못했습니다: " + exception.getMessage());
+        }
     }
     private void apply(SettingsData data) {
         loading = true;
@@ -55,6 +71,7 @@ public final class GameSettings {
     public GameSettings(SettingsManager settingsManager) {
         this.settingsManager = Objects.requireNonNull(settingsManager);
         apply(settingsManager.loadSettings());
+        difficulty = settingsManager.loadDifficulty();
         colorBlindMode.addListener(
                 (observable, oldValue, newValue) -> saveColorBlindMode(newValue));
     }

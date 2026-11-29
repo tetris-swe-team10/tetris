@@ -107,4 +107,29 @@ class LocalVersusViewTest {
         view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,"","",code,false,false,false,false));
         view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED,"","",code,false,false,false,false));
     }
+
+    @Test void pendingAttackLinesAreShownAsAPictureNextToTheBoard() throws Exception {
+        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
+        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
+        Platform.runLater(()->{try {
+            var config=VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL);
+            var first=new GameEngine(new GameConfig(GameMode.NORMAL,Difficulty.NORMAL));
+            var second=new GameEngine(new GameConfig(GameMode.NORMAL,Difficulty.NORMAL));
+            var match=new LocalVersusMatch(config,first,second);
+            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
+            new Scene(root,960,640); root.applyCss(); root.layout();
+            var canvas=root.pendingAttackCanvas(PlayerSide.PLAYER1);
+            var background=canvas.snapshot(null,null).getPixelReader().getColor(40,10);
+            var gapRow=new java.util.ArrayList<Boolean>(java.util.Collections.nCopies(Board.WIDTH,true)); gapRow.set(3,false);
+            first.receiveAttack(new AttackLines(List.of(gapRow)));
+            root.redraw();
+            var reader=canvas.snapshot(null,null).getPixelReader();
+            assertNotEquals(background,reader.getColor(4,163),"대기 줄은 맨 아래 칸에 회색으로 그려진다");
+            assertEquals(background,reader.getColor(29,163),"빈칸 자리는 비어 있다");
+            assertEquals(background,reader.getColor(40,10),"대기 줄이 없는 위쪽은 비어 있다");
+            var other=root.pendingAttackCanvas(PlayerSide.PLAYER2).snapshot(null,null).getPixelReader();
+            assertEquals(background,other.getColor(4,163),"상대(받은 공격 없음) 칸은 비어 있다");
+        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
+        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
+    }
 }

@@ -238,9 +238,9 @@ class SettingsAdditionsUiTest {
             settings.setDropSpeed(DropSpeed.FAST);
             SettingsPanel panel=new SettingsPanel(settings,m->{},()->{},null);
             var root=new javafx.scene.layout.VBox(panel,panel.createFooter());show(root);
-            click(root,"save-settings");assertTrue(((Label)panel.lookup("#settings-save-status")).getText().contains("못했습니다"));
+            click(root,"save-settings");assertTrue(((Label)root.lookup("#settings-save-status")).getText().contains("못했습니다"));
             click(root,"reset-settings");assertEquals(DropSpeed.FAST,settings.getDropSpeed());
-            assertTrue(((Label)panel.lookup("#settings-save-status")).getText().contains("실패"));
+            assertTrue(((Label)root.lookup("#settings-save-status")).getText().contains("실패"));
         });
     }
 }
