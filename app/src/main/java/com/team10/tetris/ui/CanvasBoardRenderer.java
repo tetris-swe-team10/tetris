@@ -41,7 +41,8 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         this(false);
     }
 
-    CanvasBoardRenderer(boolean useArtwork) {
+    /** {@code true}면 돌 질감 도안으로 그린다(싱글플레이·대전 화면 공통). */
+    public CanvasBoardRenderer(boolean useArtwork) {
         this.useArtwork = useArtwork;
     }
 

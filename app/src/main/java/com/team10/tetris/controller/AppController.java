@@ -141,7 +141,7 @@ public final class AppController {
     }
 
     private void showVersus(VersusConfig config) {
-        var renderer = new CanvasBoardRenderer();
+        var renderer = new CanvasBoardRenderer(true);
         renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
         showScreen(new LocalVersusView(
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
