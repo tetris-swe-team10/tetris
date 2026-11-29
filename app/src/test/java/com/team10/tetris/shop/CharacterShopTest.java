@@ -17,7 +17,7 @@ class CharacterShopTest {
         assertEquals(Integer.MAX_VALUE, ShopRules.earn(profile.withPoints(Integer.MAX_VALUE - 1), 50).points());
     }
     @Test void eachNamedCharacterCanBeBoughtEquippedAndRestored() throws Exception {
-        Map<String, String> names = Map.of("levi", "리바이", "annie", "애니", "mikasa", "미카사", "hange", "한지", "eren", "에렌");
+        Map<String, String> names = Map.of("levi", "리바이", "erwin", "엘빈", "mikasa", "미카사", "hange", "한지", "eren", "에렌");
         assertNull(SkinCatalog.DEFAULT.characterImage());
         assertFalse(GuestProfile.create().ownedSkins().contains("levi"));
         for (var entry : names.entrySet()) {

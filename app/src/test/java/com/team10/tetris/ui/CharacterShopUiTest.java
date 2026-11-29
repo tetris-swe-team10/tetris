@@ -44,7 +44,7 @@ class CharacterShopUiTest {
             var scene = new Scene(shop, 1180, 750); shop.applyCss(); shop.layout();
             ((Button) shop.lookup("#shop-next-page")).fire();
             capture(scene, "character-shop.png");
-            for (String id : List.of("levi", "annie", "mikasa", "hange", "eren")) {
+            for (String id : List.of("levi", "erwin", "mikasa", "hange", "eren")) {
                 var card = shop.lookup("#shop-item-" + id);
                 assertTrue(card.isVisible());
                 var bounds = card.localToScene(card.getBoundsInLocal());
@@ -73,7 +73,7 @@ class CharacterShopUiTest {
             var engine = new GameEngine(GameConfig.DEFAULT); var view = new GameView(engine, settings);
             var effect = (CharacterCutIn) view.lookup("#four-line-character");
             clear(engine, view, 4); assertFalse(effect.isVisible()); assertNull(effect.getImage());
-            view.setSkin(SkinCatalog.find("annie").orElseThrow());
+            view.setSkin(SkinCatalog.find("erwin").orElseThrow());
             clear(engine, view, 2); assertFalse(effect.isVisible());
             clear(engine, view, 2); assertFalse(effect.isVisible(), "Two separate doubles must not count as one Tetris");
         });

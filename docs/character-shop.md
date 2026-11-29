@@ -5,7 +5,7 @@
 | 이름(원본 파일명) | 상품 ID | 이미지 자원 | 가격 |
 | --- | --- | --- | --- |
 | 리바이 | levi | images/levi.png(기존) | 5,000점 |
-| 애니 | annie | images/annie.png | 5,000점 |
+| 엘빈 | erwin | images/erwin.png | 5,000점 |
 | 미카사 | mikasa | images/mikasa.png | 5,000점 |
 | 한지 | hange | images/hange.png | 5,000점 |
 | 에렌 | eren | images/eren.png | 5,000점 |
@@ -27,7 +27,7 @@ CharacterShopUiTest: 실제 카드 구매/장착→5개 이미지의 4줄 연출
 기존 CharacterCutInTest/StartScreenLayoutTest/GameFlowTest와 GameSettingsTest/MenuSelectionModelTest도 선별 검증.
 온라인 캐릭터 보존 테스트는 이 독립 상점 PR에 포함하지 않으며 서버 #141 통합 후 별도 실행한다. 전체 회귀·실제 스피커/두 PC 검증은 하지 않는다.
 
-화면 캡처: app/build/ui-smoke/character-shop.png, character-levi/annie/mikasa/hange/eren.png.
+화면 캡처: app/build/ui-smoke/character-shop.png, character-levi/erwin/mikasa/hange/eren.png.
 
 ## 공통 상점 파일을 통합할 때
 

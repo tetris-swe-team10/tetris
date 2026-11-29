@@ -19,7 +19,7 @@ public final class SkinCatalog {
             new Skin("midnight", "한밤 성벽", "푸른 밤공기가 감도는 어두운 성벽.", 1000, "#2a4fa0", 0.32),
             new Skin("forest", "숲의 성벽", "이끼 낀 초록빛 성벽.", 2500, "#2f8a4a", 0.26),
             new Skin("golden-hour", "황금 노을", "금빛으로 번지는 해질녘.", 4000, "#d4a020", 0.26),
-            character("levi", "리바이"), character("annie", "애니"), character("mikasa", "미카사"),
+            character("levi", "리바이"), character("erwin", "엘빈"), character("mikasa", "미카사"),
             character("hange", "한지"), character("eren", "에렌"));
 
     private static Skin character(String id, String name) {
