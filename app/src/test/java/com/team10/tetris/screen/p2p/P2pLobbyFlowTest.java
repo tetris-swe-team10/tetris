@@ -11,13 +11,16 @@ import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameEngine;
 import com.team10.tetris.game.GameMode;
+import com.team10.tetris.game.versus.PlayerSide;
 import com.team10.tetris.game.versus.VersusConfig;
+import com.team10.tetris.game.versus.VersusResult;
 import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.net.BoardStateMessage;
 import com.team10.tetris.net.ConnectionChannel;
 import com.team10.tetris.net.ConnectionState;
 import com.team10.tetris.net.FakeConnectionChannel;
 import com.team10.tetris.net.LobbyState;
+import com.team10.tetris.net.MatchResultMessage;
 import com.team10.tetris.net.NetMessage;
 import com.team10.tetris.net.P2pGameLauncher;
 import com.team10.tetris.net.P2pRole;
@@ -198,6 +201,35 @@ class P2pLobbyFlowTest {
 
         launcher.exit.returnToLobby();
         assertEquals(1, channel.sentMessages().size(), "두 번 불려도 한 번만 처리");
+    }
+
+    /**
+     * 클라이언트가 기권하고 바로 대기실로 온 직후, 서버가 같은 순간 확정한 결과(막힘·시간 만료)나
+     * 마지막 보드 상태가 늦게 도착해도 대기실은 무시한다(게임 재시작·상태 변화·전송 없음). PR #201 리뷰.
+     */
+    @Test
+    void lateGameMessagesAfterForfeitReturnAreIgnoredInLobby() {
+        P2pLobbyFlow client = lobby(P2pRole.CLIENT);
+        List<String> changes = new ArrayList<>();
+        client.setOnChange(() -> changes.add("change"));
+        channel.receiveFromPeer(new StartGame(VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL)));
+        launcher.exit.returnToLobby(); // 기권하고 바로 대기실로
+        int sentBefore = channel.sentMessages().size();
+        changes.clear();
+
+        channel.receiveFromPeer(new MatchResultMessage(new VersusResult(PlayerSide.PLAYER2, VersusResult.Reason.TOPPED_OUT)));
+        channel.receiveFromPeer(board(99));
+
+        assertEquals(1, launcher.started.size(), "게임을 다시 시작하지 않음");
+        assertFalse(client.inGame());
+        assertFalse(client.myReady());
+        assertTrue(changes.isEmpty(), "대기실 화면 상태가 바뀌지 않음");
+        assertEquals(sentBefore, channel.sentMessages().size(), "아무것도 보내지 않음");
+        assertTrue(left.isEmpty(), "대기실을 떠나지 않음");
+
+        // 이후 서버가 대기실로 돌아오면 평소처럼 처리한다.
+        channel.receiveFromPeer(new LobbyState(client.config(), false, false, true));
+        assertEquals(List.of("change"), changes);
     }
 
     @Test

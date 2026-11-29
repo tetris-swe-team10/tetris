@@ -117,7 +117,7 @@ public final class AppController {
 
     /** P2P 대기실. 시작하면 P2P 게임 화면으로 넘어간다. */
     private void showP2pLobby(ConnectionChannel channel, P2pRole role) {
-        P2pGameLauncher launcher = new P2pGameScreenLauncher(this::showScreen, settings.getKeyBindings(), settings.isColorBlindMode());
+        P2pGameLauncher launcher = new P2pGameScreenLauncher(this::showScreen, settings, this::applyDisplayMode);
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
         P2pLobbyScreen view = new P2pLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {

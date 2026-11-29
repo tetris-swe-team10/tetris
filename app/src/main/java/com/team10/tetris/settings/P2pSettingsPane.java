@@ -1,0 +1,92 @@
+package com.team10.tetris.settings;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+
+import javafx.beans.binding.Bindings;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+/**
+ * P2P 게임 중 ESC로 여는 설정 창. 게임은 멈추지 않는다(상대와 같은 시간으로 진행해야 하므로).
+ * 항목은 {@link SettingsPanel#forP2pGame}처럼 내 화면에만 영향을 주는 것만 있고, 아래에 [게임 계속]·[기권하기]가 있다.
+ */
+public final class P2pSettingsPane extends StackPane {
+    static final double DIALOG_WIDTH = 520;
+
+    public P2pSettingsPane(
+            GameSettings settings,
+            Consumer<DisplayMode> onDisplayModeChanged,
+            Runnable onResume,
+            Runnable onForfeit) {
+        com.team10.tetris.ui.AppFonts.apply(this);
+        Objects.requireNonNull(onResume);
+        Objects.requireNonNull(onForfeit);
+        getStyleClass().addAll("settings-root", "p2p-settings-overlay");
+        // 앱은 장면 전체에 settings.css를 걸지만, 게임 화면만 따로 띄워도 같은 모양이 되도록 직접 붙인다.
+        getStylesheets().add(Objects.requireNonNull(
+                P2pSettingsPane.class.getResource("/com/team10/tetris/settings.css")).toExternalForm());
+        setPadding(new Insets(16));
+        setMinSize(0, 0);
+
+        Label eyebrow = new Label("P2P / SETTINGS");
+        eyebrow.getStyleClass().add("settings-eyebrow");
+        Label title = new Label("설정");
+        title.getStyleClass().add("settings-title");
+        Label running = new Label("게임은 멈추지 않고 계속 진행됩니다. 창이 열려 있는 동안에는 블록을 조작할 수 없습니다.");
+        running.setId("p2p-settings-running");
+        running.getStyleClass().add("p2p-settings-running");
+        running.setWrapText(true);
+        Label description = new Label("↑ ↓ 항목 이동 · ← → 옵션 이동 · Enter 선택/확정 · ESC 게임 계속");
+        description.getStyleClass().add("settings-description");
+        description.setWrapText(true);
+
+        SettingsPanel panel = SettingsPanel.forP2pGame(settings, onDisplayModeChanged);
+
+        Button resumeButton = new Button("게임 계속");
+        resumeButton.setId("p2p-resume");
+        resumeButton.getStyleClass().add("primary-button");
+        resumeButton.setOnAction(event -> onResume.run());
+        Button forfeitButton = new Button("기권하기");
+        forfeitButton.setId("p2p-forfeit");
+        forfeitButton.getStyleClass().add("danger-button");
+        forfeitButton.setOnAction(event -> onForfeit.run());
+
+        HBox actions = panel.createFooter(resumeButton, forfeitButton);
+
+        VBox content = new VBox(10, eyebrow, title, running, description, panel, actions);
+        content.getStyleClass().add("pause-settings-dialog");
+        content.setMinWidth(0);
+        content.setMinHeight(VBox.USE_PREF_SIZE);
+        content.setMaxWidth(Double.MAX_VALUE);
+
+        ScrollPane scrollPane = new ScrollPane(content);
+        scrollPane.getStyleClass().add("pause-settings-scroll");
+        scrollPane.setFitToWidth(true);
+        scrollPane.setMinSize(0, 0);
+        scrollPane.maxWidthProperty().bind(Bindings.min(DIALOG_WIDTH, widthProperty().multiply(.9)));
+        scrollPane.maxHeightProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.min(Math.max(0, getHeight() - 40), content.prefHeight(scrollPane.getWidth()) + 4),
+                heightProperty(), scrollPane.widthProperty(), content.layoutBoundsProperty()));
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        StackPane.setAlignment(scrollPane, Pos.CENTER);
+        getChildren().add(scrollPane);
+
+        SettingsNavigation.install(this, content, scrollPane);
+        setFocusTraversable(true);
+        setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ESCAPE) {
+                onResume.run();
+                event.consume();
+            }
+        });
+    }
+}
