@@ -83,7 +83,9 @@ public final class LocalProfileStore implements ProfileStore {
     private static boolean matches(Properties properties, GuestProfile profile) {
         return profile.id().equals(properties.getProperty("id", "").trim())
                 && profile.nickname().equals(properties.getProperty("nickname", ""))
-                && profile.equippedSkin().equals(properties.getProperty("equippedSkin", "").trim());
+                && profile.equippedSkin().equals(properties.getProperty("equippedSkin", "").trim())
+                && String.join(",", profile.ownedSkins().stream().sorted().toList()).equals(properties.getProperty("ownedSkins", ""))
+                && java.util.Objects.equals(profile.serverToken(), properties.getProperty("serverToken"));
     }
 
     private void write(Properties properties) throws IOException {

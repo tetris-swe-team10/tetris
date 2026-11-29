@@ -73,7 +73,7 @@ public final class ShopScreen extends BorderPane {
         pointsLabel.getStyleClass().addAll("v13-num-mid", "fs-30");
         pointsLabel.relocate(20, 30);
         pointPanel.getChildren().addAll(pointCaption, pointsLabel);
-        Label intro = new Label("스킨은 게임 능력과 상관없이 모양만 바꿉니다. 점수는 1인 게임을 하면 쌓입니다.  ※ 지금 스킨은 테스트용 임시 이미지입니다.");
+        Label intro = new Label("스킨은 게임 능력과 상관없이 모양만 바꿉니다. 점수는 게임을 하면 쌓입니다.");
         intro.getStyleClass().add("v13-dim");
         intro.relocate(LEFT + 2, 150);
         nodes.addAll(List.of(eyebrow, title, pointPanel, intro));

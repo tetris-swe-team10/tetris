@@ -12,7 +12,7 @@ import com.team10.tetris.profile.GuestProfile;
  * 목록에 없는 id는 기본 스킨으로 본다.
  */
 public final class SkinCatalog {
-    public static final Skin DEFAULT = new Skin(GuestProfile.DEFAULT_SKIN, "기본", "원래의 석양 성벽. 리바이 연출을 쓴다.", 0, null, 0);
+    public static final Skin DEFAULT = new Skin(GuestProfile.DEFAULT_SKIN, "기본", "원래의 석양 성벽입니다.", 0, null, 0);
 
     private static final List<Skin> ALL = List.of(
             DEFAULT,

@@ -31,6 +31,13 @@ import com.team10.tetris.screen.p2p.P2pLobbyFlow;
 import com.team10.tetris.screen.p2p.P2pLobbyScreen;
 import com.team10.tetris.p2p.P2pGameScreenLauncher;
 import com.team10.tetris.screen.p2p.RecentHosts;
+import com.team10.tetris.multi.MultiConnector;
+import com.team10.tetris.multi.MultiGameScreenLauncher;
+import com.team10.tetris.multi.MultiLobbyFlow;
+import com.team10.tetris.multi.MultiServer;
+import com.team10.tetris.screen.p2p.MultiConnectFlow;
+import com.team10.tetris.screen.p2p.MultiConnectScreen;
+import com.team10.tetris.screen.p2p.MultiLobbyScreen;
 import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.PauseSettingsPane;
@@ -132,24 +139,67 @@ public final class AppController {
         flow.setOnConnected(this::showP2pLobby);
         if (!notice.isEmpty()) flow.showNotice(notice, error);
         P2pConnectScreen view = new P2pConnectScreen(flow, this::showStartMenu);
+        view.setOnMultiVersus(this::showMultiConnect);
         showScreen(view);
         view.focusDefault();
     }
 
     /** P2P 대기실. 시작하면 P2P 게임 화면으로 넘어간다. */
-    private void showP2pLobby(ConnectionChannel channel, P2pRole role) {
+    private void showP2pLobby(ConnectionChannel rawChannel, P2pRole role) {
+        // 채팅은 연결 통로를 감싸서 처리한다. 대기실·게임은 감싼 통로를 그대로 쓴다.
+        com.team10.tetris.chat.ChatSession chat = new com.team10.tetris.chat.ChatSession(rawChannel);
+        chat.setMyNickname(settings.getNickname()); // 상대에게 내 닉네임을 알린다(대기실·게임·채팅 줄에 표시)
+        ConnectionChannel channel = chat;
         P2pGameLauncher launcher = new P2pGameScreenLauncher(this::showScreen, settings.getKeyBindings(), settings.isColorBlindMode(),
                 outcome -> {
                     menuMusic.pause();
                     AchievementToast.showAll(stage, achievements.recordP2pResult(outcome));
-                }).withFinalScore(score -> rewardPoints(com.team10.tetris.shop.ShopRules.pointsForScore(score)));
+                }, chat).withAttackVolume(settings::getAttackVolume).withEffectVolume(settings::getEffectVolume)
+                .withScreenShake(settings::isScreenShake)
+                .withFinalScore(score -> rewardPoints(com.team10.tetris.shop.ShopRules.pointsForScore(score)));
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
-        P2pLobbyScreen view = new P2pLobbyScreen(lobby);
+        P2pLobbyScreen view = new P2pLobbyScreen(lobby, chat);
         lobby.setOnReturnToLobby(() -> {
             showScreen(view);
             view.focusDefault();
         });
         lobby.setOnLeave(this::showP2pConnect);
+        showScreen(view);
+        view.focusDefault();
+        lobby.start();
+    }
+
+    /** 다인 대전(도전 과제, 3~4명) 첫 화면: 닉네임, 방 만들기 / 들어가기. P2P 대전 첫 화면에서 들어온다. */
+    private void showMultiConnect() {
+        showMultiConnect("");
+    }
+
+    private String multiNickname = "";
+
+    private void showMultiConnect(String notice) {
+        MultiConnectFlow flow = new MultiConnectFlow(MultiConnector.socket(), new RecentHosts(RecentHosts.defaultFile()));
+        flow.setName(multiNickname);
+        flow.setOnJoined((channel, myId, server) -> {
+            multiNickname = flow.name();
+            showMultiLobby(channel, myId, server);
+        });
+        if (!notice.isEmpty()) flow.showNotice(notice, true);
+        MultiConnectScreen view = new MultiConnectScreen(flow, this::showP2pConnect);
+        showScreen(view);
+        view.focusDefault();
+    }
+
+    /** 다인 대기실. 방장이 시작하면 다인 게임 화면으로 넘어간다. */
+    private void showMultiLobby(ConnectionChannel channel, int myId, MultiServer server) {
+        MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
+                settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume);
+        MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
+        MultiLobbyScreen view = new MultiLobbyScreen(lobby);
+        lobby.setOnReturnToLobby(() -> {
+            showScreen(view);
+            view.focusDefault();
+        });
+        lobby.setOnLeave(this::showMultiConnect);
         showScreen(view);
         view.focusDefault();
         lobby.start();
@@ -172,6 +222,9 @@ public final class AppController {
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
                 () -> showVersus(config), this::showStartMenu);
         view.setOnFinished(result -> menuMusic.pause());
+        view.setAttackVolume(settings::getAttackVolume);
+        view.setEffectVolume(settings::getEffectVolume);
+        view.setScreenShake(settings::isScreenShake);
         showScreen(view);
     }
 

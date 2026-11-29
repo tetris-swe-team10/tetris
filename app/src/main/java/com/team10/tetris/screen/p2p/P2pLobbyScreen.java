@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import com.team10.tetris.chat.ChatPanel;
+import com.team10.tetris.chat.ChatSession;
 import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
@@ -16,6 +18,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.util.Duration;
@@ -28,13 +31,23 @@ import javafx.util.Duration;
 public final class P2pLobbyScreen extends P2pScreen {
 
     private final P2pLobbyFlow flow;
+    private final ChatPanel chat;
+    private final ChatSession session;
     private Button readyButton;
     private Label latencyLabel;
     /** 지연 값은 1초마다 글자만 바꾼다(화면 전체를 다시 그리면 포커스가 바뀌므로). */
     private final Timeline latencyRefresh = new Timeline(new KeyFrame(Duration.seconds(1), event -> refreshLatency()));
 
     public P2pLobbyScreen(P2pLobbyFlow flow) {
+        this(flow, null);
+    }
+
+    /** @param chatSession 있으면 아래쪽에 채팅 띠를 둔다 */
+    public P2pLobbyScreen(P2pLobbyFlow flow, ChatSession chatSession) {
         this.flow = Objects.requireNonNull(flow);
+        this.session = chatSession;
+        this.chat = chatSession == null ? null : ChatPanel.lobby(chatSession, this::requestFocus);
+        if (chatSession != null) chatSession.addOnNameChange(this::render); // 상대 닉네임이 도착하면 이름 표시를 다시 그린다
         flow.setOnChange(this::render);
         render();
         latencyRefresh.setCycleCount(Animation.INDEFINITE);
@@ -75,7 +88,10 @@ public final class P2pLobbyScreen extends P2pScreen {
                 : "서버가 고른 방식으로 대전합니다. 준비를 누르면 서버도 준비됐을 때 시작됩니다."));
         nodes.add(settingsPanel(server));
         nodes.add(playersPanel(server));
-        nodes.add(guide(server ? "← → 방식·난이도 변경  ·  Enter 준비  ·  Esc 나가기" : "Enter 준비  ·  Esc 나가기"));
+        if (chat != null) nodes.add(at(chat, 56, 502));
+        String chatGuide = chat == null ? "" : "  ·  T 채팅";
+        String guideText = (server ? "← → 방식·난이도 변경  ·  Enter 준비  ·  Esc 나가기" : "Enter 준비  ·  Esc 나가기") + chatGuide;
+        nodes.add(chat == null ? guide(guideText) : at(label(guideText, "p2p-guide"), 56, 612));
         return nodes;
     }
 
@@ -84,8 +100,21 @@ public final class P2pLobbyScreen extends P2pScreen {
         flow.leave();
     }
 
+    @Override
+    protected boolean onExtraKey(KeyEvent event) {
+        if (chat == null) return false;
+        if (event.getCode() == javafx.scene.input.KeyCode.T) {
+            chat.focusInput();
+            return true;
+        }
+        int emoji = ChatPanel.emojiIndexOf(event.getCode());
+        if (emoji < 0) return false;
+        chat.sendEmoji(emoji);
+        return true;
+    }
+
     private Pane settingsPanel(boolean server) {
-        Pane panel = at(panel(440, 400), 56, 124);
+        Pane panel = at(panel(440, 372), 56, 124);
         panel.getChildren().add(at(label("대전 방식 (서버가 선택)", "p2p-card-overline"), 22, 20));
         if (server) {
             double x = 22;
@@ -120,30 +149,30 @@ public final class P2pLobbyScreen extends P2pScreen {
         String readyText = !flow.peerInLobby() ? "상대를 기다리는 중" : flow.myReady() ? "준비 취소" : "게임 시작 준비";
         readyButton = primary(readyText, flow::toggleReady);
         readyButton.setDisable(!flow.canToggleReady());
-        panel.getChildren().add(place(readyButton, 22, 326, 244, 48));
-        panel.getChildren().add(place(secondary("나가기", this::goBack), 278, 326, 136, 48));
+        panel.getChildren().add(place(readyButton, 22, 300, 244, 48));
+        panel.getChildren().add(place(secondary("나가기", this::goBack), 278, 300, 136, 48));
         return panel;
     }
 
     private Pane playersPanel(boolean server) {
-        Pane panel = at(panel(388, 400), 516, 124);
+        Pane panel = at(panel(388, 372), 516, 124);
         panel.getChildren().add(at(label("준비 상태", "p2p-card-overline"), 22, 20));
-        panel.getChildren().add(playerRow("나 (" + (server ? "서버" : "클라이언트") + ")", server ? "S" : "C",
+        panel.getChildren().add(playerRow((session == null ? "나" : session.myName()) + " (" + (server ? "서버" : "클라이언트") + ")", server ? "S" : "C",
                 flow.myReady() ? "준비 완료" : "대기 중", flow.myReady(), 54));
-        panel.getChildren().add(playerRow("상대 (" + (server ? "클라이언트" : "서버") + ")", server ? "C" : "S",
+        panel.getChildren().add(playerRow((session == null ? "상대" : session.peerName()) + " (" + (server ? "클라이언트" : "서버") + ")", server ? "C" : "S",
                 !flow.peerInLobby() ? "돌아오는 중" : flow.peerReady() ? "준비 완료" : "대기 중",
                 flow.peerInLobby() && flow.peerReady(), 140));
         latencyLabel = pill(latencyText(flow.latencyMs()), flow.lagging() ? "lag" : "ok");
-        panel.getChildren().add(at(latencyLabel, 22, 238));
+        panel.getChildren().add(at(latencyLabel, 22, 222));
         if (flow.lagging()) {
-            Region box = place(new Region(), 22, 284, 340, 60);
+            Region box = place(new Region(), 22, 256, 340, 60);
             box.getStyleClass().add("p2p-lag-box");
             Label warning = label("연결이 느립니다. 네트워크 상태를 확인하세요.", "p2p-notice");
             warning.getStyleClass().addAll("error", "lag");
             wrap(warning, 316);
-            panel.getChildren().addAll(box, at(warning, 34, 294));
+            panel.getChildren().addAll(box, at(warning, 34, 266));
         }
-        panel.getChildren().add(at(wrap(label("상대가 결과 화면에 있으면 '돌아오는 중'으로 표시되고 준비가 잠깁니다.", "p2p-help-small"), 340), 22, 358));
+        panel.getChildren().add(at(wrap(label("상대가 결과 화면에 있으면 '돌아오는 중'으로 표시되고 준비가 잠깁니다.", "p2p-help-small"), 340), 22, 326));
         return panel;
     }
 
