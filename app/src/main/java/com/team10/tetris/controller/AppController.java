@@ -338,9 +338,18 @@ public final class AppController {
         stage.setFullScreenExitKeyCombination(javafx.scene.input.KeyCombination.NO_MATCH);
         stage.setFullScreen(mode == DisplayMode.FULL_SCREEN);
         if (mode == DisplayMode.FULL_SCREEN) return;
-        stage.setMinWidth(mode == DisplayMode.PORTRAIT ? 600 : 800);
-        stage.setWidth(windowFrameWidth + (mode == DisplayMode.PORTRAIT ? 640 : WINDOW_WIDTH));
-        stage.setHeight(windowFrameHeight + (mode == DisplayMode.PORTRAIT ? 900 : WINDOW_HEIGHT));
+        // 화면이 작거나 윈도우 배율이 크면 세로 모드 창이 화면 밖으로 나가므로, 작업 영역 안에 들어오게 같은 비율로 줄인다.
+        double fit = Math.min(1, javafx.stage.Screen.getPrimary().getVisualBounds().getHeight()
+                / (windowFrameHeight + (mode == DisplayMode.PORTRAIT ? 900 : WINDOW_HEIGHT)));
+        if (mode == DisplayMode.PORTRAIT) {
+            stage.setMinWidth(Math.min(600, 640 * fit));
+            stage.setWidth(windowFrameWidth + 640 * fit);
+            stage.setHeight(windowFrameHeight * fit + 900 * fit);
+        } else {
+            stage.setMinWidth(800);
+            stage.setWidth(windowFrameWidth + WINDOW_WIDTH);
+            stage.setHeight(windowFrameHeight + WINDOW_HEIGHT);
+        }
         stage.centerOnScreen();
     }
 
