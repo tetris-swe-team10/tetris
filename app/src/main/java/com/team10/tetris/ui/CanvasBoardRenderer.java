@@ -262,11 +262,21 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         }
     }
 
-    /** 문자와 명암 테두리로 구분해 일반·색맹 팔레트 모두에서 읽을 수 있게 한다. */
     private static void drawItemMarker(GraphicsContext gc, double x, double y, double size, String symbol) {
-        var badge = ItemBadge.image(symbol);
-        if (badge != null) {
-            gc.drawImage(badge, x, y, size, size);
+        var pictogram = ItemPictogram.image(symbol);
+        if (pictogram != null) {
+            double frame = size * .78;
+            double left = x + (size - frame) / 2;
+            double top = y + (size - frame) / 2;
+            double icon = size * .52;
+            gc.save();
+            gc.setFill(Color.web("#120c0a"));
+            gc.fillRoundRect(left, top, frame, frame, 4, 4);
+            gc.setStroke(Color.web("#e0b060"));
+            gc.setLineWidth(1);
+            gc.strokeRoundRect(left, top, frame, frame, 4, 4);
+            gc.drawImage(pictogram, x + (size - icon) / 2, y + (size - icon) / 2, icon, icon);
+            gc.restore();
             return;
         }
         gc.save();

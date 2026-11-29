@@ -50,7 +50,7 @@ public class GameView extends BorderPane {
     private final Label penaltyLabel = new Label();
     private final Label demoLabel = new Label();
     private final Label itemLabel = new Label();
-    private final javafx.scene.image.ImageView nextItemBadge = new javafx.scene.image.ImageView();
+    private final javafx.scene.image.ImageView nextItemPictogram = new javafx.scene.image.ImageView();
 
     private final Button resultButton = new Button("결과 보기");
     private final Label difficultyLabel = new Label();
@@ -253,9 +253,9 @@ public class GameView extends BorderPane {
 
         itemLabel.setId("next-item-description");
         itemLabel.setWrapText(true);
-        nextItemBadge.setFitWidth(28);
-        nextItemBadge.setFitHeight(28);
-        nextItemBadge.setPreserveRatio(true);
+        nextItemPictogram.setFitWidth(28);
+        nextItemPictogram.setFitHeight(28);
+        nextItemPictogram.setPreserveRatio(true);
         itemLabel.setGraphicTextGap(10);
         itemLabel.setPrefWidth(280);
         itemLabel.getStyleClass().add("v13-body");
@@ -714,9 +714,9 @@ public class GameView extends BorderPane {
         linesLabel.setText(String.format("%02d", snapshot.totalClearedLines()));
         var nextItem = snapshot.nextBlock().item();
         itemLabel.setText(nextItem == null ? "" : nextItem.symbol() + " " + nextItem.description());
-        var badge = nextItem == null ? null : ItemBadge.image(nextItem.symbol());
-        nextItemBadge.setImage(badge);
-        itemLabel.setGraphic(badge == null ? null : nextItemBadge);
+        var pictogram = nextItem == null ? null : ItemPictogram.image(nextItem.symbol());
+        nextItemPictogram.setImage(pictogram);
+        itemLabel.setGraphic(pictogram == null ? null : nextItemPictogram);
         itemPanel.setVisible(nextItem != null);
         holdCanvas.setAccessibleText(snapshot.holdBlock() == null ? "보관한 블록 없음" : "보관한 블록 " + snapshot.holdBlock().type());
         nextCanvas.setAccessibleText(nextItem == null ? "다음 블록 " + snapshot.nextBlock().type()
