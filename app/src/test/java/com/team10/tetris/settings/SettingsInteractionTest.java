@@ -75,7 +75,7 @@ class SettingsInteractionTest {
             assertTrue(settings.isScreenShake());
             key(root,KeyCode.DOWN);key(root,KeyCode.ENTER);
             assertTrue(settings.isDemoMode());assertTrue(visible(plus));
-            key(root,KeyCode.DOWN);key(root,KeyCode.DOWN);key(root,KeyCode.ENTER);
+            key(root,KeyCode.DOWN);key(root,KeyCode.RIGHT);key(root,KeyCode.ENTER);
             assertEquals(2,settings.getDemoItemLines());
             ((Button)root.lookup("#demo-item-lines-less")).fire();
             assertEquals(1,settings.getDemoItemLines());

@@ -16,20 +16,40 @@ public final class DesignStage extends Pane {
     public static final double WIDTH = 960, HEIGHT = 640;
     private final List<Pane> layers = new ArrayList<>();
     private final List<Region> fullBleeds = new ArrayList<>();
+    private double designWidth, designHeight;
 
     public DesignStage() {
+        this(WIDTH, HEIGHT);
+    }
+
+    /** V13 시안(1180×750)처럼 960×640과 다른 크기로 그린 화면용. */
+    public DesignStage(double designWidth, double designHeight) {
+        this.designWidth = designWidth;
+        this.designHeight = designHeight;
         setMinSize(0, 0);
     }
 
     /** 시안 좌표(왼쪽 위 기준)로 배치할 층을 만들어 맨 위에 쌓는다. */
     public Pane layer(Node... children) {
         Pane layer = new Pane(children);
-        layer.setPrefSize(WIDTH, HEIGHT);
-        layer.setMinSize(WIDTH, HEIGHT);
-        layer.setMaxSize(WIDTH, HEIGHT);
+        layer.setPrefSize(designWidth, designHeight);
+        layer.setMinSize(designWidth, designHeight);
+        layer.setMaxSize(designWidth, designHeight);
         layers.add(layer);
         getChildren().add(layer);
         return layer;
+    }
+
+    /** 시안 크기를 바꾼다(가로↔세로 배치). 이미 만든 층도 새 크기로 맞춘다. */
+    public void setDesignSize(double width, double height) {
+        designWidth = width;
+        designHeight = height;
+        for (Pane layer : layers) {
+            layer.setPrefSize(width, height);
+            layer.setMinSize(width, height);
+            layer.setMaxSize(width, height);
+        }
+        requestLayout();
     }
 
     /** 창 전체를 덮는 층. 마우스 입력은 아래로 통과시킨다. */
@@ -40,15 +60,15 @@ public final class DesignStage extends Pane {
     }
 
     @Override protected void layoutChildren() {
-        double scale = Math.max(.1, Math.min(getWidth() / WIDTH, getHeight() / HEIGHT));
+        double scale = Math.max(.1, Math.min(getWidth() / designWidth, getHeight() / designHeight));
         for (Region region : fullBleeds) region.resizeRelocate(0, 0, getWidth(), getHeight());
         for (Pane layer : layers) {
-            layer.resize(WIDTH, HEIGHT);
+            layer.resize(designWidth, designHeight);
             layer.setScaleX(scale);
             layer.setScaleY(scale);
             // 크기 조절은 중심 기준이라 왼쪽 위 모서리가 맞도록 옮긴다.
-            layer.setLayoutX(-WIDTH * (1 - scale) / 2);
-            layer.setLayoutY(-HEIGHT * (1 - scale) / 2);
+            layer.setLayoutX(-designWidth * (1 - scale) / 2);
+            layer.setLayoutY(-designHeight * (1 - scale) / 2);
         }
     }
 }
