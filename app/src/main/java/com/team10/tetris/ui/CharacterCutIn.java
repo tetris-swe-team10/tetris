@@ -22,7 +22,7 @@ final class CharacterCutIn extends ImageView {
         setManaged(false);
         setMouseTransparent(true);
         setAccessibleText("4줄 이상 삭제 축하 캐릭터");
-        relocate(LEFT, 364);
+        relocate(LEFT, 460);
         setVisible(false);
     }
 
@@ -52,7 +52,7 @@ final class CharacterCutIn extends ImageView {
     void layoutFor(boolean portrait) {
         setFitWidth(portrait ? 128 : SIZE);
         setFitHeight(portrait ? 128 : SIZE);
-        relocate(portrait ? 388 : LEFT, portrait ? 766 : 364);
+        relocate(portrait ? 388 : LEFT, portrait ? 766 : 460);
         if (isVisible()) advance(0);
     }
 
