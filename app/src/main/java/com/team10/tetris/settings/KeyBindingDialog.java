@@ -13,6 +13,7 @@ import java.util.Map;
 
 /** 변경할 조작을 고른 뒤 실제 키를 누른다. 적용 전까지 원래 설정은 유지한다. */
 public final class KeyBindingDialog extends Dialog<GameKeyBindings> {
+    private static final javafx.css.PseudoClass CAPTURING = javafx.css.PseudoClass.getPseudoClass("capturing");
     private final Map<GameCommand, KeyCode> draft = new EnumMap<>(GameCommand.class);
     private final Map<GameCommand, Button> buttons = new EnumMap<>(GameCommand.class);
     private GameCommand capturing;
@@ -23,16 +24,22 @@ public final class KeyBindingDialog extends Dialog<GameKeyBindings> {
         setTitle("키 변경");
         getDialogPane().getStylesheets().add(java.util.Objects.requireNonNull(
                 getClass().getResource("/com/team10/tetris/dialog.css")).toExternalForm());
-        getDialogPane().getStyleClass().add("tetris-dialog");
+        getDialogPane().getStyleClass().addAll("tetris-dialog", "settings-dialog");
         draft.putAll(current.asMap());
         Label instructions = new Label("변경할 조작을 선택한 뒤 사용할 키를 누르세요.\nESC는 키 입력 취소, SPACE는 바로 내리기입니다.\nEnter·Tab·1~4 및 보조 키는 고정 기능으로 사용합니다.");
         instructions.setWrapText(true);
-        instructions.setStyle("-fx-text-fill: #E8EEF2;");
+        instructions.getStyleClass().add("settings-dialog-copy");
         Label message = new Label();
-        message.setId("key-binding-message"); message.setWrapText(true); message.setStyle("-fx-text-fill: #98A2B3;");
-        VBox content = new VBox(12, instructions);
+        message.setId("key-binding-message");
+        message.setWrapText(true);
+        message.getStyleClass().add("settings-dialog-message");
+        Label eyebrow = new Label("KEY BINDING");
+        eyebrow.getStyleClass().add("settings-dialog-eyebrow");
+        Label heading = new Label("키 변경");
+        heading.getStyleClass().add("settings-dialog-heading");
+        VBox content = new VBox(10, new VBox(2, eyebrow, heading), instructions);
         content.setPrefWidth(400);
-        content.setStyle("-fx-padding: 20;");
+        content.getStyleClass().add("settings-dialog-content");
         for (GameCommand action : GameKeyBindings.ACTIONS) {
             Button button = new Button();
             button.setId("bind-" + action.name().toLowerCase(java.util.Locale.ROOT));
@@ -42,6 +49,7 @@ public final class KeyBindingDialog extends Dialog<GameKeyBindings> {
             button.setOnAction(event -> {
                 if (capturing != null) update(capturing);
                 capturing = action;
+                button.pseudoClassStateChanged(CAPTURING, true);
                 button.setText(GameKeyBindings.label(action) + " : 키를 눌러 주세요");
                 message.setText("ESC를 누르면 이번 키 입력을 취소합니다.");
             });
@@ -81,6 +89,8 @@ public final class KeyBindingDialog extends Dialog<GameKeyBindings> {
         setOnShown(event -> Platform.runLater(() -> buttons.get(GameCommand.LEFT).requestFocus()));
     }
     private void update(GameCommand action) {
-        buttons.get(action).setText(GameKeyBindings.label(action) + " : " + draft.get(action).getName());
+        Button button = buttons.get(action);
+        button.pseudoClassStateChanged(CAPTURING, false);
+        button.setText(GameKeyBindings.label(action) + " : " + draft.get(action).getName());
     }
 }

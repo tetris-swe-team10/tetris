@@ -170,7 +170,7 @@ public final class AppController {
         GameEngine engine = new GameEngine(config);
         GameView view = new GameView(engine, settings);
         view.setOnSettingsRequested(() -> showPauseSettings(view));
-        view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config));
+        view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config, engine.snapshot()));
         return view;
     }
 
@@ -246,13 +246,13 @@ public final class AppController {
         pane.getStyleClass().addAll("tetris-dialog", styleClass);
     }
 
-    private void showGameOver(int score, int clearedLines, GameConfig config) {
+    private void showGameOver(int score, int clearedLines, GameConfig config,
+                              com.team10.tetris.game.GameSnapshot finalBoard) {
         GameOverView view = new GameOverView(scoreboardManager);
         view.setOnRestart(() -> showScreen(createGameView(config)));
         view.setOnMainMenu(this::showStartMenu);
-        view.setOnExit(Platform::exit);
         showScreen(view);
-        view.showResult(score, clearedLines, config);
+        view.showResult(score, clearedLines, config, finalBoard);
     }
 
     private void showScreen(Parent screen) {

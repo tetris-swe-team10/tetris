@@ -1,51 +1,127 @@
 .tetris-dialog {
-    -fx-background-color: #0b1220;
-    -fx-border-color: #334155 #334155 #334155 #7c3aed;
+    -fx-background-color: #1a1411;
+    -fx-border-color: #6a5240 #6a5240 #6a5240 #e0b060;
     -fx-border-width: 1px 1px 1px 4px;
     -fx-font-family: "Noto Sans KR";
 }
-.tetris-dialog > .header-panel { -fx-background-color: #0b1220; }
+.tetris-dialog > .header-panel { -fx-background-color: #1a1411; }
 .tetris-dialog > .header-panel > .label {
-    -fx-text-fill: #f5f7fb;
+    -fx-text-fill: #f2e6d0;
     -fx-font-size: 17px;
     -fx-font-weight: bold;
 }
 .tetris-dialog > .content.label, .tetris-dialog .content.label {
-    -fx-text-fill: #98a2b3;
+    -fx-text-fill: #b8a890;
     -fx-font-size: 12px;
 }
-.tetris-dialog .button-bar { -fx-background-color: #0b1220; }
+.tetris-dialog .button-bar { -fx-background-color: #1a1411; }
 .tetris-dialog .button {
-    -fx-background-color: #111827;
-    -fx-border-color: #334155;
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
     -fx-border-radius: 6px;
     -fx-background-radius: 6px;
-    -fx-text-fill: #f5f7fb;
+    -fx-text-fill: #f2e6d0;
     -fx-font-weight: bold;
     -fx-min-height: 38px;
     -fx-padding: 8px 18px;
 }
 .tetris-dialog .button:default {
-    -fx-background-color: #3b82f6;
-    -fx-border-color: #3b82f6;
-    -fx-text-fill: #030712;
+    -fx-background-color: #8f2519;
+    -fx-border-color: #8f2519;
+    -fx-text-fill: #120c0a;
 }
-.tetris-dialog .button:focused { -fx-border-color: #93c5fd; -fx-border-width: 2px; }
+.tetris-dialog .button:focused { -fx-border-color: #e0b060; -fx-border-width: 2px; }
 .difficulty-dialog .combo-box {
-    -fx-background-color: #111827;
-    -fx-border-color: #334155;
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
     -fx-border-radius: 6px;
     -fx-background-radius: 6px;
-    -fx-mark-color: #3b82f6;
+    -fx-mark-color: #8f2519;
 }
 .difficulty-dialog .combo-box .list-cell {
     -fx-background-color: transparent;
-    -fx-text-fill: #f5f7fb;
+    -fx-text-fill: #f2e6d0;
 }
-.difficulty-dialog .label { -fx-text-fill: #98a2b3; }
-.combo-box-popup .list-view { -fx-background-color: #0b1220; -fx-border-color: #334155; }
-.combo-box-popup .list-cell { -fx-background-color: #0b1220; -fx-text-fill: #f5f7fb; }
+.difficulty-dialog .label { -fx-text-fill: #b8a890; }
+.combo-box-popup .list-view { -fx-background-color: #1a1411; -fx-border-color: #6a5240; }
+.combo-box-popup .list-cell { -fx-background-color: #1a1411; -fx-text-fill: #f2e6d0; }
 .combo-box-popup .list-cell:hover, .combo-box-popup .list-cell:selected {
-    -fx-background-color: #3b82f6;
-    -fx-text-fill: #030712;
+    -fx-background-color: #8f2519;
+    -fx-text-fill: #120c0a;
+}
+
+.v13-bind-button { -fx-alignment: center-left; -fx-padding: 0 18px; -fx-min-height: 52px; }
+
+.tetris-dialog.settings-dialog,
+.tetris-dialog.score-reset-dialog {
+    -fx-background-color: #1c1612;
+    -fx-border-color: #6b5140;
+    -fx-border-width: 2px;
+    -fx-border-radius: 3px;
+    -fx-background-radius: 3px;
+}
+
+.settings-dialog .button-bar,
+.score-reset-dialog .button-bar,
+.score-reset-dialog > .header-panel {
+    -fx-background-color: #1c1612;
+}
+
+.settings-dialog .button,
+.score-reset-dialog .button {
+    -fx-background-color: #2a211b;
+    -fx-border-color: #6b5140;
+    -fx-border-radius: 3px;
+    -fx-background-radius: 3px;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 14px;
+    -fx-font-family: "Black Han Sans";
+}
+
+.settings-dialog .button:default,
+.settings-dialog .button:capturing,
+.score-reset-dialog .button:default {
+    -fx-background-color: #8c2415;
+    -fx-border-color: #e6b15d;
+}
+
+.settings-dialog .button:focused,
+.score-reset-dialog .button:focused {
+    -fx-border-color: #efc676;
+}
+
+.score-reset-dialog .button.settings-dialog-danger {
+    -fx-border-color: #ad4938;
+    -fx-text-fill: #df715a;
+}
+
+.settings-dialog-content,
+.score-reset-dialog > .header-panel {
+    -fx-padding: 18px 24px 6px;
+}
+
+.settings-dialog-eyebrow,
+.settings-dialog-message {
+    -fx-text-fill: #e6b15d;
+    -fx-font-size: 12px;
+}
+
+.settings-dialog-eyebrow {
+    -fx-font-weight: bold;
+}
+
+.score-reset-dialog .settings-dialog-eyebrow {
+    -fx-text-fill: #df715a;
+}
+
+.settings-dialog-heading {
+    -fx-text-fill: #f2e6d0;
+    -fx-font-family: "Black Han Sans";
+    -fx-font-size: 21px;
+}
+
+.settings-dialog-copy,
+.tetris-dialog.score-reset-dialog > .content.label {
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 12px;
 }

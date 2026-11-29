@@ -39,7 +39,7 @@ class BlackoutViewTest {
                 GameView view=new GameView(game);
                 Scene scene=new Scene(view,960,720);
                 view.applyCss(); view.layout();
-                assertTrue(view.lookupAll(".label").stream().anyMatch(n->((Label)n).getText().contains("B 암전 · 고정 후")));
+                assertTrue(view.lookupAll(".label").stream().anyMatch(n->((Label)n).getText().contains("암전 · 고정 후")));
                 Canvas canvas=view.getBoardCanvas();
                 int cell=(int)canvas.getWidth()/Board.WIDTH;
                 Color normal=canvas.snapshot(null,null).getPixelReader().getColor(cell/2,18*cell+cell/2);

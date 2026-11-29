@@ -54,6 +54,13 @@ Windows 패키지는 Windows x64에서 빌드해야 한다. macOS·Linux용 ZIP�
 패키징 옵션 기준: [JDK 21 jpackage 문서](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jpackage.html).
 
 
+## CI 실행 확인
+
+배포 CI의 `packaging/smoke.py`는 내장 런타임으로 앱을 띄우고 8초간 실행이 유지되는지 확인한다.
+Windows에서는 검사 후 `taskkill /T /F`로 실행 프로세스 트리를 종료하고 임시 폴더를 정리한다.
+게임 메뉴의 정상 종료 동작은 별도의 Windows 패키지 자동 검증에서 확인한다.
+
+
 ## macOS와 Linux
 
 해당 OS와 배포 대상 CPU에서 JDK 21로 `bash gradlew :app:packageZip`을 실행한다.
