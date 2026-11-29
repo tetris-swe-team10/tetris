@@ -23,7 +23,8 @@ import javafx.scene.input.KeyCode;
 /**
  * 비기능 요구사항 2-12·2-13(평가표 6-7·6-8): 초당 3회 이하로 반복한 키 입력이 하나도 빠지지 않고,
  * 입력부터 블럭 이동까지 1초 미만에 반영된다. 실제 키 배치(기본 키)에서 게임 명령을 얻어 실제 시간 간격으로 보낸다.
- * 결과는 {@link NfrReport}로 요약·CSV를 남긴다({@code gradlew nfrTest}에서 표로 출력).
+ * PR #70(서현)의 검사(초당 1·2·3회 × 6번, 입력마다 한 칸 이동·1초 미만)를 그대로 포함하고, 2-13은 좌우 키까지 따로 확인한다.
+ * 결과는 {@link NfrReport}로 회차별 출력·요약·CSV를 남긴다({@code gradlew nfrTest}).
  */
 @Tag("nfr")
 class InputPerformanceTest {
@@ -33,8 +34,9 @@ class InputPerformanceTest {
     @Test
     @DisplayName("2-12: 초당 1·2·3회로 반복한 아래 키 입력이 모두 한 칸씩 반영된다")
     void repeatedInputsUpToThreePerSecondAreAllApplied() {
-        List<String> csv = new ArrayList<>(List.of("inputs_per_second,index,expected_row,actual_row"));
+        List<String> csv = new ArrayList<>(List.of("inputs_per_second,index,expected_row,actual_row,latency_ms"));
         int applied = 0;
+        double worst = 0;
         int total = 0;
         NfrReport.begin("2-12", "아래 키를 초당 1·2·3회 간격으로 " + INPUTS_PER_RATE + "번씩 누름 → 매번 한 칸씩 내려가야 함");
         for (int rate = 1; rate <= 3; rate++) {
@@ -50,16 +52,18 @@ class InputPerformanceTest {
                 double latencyMs = (System.nanoTime() - start) / 1_000_000.0;
                 total++;
                 if (row == i) applied++;
-                csv.add(rate + "," + i + "," + i + "," + row);
+                worst = Math.max(worst, latencyMs);
+                csv.add(rate + "," + i + "," + i + "," + row + "," + String.format("%.3f", latencyMs));
                 NfrReport.step("2-12", String.format("초당 %d회 · %d번째 입력 → 블럭 %d행 (기대 %d행) %s · %.3fms",
                         rate, i, row, i, row == i ? "반영" : "누락", latencyMs));
             }
         }
         NfrReport.csv("input-repeat.csv", csv);
-        boolean pass = applied == total;
-        NfrReport.result("2-12", "초당 1·2·3회 반복 입력이 모두 반영", applied + "/" + total + "회 반영",
-                "모두 반영", pass);
-        assertTrue(pass, "반복 입력 중 " + (total - applied) + "회가 반영되지 않음");
+        boolean pass = applied == total && worst < 1000;
+        NfrReport.result("2-12", "초당 1·2·3회 반복 입력이 모두 반영", applied + "/" + total + "회 반영, 최대 " + NfrReport.ms(worst),
+                "모두 반영·각 1000ms 미만", pass);
+        assertTrue(applied == total, "반복 입력 중 " + (total - applied) + "회가 반영되지 않음");
+        assertTrue(worst < 1000, "반복 입력 지연 최대 " + worst + "ms");
     }
 
     @Test
