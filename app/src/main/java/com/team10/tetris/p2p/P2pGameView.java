@@ -55,6 +55,8 @@ public final class P2pGameView extends BorderPane {
     private final Runnable onLeaveAfterDisconnect;
     private final Canvas[] boards = {new Canvas(240, 480), new Canvas(160, 320)};
     private final Canvas next = new Canvas(84, 84);
+    /** 다음에 받을 공격 줄(회색 칸)을 그림으로 보여 준다. */
+    private final Canvas pendingAttack = new Canvas(84, 168);
     private final Region[] gaugeFill = {new Region(), new Region()};
     private final double[] gaugeInner = {497, 337};
     private final Label[] scores = {new Label(), new Label()};
@@ -103,6 +105,7 @@ public final class P2pGameView extends BorderPane {
         waitingOpponent.setWrapText(true);
         at(waitingOpponent, 650, 120);
         Pane nextPanel = sidePanel("NEXT", next, 10, 80);
+        Pane pendingPanel = sidePanel("다음 공격", pendingAttack, 10, 240, 210);
         Region myGauge = gauge(388, 80, 16, 500);
         Region peerGauge = gauge(824, 80, 12, 340);
         for (int i = 0; i < 2; i++) {
@@ -127,7 +130,7 @@ public final class P2pGameView extends BorderPane {
         note.getStyleClass().add("p2p-note");
         at(note, 640, 480);
         nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], waitingOpponent,
-                nextPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
+                nextPanel, pendingPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
                 lagWarning, controls, note));
 
         Region sky = new Region();
@@ -211,8 +214,10 @@ public final class P2pGameView extends BorderPane {
         return at(panel, 420, 80);
     }
 
-    private Pane sidePanel(String title, Canvas canvas, double x, double y) {
-        Pane panel = panel(100, 150);
+    private Pane sidePanel(String title, Canvas canvas, double x, double y) { return sidePanel(title, canvas, x, y, 150); }
+
+    private Pane sidePanel(String title, Canvas canvas, double x, double y, double height) {
+        Pane panel = panel(100, height);
         Label caption = at(new Label(title), 12, 10);
         caption.getStyleClass().add("p2p-caption-small");
         at(canvas, 8, 32);
@@ -321,6 +326,7 @@ public final class P2pGameView extends BorderPane {
         GameSnapshot mine = match.mySnapshot();
         renderer.drawBoard(boards[0], mine);
         renderer.drawNext(next, mine);
+        renderer.drawPendingAttack(pendingAttack, mine.pendingAttack());
         scores[0].setText(scoreText(mine));
         setGauge(0, mine);
         match.opponentSnapshot().ifPresentOrElse(snapshot -> {
