@@ -71,8 +71,10 @@ tasks.register('nfrTest', Test) {
         includeTags 'nfr'
     }
     outputs.upToDateWhen { false }
+    // 측정 회차마다 테스트가 출력하는 줄(시각·경과 시간·측정값)을 실행 중에 바로 보여 준다.
     testLogging {
-        events 'passed', 'failed'
+        events 'started', 'passed', 'failed', 'standard_out', 'standard_error'
+        showStandardStreams = true
         exceptionFormat = 'full'
     }
     doFirst { delete nfrSummary }

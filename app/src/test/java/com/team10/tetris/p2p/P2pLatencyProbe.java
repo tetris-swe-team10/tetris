@@ -3,38 +3,52 @@ package com.team10.tetris.p2p;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import com.team10.tetris.game.Difficulty;
-import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.GameEngine;
-import com.team10.tetris.game.PieceSnapshot;
+import com.team10.tetris.game.GameSnapshot;
+import com.team10.tetris.game.versus.AttackLines;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
+import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.net.ConnectionChannel;
 import com.team10.tetris.net.ConnectionState;
 import com.team10.tetris.net.NetMessage;
 import com.team10.tetris.net.P2pRole;
+import com.team10.tetris.ui.BlockPalette;
+import com.team10.tetris.ui.BoardRenderer;
+import com.team10.tetris.ui.CanvasBoardRenderer;
+
+import javafx.application.Platform;
+import javafx.scene.Scene;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.stage.Stage;
 
 /**
  * 요구사항 8-24(같은 LAN에서 키 입력 → 화면 표시 200ms 이하) 측정용 한쪽 PC.
  *
- * <p>게임과 같은 경로를 쓴다: 실제 {@link P2pMatch}와 소켓 채널, 게임 화면처럼 약 60fps(16ms)로 {@code advance}를 부르는 프레임 루프,
- * 50ms 주기 보드 전송. 상대가 보낸 보드에서 블럭 위치가 바뀐 것을 <b>다음 프레임</b>에서 발견한 시각을 「상대 화면에 표시된 시각」으로 본다.
+ * <p><b>실제 P2P 게임 화면을 그대로 띄운다</b>: 실제 {@link P2pGameView}(AnimationTimer 프레임, 키 이벤트 처리, Canvas 그리기),
+ * 실제 {@link P2pMatch}와 소켓 채널, 채널 콜백은 게임처럼 JavaFX 스레드({@code Platform::runLater})에서 실행한다.
+ * 입력은 게임 화면에 실제 키 이벤트(누름·뗌)를 보내 넣는다.
  *
- * <p>두 PC의 시계는 맞지 않으므로, 상대는 발견하자마자 {@link Ack}를 돌려보내고 이쪽은 「입력 → Ack 도착」 왕복 시간을 잰다.
- * 실제 「입력 → 상대 화면」 시간은 이 왕복보다 반드시 짧으므로 왕복값은 보수적인 상한이다.
- * 한 JVM에서 두 쪽을 함께 돌리면(자동 테스트) 같은 시계를 쓰므로 편도 시간도 바로 잴 수 있다.
+ * <p>「상대 화면에 표시된 시각」: 상대 보드를 그리는 {@link BoardRenderer#drawBoard} 호출이 바뀐 블럭 위치로 Canvas에 그린 뒤,
+ * 그 프레임의 레이아웃이 끝나 렌더링으로 넘어가는 시점(post-layout pulse). 모니터가 실제로 화면을 갱신하는 시간(약 한 프레임)은 포함하지 않는다.
+ *
+ * <p>두 PC의 시계는 맞지 않으므로, 상대는 그 시점에 {@link Ack}를 돌려보내고 이쪽은 「키 입력 → Ack 도착」 왕복을 잰다.
+ * 실제 「입력 → 상대 화면」은 왕복보다 짧으므로 왕복값은 보수적인 상한이다.
+ * 한 JVM에서 두 화면을 함께 띄우면(자동 테스트) 같은 시계라 편도도 바로 잰다.
  */
 final class P2pLatencyProbe implements AutoCloseable {
-    /** 게임 화면 프레임 간격에 맞춘 값(약 60fps). */
-    static final int FRAME_MS = 16;
 
-    /** 상대 블럭 위치 변화를 발견한 프레임에서 보내는 응답. {@code detectedNanos}는 같은 JVM일 때만 의미가 있다. */
+    /** 상대 화면에 바뀐 블럭이 그려진 프레임에서 보내는 응답. {@code detectedNanos}는 같은 JVM일 때만 의미가 있다. */
     record Ack(int col, long detectedNanos) implements NetMessage { }
 
     /** 이쪽 측정이 끝났다는 알림. 양쪽 다 끝나야 연결을 닫는다. */
@@ -43,35 +57,41 @@ final class P2pLatencyProbe implements AutoCloseable {
     /** 측정 한 번. 시각은 이 PC의 {@link System#nanoTime()}. */
     record Sample(int index, long inputNanos, long ackNanos, long remoteDetectNanos, long pingMs) {
         double roundTripMs() { return (ackNanos - inputNanos) / 1_000_000.0; }
-        /** 같은 JVM에서만 맞는 값: 입력 → 상대 프레임에서 발견. */
+        /** 같은 JVM에서만 맞는 값: 키 입력 → 상대 화면 Canvas에 그려진 프레임. */
         double sameClockOneWayMs() { return (remoteDetectNanos - inputNanos) / 1_000_000.0; }
     }
 
-    private final ScheduledExecutorService ui;
     private final ConnectionChannel channel;
     private final CountDownLatch connected = new CountDownLatch(1);
     private final CountDownLatch peerDone = new CountDownLatch(1);
+    private Stage stage;
+    private P2pGameView view;
     private P2pMatch match;
-    private long lastFrameNanos;
-    private int lastSeenOpponentCol = Integer.MIN_VALUE;
+    private int lastDrawnOpponentCol = Integer.MIN_VALUE;
+    private Integer ackColAfterThisFrame;
     private boolean moveLeftNext = true;
     private int pendingCol;
     private long pendingInputNanos;
     private int pendingIndex;
     private CompletableFuture<Sample> pending;
 
-    /** {@code open}은 받은 executor를 콜백 실행기로 쓰는 채널을 만든다(서버 listen 또는 클라이언트 connect). */
-    P2pLatencyProbe(String name, Function<ScheduledExecutorService, ConnectionChannel> open) {
-        ui = Executors.newSingleThreadScheduledExecutor(runnable -> {
-            Thread thread = new Thread(runnable, name + "-ui");
-            thread.setDaemon(true);
-            return thread;
-        });
-        channel = open.apply(ui);
+    /** JavaFX를 한 번만 띄운다(이미 떠 있으면 그대로 쓴다). */
+    static void startFx() {
+        try {
+            Platform.startup(() -> Platform.setImplicitExit(false));
+        } catch (IllegalStateException alreadyStarted) {
+            // 이미 실행 중
+        }
+    }
+
+    /** {@code open}은 받은 executor(JavaFX 스레드)를 콜백 실행기로 쓰는 채널을 만든다(서버 listen 또는 클라이언트 connect). */
+    P2pLatencyProbe(Function<Executor, ConnectionChannel> open) {
+        startFx();
+        channel = open.apply(Platform::runLater);
         channel.setOnStateChanged(state -> {
             if (state == ConnectionState.CONNECTED) connected.countDown();
         });
-        ui.execute(() -> {
+        Platform.runLater(() -> {
             if (channel.state() == ConnectionState.CONNECTED) connected.countDown();
         });
     }
@@ -80,83 +100,80 @@ final class P2pLatencyProbe implements AutoCloseable {
         return connected.await(timeoutMs, TimeUnit.MILLISECONDS);
     }
 
-    /** 연결 뒤 호출: 대전을 설치하고 프레임 루프를 시작한다. 자동 낙하는 사실상 끄고 키 입력만 본다. */
-    void start(P2pRole role) throws Exception {
-        CompletableFuture<Void> started = new CompletableFuture<>();
-        ui.execute(() -> {
-            try {
-                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
-                GameEngine engine = P2pMatch.engineFor(config);
-                engine.setBaseDropIntervalMs(60_000);
-                match = new P2pMatch(new AckInterceptingChannel(channel), role, config, engine);
-                match.install();
-                lastFrameNanos = System.nanoTime();
-                ui.scheduleAtFixedRate(this::frame, FRAME_MS, FRAME_MS, TimeUnit.MILLISECONDS);
-                started.complete(null);
-            } catch (Throwable failure) {
-                started.completeExceptionally(failure);
-            }
+    /** 연결 뒤 호출: 게임과 같은 순서로 대전을 설치하고 실제 P2P 게임 화면을 창으로 띄운다. 자동 낙하는 사실상 끄고 키 입력만 본다. */
+    void start(P2pRole role, String windowTitle, double windowX) throws Exception {
+        onFx(() -> {
+            VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+            GameEngine engine = P2pMatch.engineFor(config);
+            engine.setBaseDropIntervalMs(60_000);
+            match = new P2pMatch(new AckInterceptingChannel(channel), role, config, engine);
+            match.install();
+            CanvasBoardRenderer renderer = new CanvasBoardRenderer();
+            renderer.setPalette(BlockPalette.of(false));
+            view = new P2pGameView(match, new RecordingRenderer(renderer), GameKeyBindings.defaults(), () -> { }, () -> { });
+            Scene scene = new Scene(view, 960, 640);
+            scene.addPostLayoutPulseListener(this::afterLayoutPulse);
+            stage = new Stage();
+            stage.setTitle(windowTitle);
+            stage.setX(windowX);
+            stage.setY(40);
+            stage.setScene(scene);
+            stage.show();
+            return null;
         });
-        started.get(5, TimeUnit.SECONDS);
     }
 
-    /** 상대 보드를 한 번이라도 받을 때까지 기다린다(측정 시작 전 준비). */
-    boolean awaitOpponentBoard(long timeoutMs) throws Exception {
+    /** 상대 보드가 화면에 한 번이라도 그려질 때까지 기다린다(측정 시작 전 준비). */
+    boolean awaitOpponentDrawn(long timeoutMs) throws Exception {
         long deadline = System.nanoTime() + timeoutMs * 1_000_000L;
         while (System.nanoTime() < deadline) {
-            CompletableFuture<Boolean> ready = new CompletableFuture<>();
-            ui.execute(() -> ready.complete(lastSeenOpponentCol != Integer.MIN_VALUE));
-            if (ready.get(5, TimeUnit.SECONDS)) return true;
+            if (onFx(() -> lastDrawnOpponentCol != Integer.MIN_VALUE)) return true;
             Thread.sleep(20);
         }
         return false;
     }
 
-    /** 내 블럭을 좌우로 한 칸 움직이고, 상대가 그 위치를 발견했다는 Ack가 올 때까지 기다린다. 시간 초과면 null. */
+    /**
+     * 게임 화면에 좌우 키 이벤트를 보내 내 블럭을 한 칸 움직이고, 상대 화면에 그 위치가 그려졌다는 Ack가 올 때까지 기다린다.
+     * 시간 초과면 null.
+     */
     Sample measureOnce(int index, long timeoutMs) throws Exception {
         CompletableFuture<Sample> result = new CompletableFuture<>();
-        ui.execute(() -> {
-            GameCommand command = moveLeftNext ? GameCommand.LEFT : GameCommand.RIGHT;
+        Platform.runLater(() -> {
+            KeyCode key = moveLeftNext ? KeyCode.LEFT : KeyCode.RIGHT;
             moveLeftNext = !moveLeftNext;
             pending = result;
             pendingIndex = index;
             pendingInputNanos = System.nanoTime();
-            match.handle(command);
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", key, false, false, false, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "", key, false, false, false, false));
             pendingCol = match.mySnapshot().currentBlock().col();
         });
         try {
             return result.get(timeoutMs, TimeUnit.MILLISECONDS);
-        } catch (java.util.concurrent.TimeoutException timeout) {
-            ui.execute(() -> pending = null);
+        } catch (TimeoutException timeout) {
+            Platform.runLater(() -> pending = null);
             return null;
         }
     }
 
-    long latencyMs() {
-        return channel.latencyMs();
-    }
-
+    /**
+     * 측정 완료를 상대에게 알린다. 채널의 보낼 메시지 줄에 바로 넣는다(JavaFX 줄을 거치면 상대 완료를 먼저 받고 연결을 닫을 때 빠질 수 있다).
+     * 닫기 전에 실제로 나가도록 {@link #close()}가 잠시 기다린다.
+     */
     void sendDone() {
-        ui.execute(() -> channel.send(new Done()));
+        channel.send(new Done());
     }
 
     boolean awaitPeerDone(long timeoutMs) throws InterruptedException {
         return peerDone.await(timeoutMs, TimeUnit.MILLISECONDS);
     }
 
-    private void frame() {
-        long now = System.nanoTime();
-        int elapsed = (int) Math.max(0, (now - lastFrameNanos) / 1_000_000L);
-        lastFrameNanos = now;
-        match.advance(elapsed);
-        PieceSnapshot opponentBlock = match.opponentSnapshot().map(snapshot -> snapshot.currentBlock()).orElse(null);
-        if (opponentBlock == null) return;
-        if (lastSeenOpponentCol == Integer.MIN_VALUE) {
-            lastSeenOpponentCol = opponentBlock.col();
-        } else if (opponentBlock.col() != lastSeenOpponentCol) {
-            lastSeenOpponentCol = opponentBlock.col();
-            channel.send(new Ack(opponentBlock.col(), now));
-        }
+    /** 이번 프레임에 상대 보드가 바뀐 위치로 그려졌으면, 레이아웃이 끝나 렌더링으로 넘어가는 지금 Ack를 보낸다. */
+    private void afterLayoutPulse() {
+        if (ackColAfterThisFrame == null) return;
+        channel.send(new Ack(ackColAfterThisFrame, System.nanoTime()));
+        ackColAfterThisFrame = null;
     }
 
     private void onAck(Ack ack) {
@@ -167,10 +184,54 @@ final class P2pLatencyProbe implements AutoCloseable {
                 channel.latencyMs()));
     }
 
+    private <T> T onFx(Supplier<T> body) throws Exception {
+        CompletableFuture<T> result = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try { result.complete(body.get()); } catch (Throwable failure) { result.completeExceptionally(failure); }
+        });
+        return result.get(10, TimeUnit.SECONDS);
+    }
+
     @Override
     public void close() {
+        try {
+            Thread.sleep(500); // 마지막에 넣은 완료 알림이 소켓으로 나갈 시간
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
         channel.close();
-        ui.shutdownNow();
+        CountDownLatch closed = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            if (stage != null) stage.close();
+            closed.countDown();
+        });
+        try { closed.await(5, TimeUnit.SECONDS); } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+    }
+
+    /** 실제 렌더러에 그리기를 맡기고, 상대 보드가 바뀐 블럭 위치로 그려진 순간을 기록한다. */
+    private final class RecordingRenderer implements BoardRenderer {
+        private final BoardRenderer delegate;
+
+        RecordingRenderer(BoardRenderer delegate) {
+            this.delegate = Objects.requireNonNull(delegate);
+        }
+
+        @Override public void drawBoard(Canvas canvas, GameSnapshot snapshot) {
+            delegate.drawBoard(canvas, snapshot);
+            boolean opponent = match.opponentSnapshot().filter(drawn -> drawn == snapshot).isPresent();
+            if (!opponent || snapshot.currentBlock() == null) return;
+            int col = snapshot.currentBlock().col();
+            if (lastDrawnOpponentCol == Integer.MIN_VALUE) {
+                lastDrawnOpponentCol = col;
+            } else if (col != lastDrawnOpponentCol) {
+                lastDrawnOpponentCol = col;
+                ackColAfterThisFrame = col;
+            }
+        }
+
+        @Override public void drawNext(Canvas canvas, GameSnapshot snapshot) { delegate.drawNext(canvas, snapshot); }
+        @Override public void drawPendingAttack(Canvas canvas, AttackLines pending) { delegate.drawPendingAttack(canvas, pending); }
+        @Override public void setPalette(BlockPalette palette) { delegate.setPalette(palette); }
     }
 
     /** 게임 메시지는 {@link P2pMatch}에 그대로 넘기고, 측정용 메시지만 가로챈다. */

@@ -36,6 +36,7 @@ class InputPerformanceTest {
         List<String> csv = new ArrayList<>(List.of("inputs_per_second,index,expected_row,actual_row"));
         int applied = 0;
         int total = 0;
+        NfrReport.begin("2-12", "아래 키를 초당 1·2·3회 간격으로 " + INPUTS_PER_RATE + "번씩 누름 → 매번 한 칸씩 내려가야 함");
         for (int rate = 1; rate <= 3; rate++) {
             GameController controller = newController();
             GameCommand down = GameKeyBindings.defaults().commandFor(KeyCode.DOWN).orElseThrow();
@@ -43,11 +44,15 @@ class InputPerformanceTest {
             long previous = 0;
             for (int i = 1; i <= INPUTS_PER_RATE; i++) {
                 previous = waitUntil(previous, period);
+                long start = System.nanoTime();
                 controller.handle(down);
                 int row = controller.snapshot().currentBlock().row();
+                double latencyMs = (System.nanoTime() - start) / 1_000_000.0;
                 total++;
                 if (row == i) applied++;
                 csv.add(rate + "," + i + "," + i + "," + row);
+                NfrReport.step("2-12", String.format("초당 %d회 · %d번째 입력 → 블럭 %d행 (기대 %d행) %s · %.3fms",
+                        rate, i, row, i, row == i ? "반영" : "누락", latencyMs));
             }
         }
         NfrReport.csv("input-repeat.csv", csv);
@@ -67,6 +72,7 @@ class InputPerformanceTest {
         List<String> csv = new ArrayList<>(List.of("index,key,moved,latency_ms"));
         double worst = 0;
         int moved = 0;
+        NfrReport.begin("2-13", "아래·왼쪽·오른쪽 키를 초당 3회 간격으로 누름 → 입력마다 블럭 이동까지 1초 미만");
         for (int i = 0; i < keys.length; i++) {
             previous = waitUntil(previous, period);
             var before = controller.snapshot().currentBlock();
@@ -78,6 +84,9 @@ class InputPerformanceTest {
             if (didMove) moved++;
             worst = Math.max(worst, latencyMs);
             csv.add((i + 1) + "," + keys[i] + "," + didMove + "," + String.format("%.3f", latencyMs));
+            NfrReport.step("2-13", String.format("%d번째 %s 입력 → 블럭 (%d행,%d열)→(%d행,%d열) %s · %.3fms",
+                    i + 1, keys[i], before.row(), before.col(), after.row(), after.col(),
+                    didMove ? "이동" : "이동 안 함", latencyMs));
         }
         NfrReport.csv("input-latency-engine.csv", csv);
         boolean pass = moved == keys.length && worst < 1000;
