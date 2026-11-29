@@ -20,7 +20,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
-import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 /**
@@ -115,19 +114,21 @@ public final class ShopScreen extends BorderPane {
         size(card, CARD_W, CARD_H);
         card.relocate(LEFT + index * (CARD_W + GAP), TOP);
 
-        // 미리보기: 기본 하늘 위에 스킨 색을 덮은 모습(게임 배경과 같은 방식)
+        // 상점은 게임과 같은 원화를 카드 비율에 맞춰 보여 준다.
         Pane preview = new Pane();
         size(preview, 180, 150);
         preview.relocate(10, 10);
         preview.setClip(new Rectangle(180, 150));
-        Region previewSky = new Region();
-        previewSky.getStyleClass().add("game-sky");
-        size(previewSky, 180, 150);
-        Region previewWall = new Region();
-        previewWall.getStyleClass().add("game-wall");
-        size(previewWall, 180, 150);
-        preview.getChildren().addAll(previewSky, previewWall);
-        if (skin.hasTint()) preview.getChildren().add(tintLayer(skin, 180, 150));
+        preview.setId("skin-preview-" + skin.id());
+        if (!SkinArtwork.apply(preview, skin)) {
+            Region previewSky = new Region();
+            previewSky.getStyleClass().add("game-sky");
+            size(previewSky, 180, 150);
+            Region previewWall = new Region();
+            previewWall.getStyleClass().add("game-wall");
+            size(previewWall, 180, 150);
+            preview.getChildren().addAll(previewSky, previewWall);
+        }
         preview.setMouseTransparent(true);
 
         Label name = new Label(skin.name());
@@ -160,16 +161,6 @@ public final class ShopScreen extends BorderPane {
         card.getChildren().addAll(preview, name, description, status, action);
         cards.add(new Card(skin, card, status, action));
         return card;
-    }
-
-    /** 스킨 색을 덮는 층(게임 화면의 배경 덮개와 같은 색·진하기). */
-    public static Region tintLayer(Skin skin, double width, double height) {
-        Region tint = new Region();
-        tint.setMouseTransparent(true);
-        size(tint, width, height);
-        tint.setBackground(new javafx.scene.layout.Background(new javafx.scene.layout.BackgroundFill(
-                Color.web(skin.tint(), skin.tintOpacity()), null, null)));
-        return tint;
     }
 
     // ---- 동작 ----

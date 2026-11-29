@@ -14,7 +14,6 @@ import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameEngine;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.SettingsManager;
-import com.team10.tetris.ui.DesignStage;
 import com.team10.tetris.ui.GameView;
 import javafx.application.Platform;
 import javafx.event.Event;
@@ -22,7 +21,7 @@ import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
-import javafx.scene.paint.Color;
+import javafx.scene.image.Image;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -131,30 +130,44 @@ class ShopScreenUiTest {
     }
 
     @Test
-    void theEquippedSkinTintsTheGameBackgroundAndTheDefaultDoesNot() throws Exception {
+    void shopPreviewsAndEquippedGamesUseTheSameArtwork() throws Exception {
         onFx(() -> {
             GameSettings settings = settings();
             GameView plain = new GameView(new GameEngine(GameConfig.DEFAULT), settings);
-            new Scene(plain, 1180, 750);
-            assertEquals(0, tints(plain), "기본 스킨은 덮지 않는다");
+            Scene gameScene = new Scene(plain, 1180, 750);
+            assertNull(artwork(plain, "#equipped-skin-background"));
 
-            settings.updateProfile(p -> ShopRules.earn(p, 3000));
-            settings.updateProfile(p -> ShopRules.buy(p, "midnight").profile());
-            settings.updateProfile(p -> ShopRules.equip(p, "midnight").profile());
-            GameView tinted = new GameView(new GameEngine(GameConfig.DEFAULT), settings);
-            Scene scene = new Scene(tinted, 1180, 750);
-            tinted.applyCss();
-            tinted.layout();
-            assertEquals(1, tints(tinted), "한밤 성벽은 배경 위에 색을 덮는다");
-            capture(scene, "shop-skin-midnight");
+            ShopScreen shop = new ShopScreen(settings, () -> { });
+            new Scene(shop, 1180, 750);
+            assertNull(artwork(shop, "#skin-preview-default"));
+            settings.updateProfile(p -> ShopRules.earn(p, 10000));
+
+            for (Skin skin : SkinCatalog.all().subList(1, SkinCatalog.all().size())) {
+                Image preview = artwork(shop, "#skin-preview-" + skin.id());
+                assertNotNull(preview, skin.id());
+                assertTrue(preview.getUrl().endsWith(skin.backgroundResource()), preview.getUrl());
+                assertEquals(1536, preview.getWidth());
+                assertEquals(1024, preview.getHeight());
+
+                settings.updateProfile(p -> ShopRules.buy(p, skin.id()).profile());
+                settings.updateProfile(p -> ShopRules.equip(p, skin.id()).profile());
+                GameView themed = new GameView(new GameEngine(GameConfig.DEFAULT), settings);
+                gameScene.setRoot(themed);
+                themed.applyCss();
+                themed.layout();
+                assertSame(preview, artwork(themed, "#equipped-skin-background"), skin.id());
+                if (skin.id().equals("midnight")) {
+                    capture(gameScene, "shop-skin-midnight");
+                }
+            }
+            gameScene.setRoot(new javafx.scene.layout.Pane());
         });
     }
 
-    /** 배경 위에 덮은 스킨 색 층의 수(전체 화면 층 중 midnight 색인 것). */
-    private static long tints(GameView view) {
-        Color expected = Color.web("#2a4fa0", 0.32);
-        return view.lookupAll("*").stream().filter(n -> n instanceof Region r && r.getParent() instanceof DesignStage
-                && r.getBackground() != null && !r.getBackground().getFills().isEmpty()
-                && expected.equals(r.getBackground().getFills().get(0).getFill())).count();
+    private static Image artwork(javafx.scene.Parent root, String selector) {
+        Region layer = assertInstanceOf(Region.class, root.lookup(selector));
+        var background = layer.getBackground();
+        return background == null || background.getImages().isEmpty() ? null
+                : background.getImages().getFirst().getImage();
     }
 }
