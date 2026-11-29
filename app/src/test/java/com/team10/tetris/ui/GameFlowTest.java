@@ -152,15 +152,26 @@ class GameFlowTest {
                 assertEquals(900, view.getScore()); // 한 줄 100 + 올 클리어 800
                 assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("000900")));
                 ScoreboardManager manager = new ScoreboardManager(temp.resolve("scores.tsv"));
-                for (int i = 1; i <= 9; i++) {
-                    manager.saveAndGetRank("Hard" + i, i * 100, 1, GameMode.NORMAL, Difficulty.HARD);
+                for (int i = 1; i <= 11; i++) {
+                    manager.saveAndGetRank("Hard" + i, i * 80, 1, GameMode.NORMAL, Difficulty.HARD);
                 }
                 GameOverView result = new GameOverView(manager);
                 scene.setRoot(result);
                 result.showResult(view.getScore(), engine.getTotalClearedLines(), config);
                 result.applyCss(); result.layout();
-                ((TextField)result.lookup(".text-field")).setText("HardPlayer");
-                button(result, "저장").fire();
+                var name = (TextField) result.lookup(".text-field");
+                var save = button(result, "저장");
+                assertTrue(name.isVisible(), "순위에 들면 이름을 입력할 수 있다");
+                assertTrue(save.isDisabled(), "빈 이름은 기존 main과 같이 저장할 수 없다");
+                name.setText("HardPlayer");
+                save.fire();
+                var highlighted = result.lookupAll(".v13-row-new");
+                assertEquals(1, highlighted.size(), "방금 저장한 행만 강조한다");
+                assertTrue(highlighted.iterator().next().lookupAll(".label").stream()
+                        .anyMatch(n -> n instanceof Label label && label.getText().equals("HardPlayer")));
+                assertEquals(10, result.lookupAll(".v13-row").size()
+                                + result.lookupAll(".v13-row-dark").size() + highlighted.size(),
+                        "게임 종료 순위표에도 상위 10개를 표시한다");
                 AtomicBoolean mainMenuRequested = new AtomicBoolean();
                 result.setOnMainMenu(() -> mainMenuRequested.set(true));
                 result.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.RIGHT, false, false, false, false));
