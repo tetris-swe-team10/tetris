@@ -266,4 +266,24 @@ class ChatUiTest {
     private static List<String> texts(Node root) {
         return root.lookupAll(".label").stream().map(n -> ((Label) n).getText()).toList();
     }
+
+    @Test
+    void aGameScreenStopsListeningWhenItLeavesTheWindowSoRematchesDoNotPileUpPanels() throws Exception {
+        onFx(() -> {
+            AtomicLong now = new AtomicLong(4_000_000);
+            LinkedFakeChannels link = new LinkedFakeChannels();
+            ChatSession mine = new ChatSession(link.server(), now::get);
+            VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+            P2pMatch match = new P2pMatch(mine, P2pRole.SERVER, config);
+            match.install();
+            assertEquals(0, mine.updateListenerCount());
+            for (int round = 0; round < 3; round++) { // 재대전마다 새 게임 화면이 만들어진다
+                P2pGameView view = new P2pGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { }, mine);
+                Scene scene = new Scene(view, 960, 640);
+                assertEquals(1, mine.updateListenerCount(), "화면에 붙어 있는 동안 하나");
+                scene.setRoot(new javafx.scene.layout.StackPane()); // 화면에서 빠진다
+                assertEquals(0, mine.updateListenerCount(), "빠지면 등록을 지운다(지난 패널이 쌓이지 않는다)");
+            }
+        });
+    }
 }

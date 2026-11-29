@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import com.team10.tetris.multi.MultiGameView;
 import com.team10.tetris.p2p.P2pGameView;
 import com.team10.tetris.screen.StartScreen;
 import com.team10.tetris.settings.SettingsScreen;
@@ -15,7 +16,7 @@ import javafx.scene.layout.StackPane;
 
 class MenuMusicTest {
     @Test void recognizesGameViewsAndStandaloneMenuTypes() {
-        for (Class<?> type : new Class<?>[]{GameView.class, LocalVersusView.class, P2pGameView.class})
+        for (Class<?> type : new Class<?>[]{GameView.class, LocalVersusView.class, P2pGameView.class, MultiGameView.class})
             assertTrue(MenuMusic.isGameplayScreen(type), type.getSimpleName());
         for (Class<?> type : new Class<?>[]{StartScreen.class, SettingsScreen.class,
                 ScoreboardView.class, GameOverView.class, StackPane.class})

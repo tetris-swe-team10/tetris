@@ -26,7 +26,8 @@ public enum ChatEmoji {
     public String glyph() { return glyph; }
 
     public static Optional<ChatEmoji> fromId(String id) {
-        for (ChatEmoji emoji : values()) if (emoji.name().equals(id)) return Optional.of(emoji);
+        // 공유 이름(소문자 serverId)이 기준이고, 대소문자만 다른 이름도 받아 준다.
+        for (ChatEmoji emoji : values()) if (emoji.serverId().equalsIgnoreCase(id)) return Optional.of(emoji);
         return Optional.empty();
     }
 }

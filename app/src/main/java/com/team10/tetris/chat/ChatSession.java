@@ -30,6 +30,8 @@ public final class ChatSession implements ConnectionChannel {
     public static final int MAX_LOG = 100;
     /** 닉네임 길이 상한(프로필의 닉네임 규칙과 같다). */
     public static final int MAX_NICKNAME = 12;
+    /** 상대가 1초에 보낼 수 있다고 인정하는 글·이모티콘 수(받는 쪽 제한). */
+    public static final int MAX_INCOMING_PER_SECOND = 5;
 
     /** 보내기 결과. */
     public enum Result { SENT, EMPTY, TOO_LONG, TOO_FAST, DISCONNECTED }
@@ -43,6 +45,7 @@ public final class ChatSession implements ConnectionChannel {
     private final LongSupplier clock;
     private final Deque<NetMessage> pending = new ArrayDeque<>();
     private final List<Entry> log = new ArrayList<>();
+    private final Deque<Long> incomingTimes = new ArrayDeque<>();
     private Consumer<NetMessage> handler;
     private final List<Runnable> updateListeners = new ArrayList<>();
     private final List<Runnable> nameListeners = new ArrayList<>();
@@ -77,7 +80,7 @@ public final class ChatSession implements ConnectionChannel {
         Objects.requireNonNull(emoji);
         Result blocked = blocked();
         if (blocked != null) return blocked;
-        channel.send(new EmojiMessage(emoji.name()));
+        channel.send(new EmojiMessage(emoji.serverId()));
         record(new Entry(true, null, emoji, clock.getAsLong()));
         return Result.SENT;
     }
@@ -93,6 +96,8 @@ public final class ChatSession implements ConnectionChannel {
     // ---- 받기 ----
 
     private void onIncoming(NetMessage message) {
+        // 받는 쪽 제한: 고친 상대 빌드가 아주 빠르게 보내도 기록과 화면이 계속 밀리지 않게 1초에 {@value #MAX_INCOMING_PER_SECOND}개만 받는다.
+        if ((message instanceof ChatMessage || message instanceof EmojiMessage) && !allowIncoming()) return;
         if (message instanceof ChatMessage chat) {
             String text = clean(chat.text());
             if (!muted && !text.isEmpty() && text.length() <= MAX_TEXT) record(new Entry(false, text, null, clock.getAsLong()));
@@ -112,10 +117,25 @@ public final class ChatSession implements ConnectionChannel {
         }
     }
 
-    /** 제어 문자(줄바꿈 포함)를 지우고 앞뒤 공백을 뺀다. */
+    private boolean allowIncoming() {
+        long now = clock.getAsLong();
+        while (!incomingTimes.isEmpty() && now - incomingTimes.peekFirst() >= 1_000) incomingTimes.pollFirst();
+        if (incomingTimes.size() >= MAX_INCOMING_PER_SECOND) return false;
+        incomingTimes.addLast(now);
+        return true;
+    }
+
+    /**
+     * 제어 문자(줄바꿈 포함)와 눈에 안 보이거나 글자 방향을 바꾸는 서식 문자(폭 0 문자, 방향 바꿈 U+202E 등)·줄/문단 구분 문자를
+     * 지우고 앞뒤 공백을 뺀다. 이런 문자로 다른 이름이나 글처럼 보이게 하는 것을 막는다.
+     */
     static String clean(String raw) {
         StringBuilder out = new StringBuilder();
-        for (char c : raw.toCharArray()) if (!Character.isISOControl(c)) out.append(c);
+        for (char c : raw.toCharArray()) {
+            int type = Character.getType(c);
+            if (!Character.isISOControl(c) && type != Character.FORMAT && type != Character.LINE_SEPARATOR
+                    && type != Character.PARAGRAPH_SEPARATOR) out.append(c);
+        }
         return out.toString().strip();
     }
 
@@ -141,7 +161,15 @@ public final class ChatSession implements ConnectionChannel {
     }
 
     /** 기록이나 끄기 상태가 바뀔 때 부른다(여러 곳이 등록할 수 있다). */
-    public void addOnUpdate(Runnable listener) { updateListeners.add(Objects.requireNonNull(listener)); }
+    public void addOnUpdate(Runnable listener) {
+        if (!updateListeners.contains(Objects.requireNonNull(listener))) updateListeners.add(listener);
+    }
+
+    /** 화면이 사라질 때 등록을 지운다(안 지우면 재대전할 때마다 지난 화면이 계속 다시 그려진다). */
+    public void removeOnUpdate(Runnable listener) { updateListeners.remove(listener); }
+
+    /** 등록된 갱신 알림 수(테스트용). */
+    int updateListenerCount() { return updateListeners.size(); }
 
     /** 내 닉네임을 정하고 상대에게 알린다. 비었거나 {@value #MAX_NICKNAME}자를 넘으면 무시한다. */
     public void setMyNickname(String raw) {

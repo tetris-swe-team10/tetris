@@ -191,6 +191,47 @@ class P2pGameViewTest {
     }
 
     @Test
+    void opponentFourLineClearShakesAndGlowsOnlyTheirBoard() throws Exception {
+        onFx(() -> {
+            LinkedFakeChannels link = new LinkedFakeChannels();
+            VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+            com.team10.tetris.game.GameEngine mineEngine = P2pMatch.engineFor(config);
+            P2pMatch match = new P2pMatch(link.server(), P2pRole.SERVER, config, mineEngine);
+            match.install();
+            com.team10.tetris.game.GameEngine theirEngine = P2pMatch.engineFor(config);
+            P2pMatch peer = new P2pMatch(link.client(), P2pRole.CLIENT, config, theirEngine);
+            peer.install();
+            P2pGameView view = new P2pGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+            new Scene(view, 960, 640);
+            view.applyCss();
+            view.layout();
+            javafx.scene.canvas.Canvas mine = view.lookupAll("*").stream()
+                    .filter(n -> n instanceof javafx.scene.canvas.Canvas c && c.getWidth() == 240).map(n -> (javafx.scene.canvas.Canvas) n)
+                    .findFirst().orElseThrow();
+            javafx.scene.canvas.Canvas theirs = view.lookupAll("*").stream()
+                    .filter(n -> n instanceof javafx.scene.canvas.Canvas c && c.getWidth() == 160 && c.getHeight() == 320)
+                    .map(n -> (javafx.scene.canvas.Canvas) n).findFirst().orElseThrow();
+            view.redraw();
+            assertEquals(0, theirs.getTranslateY());
+            for (int row = 16; row < com.team10.tetris.game.Board.HEIGHT; row++)
+                for (int col = 1; col < com.team10.tetris.game.Board.WIDTH; col++) theirEngine.getBoard().setCell(row, col, 1);
+            theirEngine.setCurrentBlock(new com.team10.tetris.game.Tetromino(com.team10.tetris.game.TetrominoType.I, 12, 0));
+            theirEngine.rotateClockwise();
+            theirEngine.hardDrop();
+            peer.advance(P2pMatch.BOARD_SEND_INTERVAL_MS);
+            boolean shook = false;
+            for (int i = 0; i < 20; i++) { view.advanceFrame(10); shook |= theirs.getTranslateY() != 0; }
+            assertTrue(shook, "상대가 4줄을 지우면 상대 보드가 흔들린다");
+            assertEquals(0, mine.getTranslateY(), "내 보드는 그대로");
+            theirEngine.advanceClear(com.team10.tetris.game.GameEngine.LINE_CLEAR_DURATION_MS);
+            peer.advance(P2pMatch.BOARD_SEND_INTERVAL_MS);
+            view.redraw();
+            assertInstanceOf(javafx.scene.effect.Glow.class, theirs.getEffect(), "상대 4줄이 사라지면 상대 보드가 빛난다");
+            assertNull(mine.getEffect());
+        });
+    }
+
+    @Test
     void clipPlaysBeforeTheResultForALoss() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();
