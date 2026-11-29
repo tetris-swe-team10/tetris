@@ -52,9 +52,15 @@ public final class MultiProtocol {
     // ---- 참가자 → 서버 ----
 
     /** 접속 직후 보내는 입장 요청. 방장은 서버가 만든 열쇠를, 나머지는 0을 보낸다. */
-    public record Join(String name, long hostKey) implements NetMessage {
+    public record Join(String name, long hostKey, String roomCode) implements NetMessage {
         public Join {
             Objects.requireNonNull(name);
+            Objects.requireNonNull(roomCode);
+        }
+
+        /** 방 코드 없이(방장은 열쇠로 증명하므로 필요 없다). */
+        public Join(String name, long hostKey) {
+            this(name, hostKey, "");
         }
     }
 
@@ -127,7 +133,7 @@ public final class MultiProtocol {
     /** 다른 참가자의 최신 보드. */
     public record PlayerBoard(int playerId, long sequence, GameSnapshot snapshot) implements NetMessage {
         public PlayerBoard {
-            Objects.requireNonNull(snapshot);
+            Objects.requireNonNull(snapshot).requireWellFormed();
         }
     }
 

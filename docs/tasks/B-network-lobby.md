@@ -24,7 +24,7 @@
 - [ ] 끊김 오류 → P2P 첫 화면, 게임 종료 후 대기실 재사용 — 대기실 끊김·`Exit` 두 출구는 구현했다(#78). 게임 중 끊김 표시는 C 게임 화면 연결 후 확인
   - 대기실 메시지: `LobbyState`(서버 기준 상태, 클라이언트 복귀 여부 포함), `ReadyChanged`(클라이언트 준비 요청·복귀 알림), `StartGame`
   - 게임 후 복귀는 각자 버튼(D-012). 상대가 아직 결과 화면이면 "돌아오는 중"과 함께 준비가 잠기고, 누가 먼저 돌아와도 상태가 맞춰진다
-  - C 구현 전에는 `PlaceholderP2pGameLauncher`(게임 준비 중 안내 + 대기실로)를 쓴다. C 구현이 들어오면 `AppController.showP2pLobby`에서 교체하고 이 클래스를 지운다
+  - C 구현 전에는 `PlaceholderP2pGameLauncher`(게임 준비 중 안내 + 대기실로)를 썼다(2026-11-28 삭제, 실제 `P2pGameScreenLauncher`로 대체). C 구현이 들어오면 `AppController.showP2pLobby`에서 교체하고 이 클래스를 지운다
 - [ ] localhost 연결·준비·시작·끊김·재연결 자동 테스트
 - [ ] 최종 커버리지 측정·공유 (70% 공동 책임)
 

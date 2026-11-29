@@ -68,7 +68,7 @@ class SettingsAdditionsUiTest {
                 pane.lookup("#bind-left").requestFocus();key(pane,KeyCode.ENTER);key(pane,KeyCode.RIGHT);
                 assertTrue(((Label)pane.lookup("#key-binding-message")).getText().contains("이미"));
                 key(pane,KeyCode.ESCAPE);
-                click(pane,"bind-left");key(pane,KeyCode.SPACE);
+                click(pane,"bind-left");key(pane,KeyCode.ENTER);
                 assertTrue(((Label)pane.lookup("#key-binding-message")).getText().contains("사용할 수 없"));
                 pane.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,"","",KeyCode.A,true,false,false,false));
                 assertTrue(((Label)pane.lookup("#key-binding-message")).getText().contains("조합"));

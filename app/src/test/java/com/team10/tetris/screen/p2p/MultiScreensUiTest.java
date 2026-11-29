@@ -143,6 +143,33 @@ class MultiScreensUiTest {
     }
 
     @Test
+    void joinButtonKeepsAGapBelowThreeRecentHosts() throws Exception {
+        java.nio.file.Path file = java.nio.file.Files.createTempFile("recent-hosts", ".txt");
+        try {
+            RecentHosts recent = new RecentHosts(file);
+            recent.remember("192.168.0.11");
+            recent.remember("192.168.0.12");
+            recent.remember("192.168.0.13");
+            onFx(() -> {
+                MultiConnectFlow flow = new MultiConnectFlow(NO_NETWORK, recent);
+                MultiConnectScreen view = new MultiConnectScreen(flow, () -> { });
+                flow.chooseJoin("손님");
+                new Scene(view, 960, 640);
+                view.applyCss();
+                view.layout();
+                Button join = view.lookupAll(".button").stream().filter(node -> node instanceof Button b && "들어가기".equals(b.getText()))
+                        .map(Button.class::cast).findFirst().orElseThrow();
+                double lastRecentBottom = view.lookupAll(".recent").stream()
+                        .mapToDouble(node -> node.getBoundsInParent().getMaxY()).max().orElseThrow();
+                assertTrue(join.getBoundsInParent().getMinY() - lastRecentBottom >= 10,
+                        "최근 접속 마지막 행과 들어가기 버튼 사이 간격: " + (join.getBoundsInParent().getMinY() - lastRecentBottom));
+            });
+        } finally {
+            java.nio.file.Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
     void connectScreenShowsNicknameAndBothChoices() throws Exception {
         onFx(() -> {
             MultiConnectFlow flow = new MultiConnectFlow(NO_NETWORK, null);

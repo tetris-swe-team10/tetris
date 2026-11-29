@@ -37,6 +37,7 @@ public final class MultiConnectFlow {
     private Step step = Step.CHOOSE;
     private String name = "";
     private String host = "";
+    private String roomCode = "";
     private String notice = "";
     private boolean noticeIsError;
     private boolean hosting;
@@ -71,6 +72,16 @@ public final class MultiConnectFlow {
 
     public String host() {
         return host;
+    }
+
+    /** 손님이 입력한 방 코드(앞뒤 공백 제외). */
+    public String roomCode() {
+        return roomCode;
+    }
+
+    /** 방 코드 입력칸의 값을 기억한다. 방장 화면에 보이는 숫자 6자리다. */
+    public void setRoomCode(String code) {
+        roomCode = code == null ? "" : code.strip();
     }
 
     public String notice() {
@@ -117,7 +128,7 @@ public final class MultiConnectFlow {
         }
         server = opened;
         hosting = true;
-        attempt(connector.connect("127.0.0.1", opened.port()), opened.hostKey());
+        attempt(connector.connect("127.0.0.1", opened.port()), opened.hostKey(), "");
     }
 
     /** 방 들어가기: IP 입력 단계로. */
@@ -141,7 +152,7 @@ public final class MultiConnectFlow {
         }
         host = normalized;
         hosting = false;
-        attempt(connector.connect(normalized, connector.port()), 0);
+        attempt(connector.connect(normalized, connector.port()), 0, roomCode);
     }
 
     /** Esc·뒤로. 첫 화면에서 누르면 true(다인 대전을 떠남). */
@@ -166,7 +177,7 @@ public final class MultiConnectFlow {
 
     // ---- 내부 ----
 
-    private void attempt(ConnectionChannel opened, long hostKey) {
+    private void attempt(ConnectionChannel opened, long hostKey, String code) {
         channel = opened;
         step = Step.CONNECTING;
         setNotice(hosting ? "방을 여는 중…" : "접속 중…", false);
@@ -181,7 +192,7 @@ public final class MultiConnectFlow {
         opened.setOnStateChanged(state -> {
             if (opened == channel && state == ConnectionState.DISCONNECTED) fail(CONNECT_FAILED);
         });
-        opened.send(new Join(name, hostKey));
+        opened.send(new Join(name, hostKey, code));
         onChange.run();
         if (opened.state() == ConnectionState.DISCONNECTED && opened == channel) fail(CONNECT_FAILED);
     }

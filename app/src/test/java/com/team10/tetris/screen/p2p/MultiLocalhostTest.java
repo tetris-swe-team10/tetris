@@ -135,11 +135,37 @@ class MultiLocalhostTest {
         Client guest = onUi(Client::new);
         run(() -> {
             guest.connect.chooseJoin(name);
+            guest.connect.setRoomCode(servers.get(servers.size() - 1).roomCode());
             guest.connect.join("127.0.0.1");
         });
         await(() -> guest.lobby != null || !guest.connect.notice().isEmpty() && guest.connect.noticeIsError(),
                 name + " 입장 결과");
         return guest;
+    }
+
+    @Test
+    void guestWithAWrongOrMissingRoomCodeIsRejectedButTheRightCodeEntersTheSameRoom() throws Exception {
+        Client host = host();
+        String right = servers.get(servers.size() - 1).roomCode();
+        assertTrue(right.matches("\\d{6}"), "방 코드는 숫자 6자리");
+        assertEquals(right, host.lobby.roomCode(), "방장 대기실에 방 코드가 보인다");
+        String wrong = right.equals("000000") ? "000001" : "000000";
+        for (String code : new String[] {wrong, "", "abc"}) {
+            Client stranger = onUi(Client::new);
+            run(() -> {
+                stranger.connect.chooseJoin("낯선 사람");
+                stranger.connect.setRoomCode(code);
+                stranger.connect.join("127.0.0.1");
+            });
+            await(() -> !stranger.connect.notice().isEmpty() && stranger.connect.noticeIsError(), "거절 안내(코드 " + code + ")");
+            assertNull(stranger.lobby, "틀린 코드로는 대기실에 들어가지 못한다");
+            assertTrue(stranger.connect.notice().contains("방 코드"), stranger.connect.notice());
+        }
+        assertEquals(1, onUi(() -> host.lobby.players().size()), "낯선 사람이 자리를 차지하지 못했다");
+        Client friend = guest("친구");
+        assertNotNull(friend.lobby, "맞는 코드로는 들어간다");
+        assertNull(friend.lobby.roomCode(), "손님 대기실에는 방 코드가 없다(방장만 안다)");
+        await(() -> host.lobby.players().size() == 2, "친구 입장");
     }
 
     @Test

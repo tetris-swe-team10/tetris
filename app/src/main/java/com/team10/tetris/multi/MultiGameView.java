@@ -321,7 +321,9 @@ public final class MultiGameView extends BorderPane {
     private String controlsText() {
         return KeyText.of(keys.keyFor(GameCommand.LEFT)) + " " + KeyText.of(keys.keyFor(GameCommand.RIGHT)) + " 이동  "
                 + KeyText.of(keys.keyFor(GameCommand.ROTATE)) + " 회전  "
-                + KeyText.of(keys.keyFor(GameCommand.DOWN)) + " 내리기  SPACE 바로 내리기  C 보관";
+                + KeyText.of(keys.keyFor(GameCommand.DOWN)) + " 내리기  "
+                + KeyText.of(keys.keyFor(GameCommand.HARD_DROP)) + " 바로 내리기  "
+                + KeyText.of(keys.keyFor(GameCommand.HOLD)) + " 보관";
     }
 
     // ---- 입력과 진행 ----
