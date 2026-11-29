@@ -1,0 +1,87 @@
+/* V12 Wall Siege A3 · 같은 PC 대전 설정 */
+.versus-setup-screen {
+    -fx-background-color: #120c0a;
+    -fx-background-image: url("wallsiege/bg-dusk-sky.png");
+    -fx-background-size: cover;
+    -fx-background-position: center bottom;
+    -fx-background-repeat: no-repeat;
+}
+.versus-setup-screen .setup-wall {
+    -fx-background-image: url("wallsiege/wall-front.png");
+    -fx-background-size: cover;
+    -fx-background-position: center bottom;
+    -fx-background-repeat: no-repeat;
+}
+.versus-setup-screen .setup-dim { -fx-background-color: rgba(18, 12, 10, 0.62); }
+.setup-title { -fx-text-fill: #f2e6d0; -fx-font-size: 38px; }
+.setup-eyebrow { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
+.setup-panel {
+    -fx-background-color: rgba(26, 20, 17, 0.92);
+    -fx-border-color: #6a5240;
+    -fx-border-width: 2;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 6, 0, 0, 6);
+}
+.setup-mode-versus { -fx-background-color: rgba(42, 20, 16, 0.92); }
+.setup-mode:selected { -fx-border-color: #e0b060; -fx-border-width: 3; }
+.setup-highlight { -fx-background-color: #8a6a4a; }
+.setup-tag {
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 13;
+    -fx-background-radius: 13;
+    -fx-text-fill: #b8a890;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+.setup-tag:selected { -fx-background-color: #8e2418; -fx-border-color: #e0b060; -fx-text-fill: #f2e6d0; }
+.setup-mode-title { -fx-text-fill: #f2e6d0; -fx-font-size: 26px; }
+.setup-mode-description { -fx-text-fill: #b8a890; -fx-font-size: 13px; }
+.setup-panel-title { -fx-text-fill: #e0b060; -fx-font-size: 13px; -fx-font-weight: bold; }
+.setup-chip {
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 16;
+    -fx-background-radius: 16;
+    -fx-text-fill: #b8a890;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.setup-chip:selected { -fx-background-color: #8e2418; -fx-border-color: #e0b060; -fx-text-fill: #f2e6d0; }
+.setup-player { -fx-text-fill: #f2e6d0; -fx-font-size: 15px; }
+.setup-key {
+    -fx-background-color: #2a211c;
+    -fx-border-color: rgba(184, 168, 144, 0.7);
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.6), 0, 0, 0, 2);
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.setup-key-caption { -fx-text-fill: #b8a890; -fx-font-size: 10px; }
+.setup-key-hint { -fx-text-fill: #b8a890; -fx-font-size: 12px; }
+.setup-note { -fx-text-fill: #b8a890; -fx-font-size: 13px; }
+.setup-secondary, .setup-start {
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 2;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 18px;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.setup-secondary:hover, .setup-secondary:focused { -fx-border-color: #e0b060; }
+.setup-start {
+    -fx-background-color: #8e2418;
+    -fx-border-color: #e0b060;
+    -fx-font-size: 22px;
+}

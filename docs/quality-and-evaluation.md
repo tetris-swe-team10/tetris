@@ -10,7 +10,7 @@
 | 검증 대상 | 구현 근거 | 자동 검증 후보 | 현재 정리의 한계 |
 | --- | --- | --- | --- |
 | 낙하·줄 삭제 점수·동시 삭제 보너스 | `StandardScoringPolicy`, `GameEngine` | `ScoringDifficultyTest` | 이번 작업 미실행 |
-| 난이도별 I 확률·추첨 구간 | `Difficulty`, `WeightedPieceGenerator` | `ScoringDifficultyTest.actualGameGeneratorMatchesAllDifficultyDistributions`, `weightedSelectionUsesEveryIntervalBoundary` | 기대값이 `Difficulty.weight()`에서 나옴. 가중치 12/10/8 자체의 명세 일치도 별도 확인 |
+| 난이도별 I 확률·추첨 구간 | `Difficulty`, `WeightedPieceGenerator` | `ScoringDifficultyTest.actualGameGeneratorMatchesAllDifficultyDistributions`, `weightedSelectionUsesEveryIntervalBoundary` | 기존 테스트 외 RequirementScoringProbabilityTest에서 1.2/7·1/7·0.8/7의 독립 기대값과 실제 분포를 검증(2026-11-28 보완) |
 | 기본 속도와 5줄 가속 | `DropSpeed`, `GameEngine` | `DropSpeedSettingsTest` | 설정/난이도 조합·최소 간격·점수 연동 확인 |
 | 모드·난이도별 기록 | `ScoreboardManager` | `ScoreboardGroupsTest`, `ScoreboardManagerTest` | 저장 파일의 호환·오류 경로도 포함 |
 | E / L / W | `game/item/`, `GameEngine` | `SmallBombTest`, `BombFlashTest`, `LineClearItemTest`, `WeightItemTest` | 아이템 간 연동은 `ItemIntegrationTest`에서 관련 사례 선택 |

@@ -64,6 +64,11 @@ public final class SettingsPanel extends VBox {
                         settings.isColorBlindMode(),
                         settings::setColorBlindMode),
                 createToggleSection(
+                        "화면 흔들림",
+                        "1인 게임에서 블록이 내려앉거나 줄이 지워질 때 화면을 위아래로 흔듭니다.",
+                        settings.isScreenShake(),
+                        settings::setScreenShake),
+                createToggleSection(
                         "데모 모드",
                         "ON이면 아래 지정한 줄 간격으로 아이템을 지급합니다.",
                         settings.isDemoMode(),

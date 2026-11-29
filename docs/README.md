@@ -10,6 +10,7 @@
 | 제안서·요청서·질문·동료 리뷰 절차 | [협업 안내](coordination/README.md) |
 | A/B/C 담당별 할 일·연동·현재 규칙 | [역할별 작업 시작점](tasks/README.md) |
 | 2차 아이템 평가용 요구사항 | [아이템 요구사항 명세](item-requirements.md) |
+| A 대전 평가 시연·실제 플레이·경계 테스트 | [A 평가 절차](tasks/A-evaluation.md) |
 | AI와 작업 시작·이슈·브랜치·리뷰 운영 | [AI 작업 지침](ai-guide.md), 루트 [AGENTS.md](../AGENTS.md) |
 | 시작·종료 요청 문장과 실행 절차 | [시작·종료 루틴](session-routines.md) |
 | 전체 기능·코드 위치·개발 환경 | [프로젝트 개요](project-overview.md) |
@@ -17,6 +18,7 @@
 | 기존 결정·해석·미결정 사항 | [결정 기록](coordination/decisions.md), [열린 질문](coordination/questions.md) |
 | 팀원 기록·다음 작업·인수인계 | [작업 현황](coordination/status.md) |
 | 3차 대전 모드 역할·담당 범위·인터페이스 | [3차 역할 분담](coordination/req3-roles.md) |
+| 두 PC P2P 연결 직접 확인(콘솔 데모) | [P2P 연결 확인](p2p-connection-check.md) |
 | 노션 내용 요약·29개 본문·이미지·CSV | [노션 자료 정리](notion/README.md) |
 
 ## 기능별 상세 명세
@@ -29,6 +31,8 @@
 | 작은 폭탄 E / 줄 삭제 L | [small-bomb.md](small-bomb.md), [line-clear-item.md](line-clear-item.md) |
 | 암전 B / 회전 잠금 K / 무게추 W | [blackout.md](blackout.md), [rotation-lock.md](rotation-lock.md), [weight-item.md](weight-item.md) |
 | 폰트·격자 / Windows 패키징 | [fonts.md](fonts.md), [distribution.md](distribution.md) |
+| 화면 흔들림·빛 효과(1인 게임) | [screen-effects.md](screen-effects.md) |
+| V12 Wall Siege 디자인 적용 | [wall-siege-theme.md](wall-siege-theme.md) |
 
 ## 자료를 판단하는 기준
 

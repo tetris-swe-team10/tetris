@@ -1,0 +1,241 @@
+package com.team10.tetris.p2p;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import javax.imageio.ImageIO;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import com.team10.tetris.game.Difficulty;
+import com.team10.tetris.game.GameCommand;
+import com.team10.tetris.game.versus.VersusConfig;
+import com.team10.tetris.game.versus.VersusRule;
+import com.team10.tetris.input.GameKeyBindings;
+import com.team10.tetris.net.LinkedFakeChannels;
+import com.team10.tetris.net.P2pGameLauncher;
+import com.team10.tetris.net.P2pRole;
+import com.team10.tetris.ui.CanvasBoardRenderer;
+
+import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
+
+/** P2P 게임 화면: 두 보드, 키 조작, 결과 → 대기실/첫 화면, 창 크기. 캡처는 build/ui-smoke/p2p-game-*.png */
+@Tag("ui")
+class P2pGameViewTest {
+
+    private interface Body {
+        void run() throws Exception;
+    }
+
+    private static void onFx(Body body) throws Exception {
+        try { Platform.startup(() -> Platform.setImplicitExit(false)); } catch (IllegalStateException ready) { }
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                body.run();
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                done.countDown();
+            }
+        });
+        assertTrue(done.await(60, TimeUnit.SECONDS));
+        if (failure.get() != null) throw new AssertionError(failure.get());
+    }
+
+    private static void press(Scene scene, KeyCode code) {
+        Node target = scene.getFocusOwner() == null ? scene.getRoot() : scene.getFocusOwner();
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, false, false, false));
+    }
+
+    private static void capture(Scene scene, String name) throws Exception {
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+        WritableImage image = scene.snapshot(null);
+        int w = (int) image.getWidth(), h = (int) image.getHeight();
+        BufferedImage png = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) png.setRGB(x, y, image.getPixelReader().getArgb(x, y));
+        Path out = Path.of("build/ui-smoke/p2p-game-" + name + ".png");
+        Files.createDirectories(out.getParent());
+        ImageIO.write(png, "png", out.toFile());
+    }
+
+    private static List<String> labels(Parent root) {
+        return root.lookupAll(".label").stream().map(node -> ((Label) node).getText()).toList();
+    }
+
+    private static void topOut(P2pMatch match) {
+        for (int i = 0; i < 200 && match.outcome().isEmpty() && !match.waitingForResult(); i++) {
+            match.handle(GameCommand.HARD_DROP);
+        }
+    }
+
+    @Test
+    void launcherShowsBothBoardsAndKeysMoveMyPiece() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.ITEM, Difficulty.NORMAL);
+                Scene scene = new Scene(new StackPane(), 960, 640);
+                stage.setScene(scene);
+                stage.show();
+                P2pMatch peer = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                peer.install();
+                new P2pGameScreenLauncher(scene::setRoot, GameKeyBindings.defaults(), false)
+                        .start(link.server(), P2pRole.SERVER, config, new P2pGameLauncher.Exit() {
+                            @Override public void returnToLobby() { }
+                            @Override public void returnToP2pStart() { }
+                        });
+                P2pGameView view = assertInstanceOf(P2pGameView.class, scene.getRoot());
+                view.applyCss();
+                view.layout();
+                view.redraw();
+                assertTrue(labels(view).contains("나 (서버)"));
+                assertTrue(labels(view).contains("상대 (클라이언트)"));
+                assertFalse(labels(view).contains("상대 화면을 기다리는 중"), "상대 첫 보드를 바로 받음");
+
+                view.requestFocus();
+                int before = peerViewOfMyColumn(peer);
+                press(scene, KeyCode.LEFT);
+                view.advanceFrame(P2pMatch.BOARD_SEND_INTERVAL_MS);
+                assertEquals(before - 1, peerViewOfMyColumn(peer), "←로 내 블록 이동, 상대 화면에도 반영");
+                capture(scene, "playing");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    private static int peerViewOfMyColumn(P2pMatch peer) {
+        return peer.opponentSnapshot().orElseThrow().currentBlock().col();
+    }
+
+    @Test
+    void resultShowsAndButtonReturnsToLobbyOrStart() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                server.install();
+                client.install();
+                AtomicInteger lobby = new AtomicInteger();
+                AtomicInteger start = new AtomicInteger();
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                        lobby::incrementAndGet, start::incrementAndGet);
+                Scene scene = new Scene(view, 960, 640);
+                stage.setScene(scene);
+                stage.show();
+
+                topOut(client);
+                view.redraw();
+                assertTrue(labels(view).stream().anyMatch(text -> text.endsWith("결과 확인 중…")));
+                server.advance(P2pMatch.TOP_OUT_GRACE_MS);
+                view.redraw();
+                assertTrue(labels(view).contains("패배"));
+                Button button = (Button) view.lookupAll(".button").stream()
+                        .filter(node -> ((Button) node).getText().replaceFirst("^▶ ", "").equals("대기실로")).findFirst().orElseThrow();
+                assertTrue(button.isVisible());
+                capture(scene, "result");
+
+                view.requestFocus();
+                press(scene, KeyCode.ENTER);
+                assertEquals(1, lobby.get(), "Enter로 대기실");
+
+                // 결과 창의 [처음 화면으로]도 눌러 볼 수 있다.
+                Button startButton = (Button) view.lookupAll(".button").stream()
+                        .filter(node -> ((Button) node).getText().equals("처음 화면으로")).findFirst().orElseThrow();
+                startButton.fire();
+                assertEquals(1, start.get());
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void disconnectDuringGameShowsMessage() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.HARD);
+                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                server.install();
+                P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                        () -> { }, () -> { });
+                Scene scene = new Scene(view, 960, 640);
+                stage.setScene(scene);
+                stage.show();
+                view.redraw();
+                assertTrue(labels(view).contains("상대 화면을 기다리는 중"));
+                assertTrue(labels(view).stream().anyMatch(text -> text.equals("02:00")));
+
+                link.client().close();
+                view.redraw();
+                assertTrue(labels(view).contains("상대와의 연결이 끊겼습니다."));
+                capture(scene, "disconnected");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void boardsFitAtEveryWindowSize() throws Exception {
+        onFx(() -> {
+            for (int[] size : new int[][] {{960, 640}, {1920, 1080}, {640, 480}}) {
+                Stage stage = new Stage();
+                try {
+                    LinkedFakeChannels link = new LinkedFakeChannels();
+                    VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                    P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                    P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                    server.install();
+                    client.install();
+                    P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                            () -> { }, () -> { });
+                    Scene scene = new Scene(view, size[0], size[1]);
+                    stage.setScene(scene);
+                    stage.show();
+                    view.applyCss();
+                    view.layout();
+                    view.redraw();
+                    String name = size[0] + "x" + size[1];
+                    for (Node canvas : view.lookupAll(".canvas")) {
+                        var b = canvas.localToScene(canvas.getBoundsInLocal());
+                        assertTrue(b.getMaxX() <= size[0] + 1, name + " 가로 범위");
+                    }
+                    capture(scene, name);
+                } finally {
+                    stage.close();
+                }
+            }
+        });
+    }
+}
