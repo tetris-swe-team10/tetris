@@ -6,7 +6,9 @@ Windows 11 x64 배포 ZIP 생성: `./gradlew.bat :app:packageWindowsZip`
 
 결과: `app/build/distributions/Tetris-Windows-x64.zip`. 전체를 압축 해제한 후 `Tetris/Tetris.exe`를 실행합니다.
 아이콘과 전용 Java 21 런타임이 포함되므로 받는 사람은 Java를 설치하지 않아도 됩니다.
-패키지 자동 검증: `./gradlew.bat :app:verifyWindowsPackage`. [배포 방법](docs/distribution.md)
+macOS·Linux에서는 해당 OS에서 `bash gradlew :app:packageZip`을 실행합니다. macOS ZIP을 풀고 Finder에서 `Tetris.app`을 엽니다.
+
+Windows 패키지 자동 검증: `./gradlew.bat :app:verifyWindowsPackage`. [배포 방법](docs/distribution.md)
 
 프로젝트 관리·AI 작업 기준은 [문서 지도](docs/README.md)에서 시작합니다.
 사람과 AI의 읽는 순서·역할별 요청·리뷰 후 병합 기준은 [read.md](read.md)에 있습니다.

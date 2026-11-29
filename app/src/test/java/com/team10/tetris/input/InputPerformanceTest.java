@@ -28,7 +28,7 @@ import javafx.scene.input.KeyCode;
 @Tag("nfr")
 class InputPerformanceTest {
     private static final long ONE_SECOND_NS = 1_000_000_000L;
-    private static final int INPUTS_PER_RATE = 4;
+    private static final int INPUTS_PER_RATE = 6;
 
     @Test
     @DisplayName("2-12: 초당 1·2·3회로 반복한 아래 키 입력이 모두 한 칸씩 반영된다")
