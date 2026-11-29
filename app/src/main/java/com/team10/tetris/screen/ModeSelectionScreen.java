@@ -19,7 +19,6 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -155,8 +154,7 @@ public final class ModeSelectionScreen extends BorderPane {
             pictogram.setFitWidth(28);
             pictogram.setFitHeight(28);
             pictogram.setPreserveRatio(true);
-            Label slot = new Label(items[i][0], pictogram);
-            slot.setContentDisplay(ContentDisplay.TOP);
+            Label slot = new Label("", pictogram);
             slot.setAccessibleText(items[i][0] + " " + items[i][1]);
             slot.getStyleClass().add("mode-item-slot");
             slot.setMinSize(64, 84);

@@ -213,7 +213,7 @@ class GameFlowTest {
             try {
                 view.redraw();
                 assertEquals(10, engine.getTotalClearedLines());
-                assertTrue(((Label) view.lookup("#next-item-description")).getText().contains("E 작은 폭탄"));
+                assertTrue(((Label) view.lookup("#next-item-description")).getText().startsWith("작은 폭탄"));
                 capture(scene, "small-bomb-next");
                 view.setColorBlindMode(true);
                 capture(scene, "small-bomb-next-colorblind");

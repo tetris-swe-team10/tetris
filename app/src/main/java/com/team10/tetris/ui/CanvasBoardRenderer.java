@@ -240,10 +240,10 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         }
     }
 
-    /** 문자와 명암 테두리로 구분해 일반·색맹 팔레트 모두에서 읽을 수 있게 한다. */
+    /** 명암 테두리 안에 아이템 그림을 표시하고, 등록되지 않은 아이템은 식별 문자를 쓴다. */
     private static void drawItemMarker(GraphicsContext gc, double x, double y, double size, String symbol) {
         gc.save();
-        var pictogram = size >= 16 ? ItemPictogram.image(symbol) : null;
+        var pictogram = ItemPictogram.image(symbol);
         double inset = Math.min(3, size * 0.10);
         gc.setFill(Color.web("#111827"));
         gc.fillRoundRect(x + inset, y + inset, size - 2 * inset, size - 2 * inset, 4, 4);
@@ -251,14 +251,15 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         gc.setLineWidth(1);
         gc.strokeRoundRect(x + inset, y + inset, size - 2 * inset, size - 2 * inset, 4, 4);
         if (pictogram != null) {
-            double iconSize = size * 0.40;
-            gc.drawImage(pictogram, x + (size - iconSize) / 2, y + size * 0.13, iconSize, iconSize);
+            double iconSize = size * 0.58;
+            gc.drawImage(pictogram, x + (size - iconSize) / 2, y + (size - iconSize) / 2, iconSize, iconSize);
+        } else {
+            gc.setFill(Color.WHITE);
+            gc.setFont(AppFonts.bold(size * 0.64));
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setTextBaseline(VPos.CENTER);
+            gc.fillText(symbol, x + size / 2, y + size / 2, size - 2 * inset);
         }
-        gc.setFill(Color.WHITE);
-        gc.setFont(AppFonts.bold(size * (pictogram == null ? 0.64 : 0.42)));
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.setTextBaseline(VPos.CENTER);
-        gc.fillText(symbol, x + size / 2, y + size * (pictogram == null ? 0.50 : 0.72), size - 2 * inset);
         gc.restore();
     }
 

@@ -61,9 +61,6 @@
     -fx-border-style: dashed;
     -fx-border-radius: 4;
     -fx-background-radius: 4;
-    -fx-text-fill: #e0b060;
-    -fx-font-size: 16px;
-    -fx-font-weight: bold;
 }
 .mode-item-name { -fx-text-fill: #b8a890; -fx-font-size: 11px; -fx-font-weight: bold; }
 .mode-start, .mode-footer-button {

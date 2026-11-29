@@ -417,7 +417,7 @@ public class GameView extends BorderPane {
         speedFill.relocate(0.5, 0.5 + 327 - speedFill.getPrefHeight());
         linesLabel.setText(String.format("%02d", snapshot.totalClearedLines()));
         var nextItem = snapshot.nextBlock().item();
-        itemLabel.setText(nextItem == null ? "" : nextItem.symbol() + " " + nextItem.description());
+        itemLabel.setText(nextItem == null ? "" : nextItem.description());
         var pictogram = nextItem == null ? null : ItemPictogram.image(nextItem.symbol());
         nextItemPictogram.setImage(pictogram);
         itemLabel.setGraphic(pictogram == null ? null : nextItemPictogram);
