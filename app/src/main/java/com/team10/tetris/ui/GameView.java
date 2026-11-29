@@ -57,6 +57,7 @@ public class GameView extends BorderPane {
     private final Label speedLabel = new Label();
     private final Region statusDot = new Region();
     private final Pane controlRows = new Pane();
+    private Label holdPanelKey, holdKeyHint;
     private Pane controlsPanel, demoPanel, itemPanel, modalLayer, characterLayer;
     private final Label modeLabel = new Label();
     private final javafx.scene.layout.Pane speedGauge = new javafx.scene.layout.Pane();
@@ -245,7 +246,9 @@ public class GameView extends BorderPane {
         holdNote.setPrefWidth(320);
         holdNote.setAlignment(Pos.CENTER);
         holdNote.setStyle("-fx-font-size: 11px;");
-        Pane holdPanel = panel(800, 206, 320, 150, text("HOLD", "v13-cap", 18, 14), keycap("C", 274, 10, 30),
+        Label holdPanelKey = keycap("C", 274, 10, 30);
+        this.holdPanelKey = holdPanelKey;
+        Pane holdPanel = panel(800, 206, 320, 150, text("HOLD", "v13-cap", 18, 14), holdPanelKey,
                 holdCanvas, holdNote);
 
         modeLabel.setId("current-mode");
@@ -288,9 +291,12 @@ public class GameView extends BorderPane {
         }
         resultButton.relocate(800, 600);
         settingsButton.relocate(966, 600);
+        Label holdKeyHint = keycap("C", 966, 664, 30);
+        this.holdKeyHint = holdKeyHint;
+        refreshControls();
         Node escKey = keycap("ESC", 800, 664, 44);
         Label escHint = text("설정 · 일시정지", "v13-body", 854, 668);
-        Node holdKey = keycap("C", 966, 664, 30);
+        Node holdKey = holdKeyHint;
         Label holdHint = text("보관", "v13-body", 1006, 668);
 
         Region sky = new Region();
@@ -652,7 +658,9 @@ public class GameView extends BorderPane {
         var bindings = gameSettings == null ? GameKeyBindings.defaults() : gameSettings.getKeyBindings();
         controlRows.getChildren().clear();
         controlRows.setMouseTransparent(true);
-        String[][] fixed = {{"SPACE", "바로 내리기"}, {"C", "보관 (HOLD)"}, {"ESC", "설정 · 일시정지"}};
+        String[][] fixed = {{"ESC", "설정 · 일시정지"}};
+        String holdKey = KeyText.of(bindings.keyFor(GameCommand.HOLD));
+        if (holdPanelKey != null) { holdPanelKey.setText(holdKey); holdKeyHint.setText(holdKey); }
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         for (GameCommand action : GameKeyBindings.ACTIONS)
             rows.add(new String[] {KeyText.of(bindings.keyFor(action)), GameKeyBindings.label(action)});
