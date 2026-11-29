@@ -55,6 +55,7 @@ public final class P2pGameView extends BorderPane {
     private final GameKeyBindings keys;
     private final Runnable onBackToLobby;
     private final Runnable onLeaveAfterDisconnect;
+    private final com.team10.tetris.chat.ChatPanel chat;
     private final Canvas[] boards = {new Canvas(240, 480), new Canvas(160, 320)};
     private final com.team10.tetris.ui.ScreenShake shake = new com.team10.tetris.ui.ScreenShake();
     private final com.team10.tetris.ui.GlowPulse glow = new com.team10.tetris.ui.GlowPulse();
@@ -94,7 +95,14 @@ public final class P2pGameView extends BorderPane {
 
     public P2pGameView(P2pMatch match, BoardRenderer renderer, GameKeyBindings keys,
             Runnable onBackToLobby, Runnable onLeaveAfterDisconnect) {
+        this(match, renderer, keys, onBackToLobby, onLeaveAfterDisconnect, null);
+    }
+
+    /** @param chatSession 있으면 아래쪽에 채팅을 둔다. Enter로 입력을 열고 F1~F6으로 이모티콘을 보낸다 */
+    public P2pGameView(P2pMatch match, BoardRenderer renderer, GameKeyBindings keys,
+            Runnable onBackToLobby, Runnable onLeaveAfterDisconnect, com.team10.tetris.chat.ChatSession chatSession) {
         this.match = Objects.requireNonNull(match);
+        this.chat = chatSession == null ? null : com.team10.tetris.chat.ChatPanel.game(chatSession, this::requestFocus);
         this.renderer = Objects.requireNonNull(renderer);
         this.keys = Objects.requireNonNull(keys);
         this.onBackToLobby = Objects.requireNonNull(onBackToLobby);
@@ -153,6 +161,7 @@ public final class P2pGameView extends BorderPane {
                 lagWarning, controls, note, attackFx));
         seenSentAttack = match.sentAttackSeq();
         seenReceivedAttack = match.receivedAttackSeq();
+        if (chat != null) nodes.add(at(chat, 412, 506));
 
         Region sky = new Region();
         sky.getStyleClass().add("p2p-sky");
@@ -301,6 +310,7 @@ public final class P2pGameView extends BorderPane {
     }
 
     private void onKeyPressed(KeyEvent event) {
+        if (chat != null && match.result().isEmpty() && !(finishClip != null && finishClip.playing()) && handleChatKey(event)) return;
         if (finishClip != null && finishClip.playing()) {
             if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE) finishClip.skip();
             event.consume();
@@ -324,6 +334,32 @@ public final class P2pGameView extends BorderPane {
         }
         redraw();
         event.consume();
+    }
+
+    /** 채팅 키 처리. 입력 중이면 글자는 입력칸에 맡기고 게임 조작은 막는다. 이 화면이 처리했으면 true. */
+    private boolean handleChatKey(KeyEvent event) {
+        KeyCode code = event.getCode();
+        if (chat.isTyping()) {
+            if (code == KeyCode.ESCAPE) {
+                chat.close();
+                event.consume();
+            }
+            return true; // Enter는 입력칸이 보내고, 나머지 키는 입력칸이 받는다
+        }
+        int emoji = com.team10.tetris.chat.ChatPanel.emojiIndexOf(code);
+        if (emoji >= 0) {
+            chat.sendEmoji(emoji);
+            event.consume();
+            return true;
+        }
+        if (code == KeyCode.ENTER) {
+            held.clear();
+            repeatAfterMs.clear();
+            chat.open();
+            event.consume();
+            return true;
+        }
+        return false;
     }
 
     private Optional<GameCommand> commandFor(KeyEvent event) {

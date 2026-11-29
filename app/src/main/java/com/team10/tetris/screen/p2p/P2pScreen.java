@@ -68,6 +68,11 @@ abstract class P2pScreen extends BorderPane {
     /** Esc·뒤로 버튼. */
     protected abstract void goBack();
 
+    /** 글자를 입력 중이 아닐 때 화면이 따로 처리할 키. 처리했으면 true. */
+    protected boolean onExtraKey(KeyEvent event) {
+        return false;
+    }
+
     /** 화면을 그린 뒤 먼저 포커스를 줄 노드. 없으면 첫 버튼. */
     protected Node preferredFocus() {
         return null;
@@ -76,8 +81,17 @@ abstract class P2pScreen extends BorderPane {
     /** 현재 상태로 다시 그린다. */
     protected final void render() {
         navigation.clear();
+        // 채팅 입력 중에 상대가 준비를 바꿔 다시 그려도 입력칸 포커스를 유지한다.
+        Node owner = getScene() == null ? null : getScene().getFocusOwner();
+        boolean typingChat = owner instanceof TextField field && field.getProperties().containsKey("chat");
         layer.getChildren().setAll(build());
-        if (getScene() != null) focusDefault();
+        if (getScene() == null) return;
+        if (typingChat) {
+            owner.requestFocus();
+            ((TextField) owner).end();
+        } else {
+            focusDefault();
+        }
     }
 
     /** 화면을 붙인 뒤 기본 포커스를 둔다. */
@@ -198,7 +212,13 @@ abstract class P2pScreen extends BorderPane {
         KeyCode code = event.getCode();
         boolean typing = getScene() != null && getScene().getFocusOwner() instanceof TextField;
         if (code == KeyCode.ESCAPE) {
-            goBack();
+            // 채팅 입력 중 Esc는 입력만 끝낸다(대기실에서 나가지 않는다).
+            if (typing && getScene().getFocusOwner().getProperties().containsKey("chat")) requestFocus();
+            else goBack();
+            event.consume();
+            return;
+        }
+        if (!typing && onExtraKey(event)) {
             event.consume();
             return;
         }
