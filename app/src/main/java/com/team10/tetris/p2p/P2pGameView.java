@@ -90,6 +90,7 @@ public final class P2pGameView extends BorderPane {
     private final Map<KeyCode, Integer> repeatAfterMs = new HashMap<>();
     private final AnimationTimer timer;
     private java.util.function.Consumer<P2pMatch.Outcome> onOutcome = outcome -> { };
+    private java.util.function.IntConsumer onFinalScore = score -> { };
     private boolean outcomeReported;
     private boolean overlayShown;
     private DesignStage designStage;
@@ -250,6 +251,11 @@ public final class P2pGameView extends BorderPane {
     /** 승패가 정해진 순간 한 번만 결과를 전달한다(도전과제 기록용). */
     public void setOnOutcome(java.util.function.Consumer<P2pMatch.Outcome> onOutcome) {
         this.onOutcome = Objects.requireNonNull(onOutcome);
+    }
+
+    /** 결과가 정해질 때 내 최종 점수를 한 번 전달한다(상점 점수 적립용). 승패와 상관없이 낸다. */
+    public void setOnFinalScore(java.util.function.IntConsumer onFinalScore) {
+        this.onFinalScore = Objects.requireNonNull(onFinalScore);
     }
 
     private Pane sidePanel(String title, Canvas canvas, double x, double y) {
@@ -493,6 +499,7 @@ public final class P2pGameView extends BorderPane {
         if (outcome.isPresent() && !outcomeReported) {
             outcomeReported = true;
             onOutcome.accept(outcome.get());
+            onFinalScore.accept(mine.score());
         }
         if (outcome.isPresent() && !overlayShown) {
             overlayShown = true;

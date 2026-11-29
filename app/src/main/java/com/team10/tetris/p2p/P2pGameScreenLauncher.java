@@ -26,6 +26,7 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
     private final GameKeyBindings keys;
     private final boolean colorBlind;
     private final Consumer<P2pMatch.Outcome> onOutcome;
+    private java.util.function.IntConsumer onFinalScore = score -> { };
     private final com.team10.tetris.chat.ChatSession chat;
     private java.util.function.IntSupplier attackVolume = () -> 100;
     private java.util.function.IntSupplier effectVolume = () -> 100;
@@ -74,6 +75,12 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
         return this;
     }
 
+    /** 결과가 정해질 때 내 최종 점수를 받는다(상점 점수 적립용). */
+    public P2pGameScreenLauncher withFinalScore(java.util.function.IntConsumer onFinalScore) {
+        this.onFinalScore = Objects.requireNonNull(onFinalScore);
+        return this;
+    }
+
     @Override
     public void start(ConnectionChannel channel, P2pRole role, VersusConfig config, Exit exit) {
         P2pMatch match = new P2pMatch(channel, role, config);
@@ -82,6 +89,7 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
         renderer.setPalette(BlockPalette.of(colorBlind));
         P2pGameView view = new P2pGameView(match, renderer, keys, exit::returnToLobby, exit::returnToP2pStart, chat);
         view.setOnOutcome(onOutcome);
+        view.setOnFinalScore(onFinalScore);
         view.setAttackVolume(attackVolume);
         view.setEffectVolume(effectVolume);
         view.setScreenShake(screenShake);
