@@ -19,6 +19,7 @@ import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.HBox;
@@ -45,6 +46,7 @@ public class GameView extends BorderPane {
     private final Label penaltyLabel = new Label();
     private final Label demoLabel = new Label();
     private final Label itemLabel = new Label();
+    private final ImageView nextItemPictogram = new ImageView();
 
     private final Button resultButton = new Button("결과 보기");
     private final Label difficultyLabel = new Label();
@@ -150,6 +152,9 @@ public class GameView extends BorderPane {
         nextCanvas.relocate(660, 64);
         itemLabel.setId("next-item-description");
         itemLabel.setWrapText(true);
+        nextItemPictogram.setFitWidth(16);
+        nextItemPictogram.setFitHeight(16);
+        nextItemPictogram.setPreserveRatio(true);
         itemLabel.setPrefWidth(250);
         itemLabel.getStyleClass().add("game-note");
         itemLabel.relocate(660, 276);
@@ -412,7 +417,10 @@ public class GameView extends BorderPane {
         speedFill.relocate(0.5, 0.5 + 327 - speedFill.getPrefHeight());
         linesLabel.setText(String.format("%02d", snapshot.totalClearedLines()));
         var nextItem = snapshot.nextBlock().item();
-        itemLabel.setText(nextItem == null ? "" : nextItem.symbol() + " " + nextItem.description());
+        itemLabel.setText(nextItem == null ? "" : nextItem.description());
+        var pictogram = nextItem == null ? null : ItemPictogram.image(nextItem.symbol());
+        nextItemPictogram.setImage(pictogram);
+        itemLabel.setGraphic(pictogram == null ? null : nextItemPictogram);
         itemLabel.setVisible(nextItem != null);
         itemLabel.setManaged(nextItem != null);
         nextCanvas.setAccessibleText(nextItem == null ? "다음 블록 " + snapshot.nextBlock().type()
