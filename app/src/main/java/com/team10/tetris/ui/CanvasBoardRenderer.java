@@ -25,6 +25,9 @@ public final class CanvasBoardRenderer implements BoardRenderer {
     private static final double PATTERN_LINE_WIDTH = 1.75;
     private static final double OUTLINE_WIDTH = 1.5;
     private static final int PREVIEW_CELLS = 5;
+    private static final double BEVEL_RATIO = 0.1;
+    private static final Color BEVEL_LIGHT = Color.rgb(255, 255, 255, 0.38);
+    private static final Color BEVEL_DARK = Color.rgb(0, 0, 0, 0.34);
 
     static final Color BOARD_BACKGROUND = Color.web("#120C0A");
     static final Color BLACKOUT_BACKGROUND = Color.web("#010205");
@@ -293,7 +296,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         drawBlock(gc, x, y, size, style);
     }
 
-    // 블록 한 칸: 채우기 → 무늬 → 외곽선
+    // 블록 한 칸: 채우기 → 무늬 → 입체 테두리(V13: 윗·왼쪽 밝게, 아래·오른쪽 어둡게) → 외곽선
     private static void drawBlock(GraphicsContext gc, double x, double y, double size, BlockStyle style) {
         gc.setFill(style.fill());
         gc.fillRect(x, y, size, size);
@@ -311,10 +314,29 @@ public final class CanvasBoardRenderer implements BoardRenderer {
             gc.restore();
         }
 
+        drawBevel(gc, x, y, size);
+
         gc.setStroke(BlockPalette.OUTLINE);
         gc.setLineWidth(OUTLINE_WIDTH);
         gc.strokeRect(x + OUTLINE_WIDTH / 2, y + OUTLINE_WIDTH / 2, size - OUTLINE_WIDTH, size - OUTLINE_WIDTH);
         gc.setLineWidth(1);
+    }
+
+    /**
+     * V13 블록의 입체감: 외곽선 안쪽 가장자리에 윗·왼쪽은 밝은 띠, 아래·오른쪽은 어두운 띠를 얹는다.
+     * 반투명이라 어떤 팔레트(색맹 모드 무늬 포함)의 색과 무늬도 그대로 읽힌다. 띠 폭은 칸 크기에 비례해(약 10%) 작은 NEXT·HOLD 칸에서도 보인다.
+     */
+    private static void drawBevel(GraphicsContext gc, double x, double y, double size) {
+        double inner = size - 2 * OUTLINE_WIDTH;
+        if (inner <= 4) return; // 너무 작은 칸은 생략
+        double band = Math.max(1, inner * BEVEL_RATIO);
+        double left = x + OUTLINE_WIDTH, top = y + OUTLINE_WIDTH;
+        gc.setFill(BEVEL_LIGHT);
+        gc.fillRect(left, top, inner, band);
+        gc.fillRect(left, top + band, band, inner - band);
+        gc.setFill(BEVEL_DARK);
+        gc.fillRect(left + band, top + inner - band, inner - band, band);
+        gc.fillRect(left + inner - band, top + band, band, inner - 2 * band);
     }
 
     // 무늬는 화면 기준으로 그려서 블록이 회전해도 방향이 바뀌지 않음
