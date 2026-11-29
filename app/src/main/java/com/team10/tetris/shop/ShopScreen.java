@@ -100,6 +100,7 @@ public final class ShopScreen extends BorderPane {
         backgrounds.setOnAction(event -> selectCategory(Category.BACKGROUNDS));
         characters.setOnAction(event -> selectCategory(Category.CHARACTERS));
         back.setOnAction(event -> onBack.run());
+        status.setId("shop-status");
         action.setId("shop-action");
         action.setOnAction(event -> act());
         message.setId("shop-message");
@@ -189,7 +190,7 @@ public final class ShopScreen extends BorderPane {
         description.relocate(18, previewHeight + 88);
         status.relocate(detailWidth - 174, previewHeight + 56);
         size(action, 156, 40);
-        action.relocate(detailWidth - 174, previewHeight + (narrow ? 68 : 79));
+        action.relocate(detailWidth - 174, previewHeight + 79);
         list.relocate(narrow ? PADDING : 574, narrow ? 458 : 116);
         for (Product product : products) {
             size(product.row(), narrow ? 560 : 346, narrow ? 48 : 60);

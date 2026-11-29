@@ -131,6 +131,13 @@ class ShopScreenUiTest {
                     assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= dimensions[0] + 1, bounds.toString());
                     assertTrue(bounds.getMinY() >= 0 && bounds.getMaxY() <= dimensions[1] + 1, bounds.toString());
                 }
+                ((Button) root.lookup("#shop-item-midnight")).fire();
+                root.layout();
+                var status = root.lookup("#shop-status");
+                var action = root.lookup("#shop-action");
+                assertTrue(status.localToScene(status.getBoundsInLocal()).getMaxY()
+                        < action.localToScene(action.getBoundsInLocal()).getMinY(),
+                        "상품 상태와 버튼 사이에 여백이 있어야 한다");
                 if (dimensions[0] == 640) capture(resized, "shop-portrait");
             }
         });
