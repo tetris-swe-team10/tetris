@@ -1,11 +1,15 @@
 package com.team10.tetris.settings;
 
+import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.Tetromino;
 import com.team10.tetris.game.TetrominoType;
 
+import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.CanvasBoardRenderer;
+import com.team10.tetris.ui.KeyText;
 
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Label;
@@ -15,6 +19,8 @@ import javafx.scene.layout.VBox;
 
 /** Block and keyboard reference alongside the settings list. */
 final class SettingsPreview extends VBox {
+    private final VBox gameKeys = new VBox();
+
     SettingsPreview(GameSettings settings) {
         super(8);
         getStyleClass().addAll("settings-panel", "settings-preview");
@@ -25,12 +31,32 @@ final class SettingsPreview extends VBox {
                 label("블록 미리보기", "settings-section-title"),
                 blocks(settings),
                 new Separator(),
-                label("KEYS", "settings-eyebrow"),
-                key("↑ ↓", "항목 이동"), key("← →", "옵션 이동"),
-                key("Enter", "선택 · 확정"), key("ESC", "뒤로"));
-        Label note = label("키를 바꾼 뒤 「설정 저장」을 눌러야 재실행 후에도 유지됩니다.", "settings-description");
+                label("GAME KEYS", "settings-eyebrow"),
+                gameKeys);
+        gameKeys.setSpacing(8);
+        refreshGameKeys(settings.getKeyBindings());
+        // 설정 객체는 앱이 켜져 있는 동안 계속 살아 있으므로, 화면에 붙어 있는 동안만 변경 알림을 받는다(화면을 열 때마다 쌓이지 않게).
+        ChangeListener<GameKeyBindings> follow = (observable, previous, keys) -> refreshGameKeys(keys);
+        sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (scene == null) {
+                settings.keyBindingsProperty().removeListener(follow);
+            } else {
+                settings.keyBindingsProperty().addListener(follow);
+                refreshGameKeys(settings.getKeyBindings());
+            }
+        });
+        Label note = label("「키 변경」으로 바꾸면 여기에 바로 보입니다. 「설정 저장」을 눌러야 재실행 후에도 유지됩니다.", "settings-description");
         note.setWrapText(true);
         getChildren().add(note);
+    }
+
+    /** 지금 설정된 게임 조작 키와 고정 키를 보여 준다. 키를 바꾸면 바로 갱신된다. */
+    private void refreshGameKeys(GameKeyBindings keys) {
+        gameKeys.getChildren().clear();
+        for (GameCommand action : GameKeyBindings.ACTIONS) {
+            gameKeys.getChildren().add(key(KeyText.of(keys.keyFor(action)), GameKeyBindings.label(action)));
+        }
+        gameKeys.getChildren().add(key("ESC", "일시정지"));
     }
 
     private static VBox blocks(GameSettings settings) {

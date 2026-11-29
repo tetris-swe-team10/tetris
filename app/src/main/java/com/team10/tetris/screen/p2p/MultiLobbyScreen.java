@@ -86,6 +86,10 @@ public final class MultiLobbyScreen extends P2pScreen {
             panel.getChildren().add(at(label("방 주소 (참가자에게 알려 주세요)", "p2p-card-overline"), 22, y));
             String address = addresses.isEmpty() ? "주소 확인 실패" : addresses.get(0).address();
             panel.getChildren().add(at(label(address, "p2p-setting-value"), 22, y + 20));
+            if (flow.roomCode() != null) {
+                panel.getChildren().add(at(label("방 코드", "p2p-card-overline"), 290, y));
+                panel.getChildren().add(at(label(flow.roomCode(), "p2p-setting-value"), 290, y + 20));
+            }
             panel.getChildren().add(at(label("포트 " + flow.hostingPort()
                     + (addresses.size() > 1 ? " · 다른 주소: " + addresses.get(1).address() : ""), "p2p-help"), 22, y + 58));
             y = 102;

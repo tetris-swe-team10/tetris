@@ -90,6 +90,11 @@ public final class MultiLobbyFlow {
         return server != null || me().map(PlayerInfo::host).orElse(false);
     }
 
+    /** 방장이 연 서버의 방 코드. 손님이면 null. */
+    public String roomCode() {
+        return server == null ? null : server.roomCode();
+    }
+
     /** 방장이 연 서버의 포트. 서버를 모르면 기본 포트. */
     public int hostingPort() {
         return server == null ? MultiProtocol.DEFAULT_PORT : server.port();

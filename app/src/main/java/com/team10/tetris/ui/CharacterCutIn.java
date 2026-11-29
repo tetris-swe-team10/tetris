@@ -7,8 +7,10 @@ import javafx.scene.image.ImageView;
 /** 게임 루프 시간으로만 움직여 일시정지·화면 이탈 시 함께 멈춘다. */
 final class CharacterCutIn extends ImageView {
     static final int SLIDE_MS = 350, HOLD_MS = 2000;
-    private static final double SIZE = 260, LEFT = 16;
+    private static final double SIZE = 260, LEFT = 16, PORTRAIT_WIDTH = 640, PORTRAIT_RIGHT = 500;
     private int elapsed;
+    /** 세로 화면에서는 오른쪽에서 나오고 그림을 좌우로 뒤집어 안쪽(왼쪽)을 보게 한다. */
+    private boolean portrait;
 
     CharacterCutIn() {
         this("/com/team10/tetris/images/levi.png");
@@ -22,7 +24,7 @@ final class CharacterCutIn extends ImageView {
         setManaged(false);
         setMouseTransparent(true);
         setAccessibleText("4줄 이상 삭제 축하 캐릭터");
-        relocate(LEFT, 364);
+        relocate(LEFT, 460);
         setVisible(false);
     }
 
@@ -34,7 +36,7 @@ final class CharacterCutIn extends ImageView {
     void play() {
         if (getImage() == null) return;
         elapsed = 0;
-        setTranslateX(-getFitWidth() - getLayoutX());
+        setTranslateX(offscreen());
         setVisible(true);
     }
 
@@ -45,15 +47,22 @@ final class CharacterCutIn extends ImageView {
         if (elapsed < SLIDE_MS) hidden = 1 - ease((double) elapsed / SLIDE_MS);
         else if (elapsed < SLIDE_MS + HOLD_MS) hidden = 0;
         else hidden = ease((double) (elapsed - SLIDE_MS - HOLD_MS) / SLIDE_MS);
-        setTranslateX(-(getFitWidth() + getLayoutX()) * hidden);
+        setTranslateX(offscreen() * hidden);
         if (elapsed == 2 * SLIDE_MS + HOLD_MS) setVisible(false);
     }
 
     void layoutFor(boolean portrait) {
+        this.portrait = portrait;
         setFitWidth(portrait ? 128 : SIZE);
         setFitHeight(portrait ? 128 : SIZE);
-        relocate(portrait ? 388 : LEFT, portrait ? 766 : 364);
+        setScaleX(portrait ? -1 : 1);
+        relocate(portrait ? PORTRAIT_RIGHT : LEFT, portrait ? 766 : 460);
         if (isVisible()) advance(0);
+    }
+
+    /** 화면 밖에 숨었을 때의 가로 이동량: 가로 화면은 왼쪽으로, 세로 화면은 오른쪽으로 나간다. */
+    private double offscreen() {
+        return portrait ? PORTRAIT_WIDTH - getLayoutX() : -(getFitWidth() + getLayoutX());
     }
 
     private static double ease(double t) { return t * t * (3 - 2 * t); }

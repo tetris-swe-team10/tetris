@@ -5,26 +5,27 @@ import java.util.Optional;
 
 import com.team10.tetris.profile.GuestProfile;
 
-/**
- * 기존 배경 스킨과 사용자 제공 이미지의 구매형 캐릭터 목록. 캐릭터 가격은 우선 5,000점이다.
- * 목록에 없는 id는 기본 스킨으로 본다.
- */
+/** 1인 게임 배경과 4줄 삭제 캐릭터 상품. 저장된 스킨 ID를 유지한다. */
 public final class SkinCatalog {
-    public static final Skin DEFAULT = new Skin(GuestProfile.DEFAULT_SKIN, "기본", "기본 배경 · 캐릭터 미장착", 0, null, 0);
-    public static final int CHARACTER_PRICE = 5000; // 사용자 가격 미지정: 첫 구현 기본값
+    public static final Skin DEFAULT = new Skin(GuestProfile.DEFAULT_SKIN, "기본", "기존 석양 성벽", 0, null, null);
+    public static final int CHARACTER_PRICE = 5000;
 
     private static final List<Skin> ALL = List.of(
             DEFAULT,
-            new Skin("crimson-dusk", "붉은 노을", "성벽이 붉게 물드는 저녁 하늘.", 1000, "#c2402a", 0.24),
-            new Skin("midnight", "한밤 성벽", "푸른 밤공기가 감도는 어두운 성벽.", 1000, "#2a4fa0", 0.32),
-            new Skin("forest", "숲의 성벽", "이끼 낀 초록빛 성벽.", 2500, "#2f8a4a", 0.26),
-            new Skin("golden-hour", "황금 노을", "금빛으로 번지는 해질녘.", 4000, "#d4a020", 0.26),
-            character("levi", "리바이"), character("annie", "애니"), character("mikasa", "미카사"),
+            theme("crimson-dusk", "붉은 노을", "붉은 사암 아치가 있는 협곡", 1000),
+            theme("midnight", "한밤 성벽", "달빛이 비치는 항구 요새", 1000),
+            theme("forest", "숲의 성벽", "안개 낀 숲과 이끼 덮인 유적", 2500),
+            theme("golden-hour", "황금 노을", "황금빛 구름 위에 자리한 산성", 4000),
+            // 기존 구매 ID·이미지 경로를 유지하고 표시 이름과 이미지를 엘빈으로 교체한다.
+            character("levi", "리바이"), character("annie", "엘빈"), character("mikasa", "미카사"),
             character("hange", "한지"), character("eren", "에렌"));
 
+    private static Skin theme(String id, String name, String description, int price) {
+        return new Skin(id, name, description, price, "/com/team10/tetris/wallsiege/themes/" + id + ".png", null);
+    }
+
     private static Skin character(String id, String name) {
-        return new Skin(id, name, "4줄 삭제 시 등장", CHARACTER_PRICE, null, 0,
-                "/com/team10/tetris/images/" + id + ".png");
+        return new Skin(id, name, "4줄 삭제 시 등장", CHARACTER_PRICE, null, "/com/team10/tetris/images/" + id + ".png");
     }
 
     private SkinCatalog() { }

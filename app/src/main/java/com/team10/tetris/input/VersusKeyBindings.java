@@ -51,12 +51,7 @@ public final class VersusKeyBindings {
     private static String id(Input input) { return input.player()+"."+input.command(); }
     public void save(Path path) throws IOException {
         Properties p = new Properties(); keys.forEach((input,key)->p.setProperty(id(input),key.name()));
-        Files.createDirectories(path.toAbsolutePath().getParent());
-        Path temp = Files.createTempFile(path.toAbsolutePath().getParent(),"versus-keys-",".tmp");
-        try {
-            try(Writer writer=Files.newBufferedWriter(temp)) { p.store(writer,"Versus key bindings"); }
-            Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING);
-        } finally { Files.deleteIfExists(temp); }
+        com.team10.tetris.io.AtomicFile.store(path, p, "Versus key bindings", false);
     }
     public static VersusKeyBindings load(Path path) {
         try(Reader reader=Files.newBufferedReader(path)) {

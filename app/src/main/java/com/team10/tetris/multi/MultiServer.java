@@ -24,12 +24,14 @@ public final class MultiServer implements AutoCloseable {
     private final ScheduledExecutorService loop;
     private final MultiRoom room;
     private final long hostKey;
+    private final String roomCode;
     private volatile boolean closed;
 
-    private MultiServer(ServerSocket serverSocket, long hostKey) {
+    private MultiServer(ServerSocket serverSocket, long hostKey, String roomCode) {
         this.serverSocket = serverSocket;
         this.hostKey = hostKey;
-        this.room = new MultiRoom(hostKey);
+        this.roomCode = roomCode;
+        this.room = new MultiRoom(hostKey, roomCode);
         this.loop = Executors.newSingleThreadScheduledExecutor(task -> {
             Thread thread = new Thread(task, "multi-room");
             thread.setDaemon(true);
@@ -49,7 +51,8 @@ public final class MultiServer implements AutoCloseable {
         do {
             key = random.nextLong();
         } while (key == 0);
-        MultiServer server = new MultiServer(new ServerSocket(port), key);
+        String code = String.format(java.util.Locale.ROOT, "%06d", random.nextInt(1_000_000));
+        MultiServer server = new MultiServer(new ServerSocket(port), key, code);
         server.start();
         return server;
     }
@@ -68,13 +71,15 @@ public final class MultiServer implements AutoCloseable {
     }
 
     private void acceptLoop() {
-        try {
-            while (!closed) {
+        while (!closed && !serverSocket.isClosed()) {
+            try {
                 Socket socket = serverSocket.accept();
                 execute(() -> room.attach(SocketConnectionChannel.accepted(socket, this::execute)));
+            } catch (IOException e) {
+                // 한 접속의 일시 오류(중단된 연결 등)로 방 전체를 닫지 않는다. 서버 소켓이 닫혔으면 루프가 끝난다.
+                if (closed || serverSocket.isClosed()) return;
+                try { Thread.sleep(50); } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); return; }
             }
-        } catch (IOException e) {
-            close();
         }
     }
 
@@ -90,6 +95,11 @@ public final class MultiServer implements AutoCloseable {
     /** 실제로 연 포트. */
     public int port() {
         return serverSocket.getLocalPort();
+    }
+
+    /** 손님이 입장할 때 입력하는 방 코드(숫자 6자리). 방장 화면에 보여 준다. 같은 네트워크의 낯선 사람이 방을 채우는 것을 막는다. */
+    public String roomCode() {
+        return roomCode;
     }
 
     /** 방장 입장용 열쇠. 방장 클라이언트만 안다. */

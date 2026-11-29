@@ -68,7 +68,8 @@ public class SettingsManager {
             for (GameCommand action : GameKeyBindings.ACTIONS) {
                 KeyCode fallback = GameKeyBindings.defaults().keyFor(action);
                 try { mapping.put(action, KeyCode.valueOf(properties.getProperty("key." + action.name(), fallback.name()).trim())); }
-                catch (IllegalArgumentException exception) { mapping.put(action, fallback); } // 잘못된 키만 기본값
+                // 잘못된 키만 기본값으로. 그 기본값이 다른 사용자 지정 키와 겹치면 아래 생성자가 거절해 전부 기본값이 된다(겹친 키 설정이 남는 것보다 안전해서 의도한 동작).
+                catch (IllegalArgumentException exception) { mapping.put(action, fallback); }
             }
             keys = new GameKeyBindings(mapping);
         } catch (IllegalArgumentException exception) { keys = GameKeyBindings.defaults(); }
@@ -128,21 +129,7 @@ public class SettingsManager {
     }
 
     private void write(Properties properties) throws IOException {
-        Path target = filePath.toAbsolutePath();
-        Path parent = target.getParent();
-        Files.createDirectories(parent);
-        Path temporary = Files.createTempFile(parent, "tetris-settings-", ".tmp");
-        try {
-            try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-                properties.store(writer, "Tetris settings");
-            }
-            try {
-                Files.move(temporary, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-            } catch (java.nio.file.AtomicMoveNotSupportedException exception) {
-                Files.move(temporary, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally { Files.deleteIfExists(temporary); }
+        com.team10.tetris.io.AtomicFile.store(filePath, properties, "Tetris settings", false);
     }
 
     private Properties load() throws IOException {

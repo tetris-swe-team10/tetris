@@ -17,7 +17,7 @@ class CharacterShopTest {
         assertEquals(Integer.MAX_VALUE, ShopRules.earn(profile.withPoints(Integer.MAX_VALUE - 1), 50).points());
     }
     @Test void eachNamedCharacterCanBeBoughtEquippedAndRestored() throws Exception {
-        Map<String, String> names = Map.of("levi", "리바이", "annie", "애니", "mikasa", "미카사", "hange", "한지", "eren", "에렌");
+        Map<String, String> names = Map.of("levi", "리바이", "annie", "엘빈", "mikasa", "미카사", "hange", "한지", "eren", "에렌");
         assertNull(SkinCatalog.DEFAULT.characterImage());
         assertFalse(GuestProfile.create().ownedSkins().contains("levi"));
         for (var entry : names.entrySet()) {
@@ -38,5 +38,17 @@ class CharacterShopTest {
             new LocalProfileStore(file).save(equipped);
             assertEquals(equipped, new LocalProfileStore(file).load());
         }
+    }
+
+    @Test void existingAnniePurchaseAndEquipmentBecomeErwinWithoutChargingAgain() throws Exception {
+        var profile = GuestProfile.create().withPoints(10000).withPurchase("annie", 5000).withEquipped("annie");
+        var store = new LocalProfileStore(dir.resolve("legacy-character.properties"));
+        store.save(profile);
+        var restored = store.load();
+        assertEquals("엘빈", SkinCatalog.of(restored).name());
+        assertEquals(5000, restored.points());
+        assertEquals(ShopRules.Result.ALREADY_OWNED, ShopRules.buy(restored, "annie").result());
+        assertEquals(ShopRules.Result.ALREADY_EQUIPPED, ShopRules.equip(restored, "annie").result());
+        assertEquals(profile, restored);
     }
 }
