@@ -185,7 +185,7 @@ public final class AppController {
     /** 다인 대기실. 방장이 시작하면 다인 게임 화면으로 넘어간다. */
     private void showMultiLobby(ConnectionChannel channel, int myId, MultiServer server) {
         MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
-                settings.isColorBlindMode());
+                settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume);
         MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
         MultiLobbyScreen view = new MultiLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {

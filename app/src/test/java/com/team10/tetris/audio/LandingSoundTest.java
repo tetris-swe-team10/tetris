@@ -59,6 +59,18 @@ class LandingSoundTest {
         assertEquals(0, client.myLandingCount());
     }
 
+    @Test void multiOnlyReportsMyOwnLandings() {
+        var players = java.util.List.of(new com.team10.tetris.multi.MultiProtocol.PlayerInfo(1, "나", true, false, false),
+                new com.team10.tetris.multi.MultiProtocol.PlayerInfo(2, "상대", false, false, false),
+                new com.team10.tetris.multi.MultiProtocol.PlayerInfo(3, "셋째", false, false, false));
+        var match = new com.team10.tetris.multi.MultiMatch(new com.team10.tetris.net.FakeConnectionChannel(), 1,
+                new com.team10.tetris.multi.MultiProtocol.MatchStart(VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL), players));
+        match.install();
+        assertEquals(0, match.myLandingCount());
+        match.handle(GameCommand.HARD_DROP);
+        assertEquals(1, match.myLandingCount(), "내 블록이 고정되면 센다");
+    }
+
     @Test void gainFollowsTheEffectVolumeAndZeroIsSilent() {
         assertEquals(0, LandingSound.gainFor(0));
         assertEquals(0, LandingSound.gainFor(-5));
