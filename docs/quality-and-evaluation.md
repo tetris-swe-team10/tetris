@@ -20,7 +20,9 @@
 | 화면 크기 대응·사용성 | 화면 layout | `StartScreenLayoutTest`, `ModeSelectionLayoutTest`, `SettingsGameLayoutTest` | 비기능 요구사항과 연결 가능. CPU/RAM 증거로 사용 불가 |
 | 색맹 표시·폰트 일관성 | `BlockPalette`, `AppFonts` | `BlockPaletteTest`, `AppFontsViewTest` | 모든 OS의 동일 렌더링을 보장하는 시험은 아님 |
 | 아이콘·실행 패키지·배포물 용량 | `app/build.gradle`의 Windows packaging, `tools/verify-windows-package.ps1` | `:app:verifyWindowsPackage` | PR #54로 main 병합. Windows 데스크톱 필요. 전체 CPU/RAM 최소 사양 검증은 아님 |
-| CPU·RAM 최소 사양, 입력 3회/초·1초 미만 표시 | 환경 제한과 측정 계획 필요 | 전용 검증 근거 추가 필요 | 노션 중간 점검에서 미비로 기록. 현재 통과 증거를 이번 작업에서 확인하지 않음 |
+| 입력 3회/초·1초 미만 표시(2-12·2-13) | `GameController`, `GameView` 입력 처리 | `InputPerformanceTest`, `InputLatencyUiTest`(nfr) | 개발용 PC 측정. 최소 사양 환경 결과는 별도 |
+| P2P 입력 → 상대 화면 200ms(8-24) | `P2pMatch`, `SocketConnectionChannel` | `P2pLocalhostLatencyTest`(nfr), 두 PC는 `:app:p2pBench` | 자동 테스트는 127.0.0.1. 같은 LAN 실측은 [P2P 확인](p2p-connection-check.md) |
+| CPU·RAM 최소 사양 | 환경 제한과 측정 계획 필요 | 자동 테스트로 대체 불가 | 최소 사양 PC 또는 CPU 제한 환경에서 직접 측정 |
 | 이슈·PR·리뷰·기여도 | GitHub와 작업 기록 | PR/Issue/리뷰 URL, 스프린트 기록 | 원격 최신 현황 전수 감사는 이번 범위가 아님 |
 
 이 표는 근거를 찾는 지도이며 일괄 통과 판정표가 아니다. 테스트가 존재하는 것과 실행해서 통과한 것은 다르다.
@@ -43,6 +45,26 @@
 
 `--tests`는 바로 앞의 Test task에 적용한다. JavaFX 테스트는 `uiTest`, 일반 로직은 `test`로 실행한다. 의존성이 이미 준비된 경우에만 `--offline`을 덧붙인다.
 관련 범위가 바뀌거나 문제가 발생했을 때 검증을 넓힌다. 문서만 수정한 경우 게임 테스트를 실행하지 않고 링크·경로·인용과 원문 보존을 확인한다.
+
+## 2-1. 시연용 비기능 요구사항 측정 (`nfrTest`)
+
+평가 때 요구사항 번호별 측정값을 바로 보여 주는 명령이다. `nfr` 태그가 붙은 측정 테스트만 실행하고, 끝나면 표를 출력한다. JavaFX 화면 테스트가 들어 있으므로 데스크톱에서 실행한다.
+
+```powershell
+.\gradlew.bat :app:nfrTest --console=plain
+```
+
+| 번호 | 측정 테스트 | 보여 주는 값 |
+| --- | --- | --- |
+| 2-18~2-20 (6-9·6-10) | `BlockDistributionReportTest` | 실제 게임 생성기로 난이도별 10만 개를 뽑은 I 블럭 확률, 최대 오차, Normal 대비 배율 |
+| 2-12 (6-7) | `InputPerformanceTest` | 초당 1·2·3회 반복 입력 반영 횟수 |
+| 2-13 (6-8) | `InputPerformanceTest`, `InputLatencyUiTest` | 입력 → 블럭 이동, 키 이벤트 → 게임 화면 다시 그리기 최대 지연 |
+| 8-24 | `P2pLocalhostLatencyTest` | 실제 소켓(127.0.0.1)으로 연결한 두 대전의 입력 → 상대 화면 평균·최대 |
+
+- 요약은 `app/build/performance/nfr-summary.txt`, 회차별 원자료는 같은 폴더의 CSV(`block-distribution.csv`, `input-*.csv`, `p2p-localhost-latency.csv`)에 남는다.
+- 테스트가 실패해도 표는 출력한다(`nfrReport`가 마지막에 실행된다). 표만 다시 보려면 `.\gradlew.bat :app:nfrReport`.
+- 실행 PC의 사양을 함께 기록한다. 개발용 PC 결과는 최소 사양(6-4·6-5) 증거가 아니다.
+- 같은 LAN 두 PC의 8-24 실측은 `:app:p2pBench`로 따로 한다([P2P 확인](p2p-connection-check.md)).
 
 ## 3. 커버리지 측정과 수치의 의미
 

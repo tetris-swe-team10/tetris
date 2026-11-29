@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import com.team10.tetris.NfrReport;
 import com.team10.tetris.game.Board;
 import com.team10.tetris.game.GameEngine;
 import com.team10.tetris.game.Tetromino;
@@ -32,6 +35,7 @@ import javafx.stage.Stage;
 @Tag("nfr")
 class InputLatencyUiTest {
     private static final long ONE_SECOND_NS = 1_000_000_000L;
+    private static final int INPUTS = 6;
 
     private static void onFx(Runnable body) throws Exception {
         try { Platform.startup(() -> Platform.setImplicitExit(false)); } catch (IllegalStateException ready) { }
@@ -67,25 +71,45 @@ class InputLatencyUiTest {
                 stage.set(window);
             });
             long previous = 0;
-            for (int expectedRow = 1; expectedRow <= 6; expectedRow++) {
+            List<String> csv = new ArrayList<>(List.of("index,expected_row,actual_row,changed_pixels,latency_ms"));
+            List<int[]> checks = new ArrayList<>(); // {기대 행, 실제 행, 바뀐 픽셀 수}
+            double worst = 0;
+            for (int expectedRow = 1; expectedRow <= INPUTS; expectedRow++) {
                 if (previous != 0) {
                     long remaining = previous + ONE_SECOND_NS / 3 - System.nanoTime();
                     if (remaining > 0) Thread.sleep(remaining / 1_000_000 + 1);
                 }
-                int row = expectedRow;
-                long start = System.nanoTime(); // JavaFX 이벤트 큐 대기 시간을 포함한다.
-                previous = start;
+                long queued = System.nanoTime(); // JavaFX 이벤트 큐에서 기다린 시간도 지연에 넣는다.
+                previous = queued;
+                long[] measured = new long[3]; // 실제 행, 바뀐 픽셀 수, 지연(ns)
                 onFx(() -> {
                     GameView game = view.get();
+                    long fxStart = System.nanoTime();
                     WritableImage before = game.getBoardCanvas().snapshot(null, null);
+                    long pressed = System.nanoTime();
                     game.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
                     WritableImage after = game.getBoardCanvas().snapshot(null, null);
-                    long latency = System.nanoTime() - start;
-                    assertEquals(row, engine.snapshot().currentBlock().row(), row + "번째 입력이 반영되지 않음");
-                    assertNotEquals(0, changedPixels(before, after), row + "번째 입력 뒤 화면이 바뀌지 않음");
-                    assertTrue(latency < ONE_SECOND_NS, "입력→화면 지연 " + latency / 1_000_000 + "ms");
+                    long drawn = System.nanoTime();
+                    measured[0] = engine.snapshot().currentBlock().row();
+                    measured[1] = changedPixels(before, after);
+                    measured[2] = (fxStart - queued) + (drawn - pressed); // 비교용 「이전 화면」 캡처 시간은 뺀다.
                 });
+                double latencyMs = measured[2] / 1_000_000.0;
+                worst = Math.max(worst, latencyMs);
+                checks.add(new int[]{expectedRow, (int) measured[0], (int) measured[1]});
+                csv.add(expectedRow + "," + expectedRow + "," + measured[0] + "," + measured[1] + ","
+                        + String.format("%.3f", latencyMs));
             }
+            long drawnAll = checks.stream().filter(c -> c[0] == c[1] && c[2] > 0).count();
+            NfrReport.csv("input-latency-screen.csv", csv);
+            boolean pass = drawnAll == INPUTS && worst < 1000;
+            NfrReport.result("2-12·2-13", "초당 3회 키 이벤트 → 게임 화면 다시 그리기", "최대 " + NfrReport.ms(worst)
+                    + ", " + drawnAll + "/" + INPUTS + "회 화면 반영", "1000ms 미만·모두 반영", pass);
+            for (int[] check : checks) {
+                assertEquals(check[0], check[1], check[0] + "번째 입력이 반영되지 않음");
+                assertNotEquals(0, check[2], check[0] + "번째 입력 뒤 화면이 바뀌지 않음");
+            }
+            assertTrue(worst < 1000, "입력→화면 지연 최대 " + worst + "ms");
         } finally {
             onFx(() -> { if (stage.get() != null) stage.get().close(); });
         }
