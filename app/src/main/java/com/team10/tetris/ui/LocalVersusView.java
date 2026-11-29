@@ -351,15 +351,19 @@ public final class LocalVersusView extends BorderPane {
 
     /** 공격을 보낸 횟수가 바뀐 플레이어마다 연출과 효과음을 한 번 낸다. 대기 공격의 삽입·재그리기로는 내지 않는다. */
     private void showNewAttacks() {
-        double[] boardX={126,626};
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(), seq=match.attackSeq(side);
             if(seq==seenAttack[i]) continue;
             seenAttack[i]=seq;
             int lines=match.attackLines(side);
-            attackFx.fire(new javafx.geometry.Rectangle2D(boardX[i],90,200,400),new javafx.geometry.Rectangle2D(boardX[1-i],90,200,400),lines);
+            attackFx.fire(boundsOf(boards[i]),boundsOf(boards[1-i]),lines);
             AttackSound.play(attackVolume.getAsInt(),lines,i==0);
         }
+    }
+
+    /** 보드 캔버스가 놓인 자리(연출 층과 같은 시안 좌표). 레이아웃이 바뀌어도 빛줄기가 보드를 따라간다. */
+    private static javafx.geometry.Rectangle2D boundsOf(Canvas board) {
+        return new javafx.geometry.Rectangle2D(board.getLayoutX(),board.getLayoutY(),board.getWidth(),board.getHeight());
     }
 
     public void redraw() {

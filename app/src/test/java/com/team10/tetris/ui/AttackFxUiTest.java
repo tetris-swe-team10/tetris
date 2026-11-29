@@ -149,6 +149,14 @@ class AttackFxUiTest {
             for (int i = 0; i < 4; i++) view.redraw();
             assertEquals(2, fx.running(), "받은 공격에도 연출 한 번(보낸 것과 따로)");
             assertEquals(1, server.sentAttackSeq());
+
+            // 대기 줄이 가득 차 있으면(상한 10줄) 받은 공격은 하나도 들어가지 못하니 연출도 없다.
+            var full = new java.util.ArrayList<java.util.List<Boolean>>();
+            for (int i = 0; i < 10; i++) full.add(java.util.Collections.nCopies(Board.WIDTH, true));
+            mine.receiveAttack(new com.team10.tetris.game.versus.AttackLines(full));
+            int seqBefore = server.receivedAttackSeq();
+            clearFour(theirs);
+            assertEquals(seqBefore, server.receivedAttackSeq(), "가득 찼으면 받은 공격 횟수가 늘지 않는다");
         });
     }
 

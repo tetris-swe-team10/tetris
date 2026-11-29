@@ -367,8 +367,11 @@ public final class P2pGameView extends BorderPane {
 
     /** 내가 보냈거나 받은 공격이 새로 생겼으면 연출과 효과음을 한 번 낸다. 같은 공격은 다시 내지 않는다. */
     private void showNewAttacks() {
-        javafx.geometry.Rectangle2D mine = new javafx.geometry.Rectangle2D(130, 90, 240, 480);
-        javafx.geometry.Rectangle2D theirs = new javafx.geometry.Rectangle2D(650, 90, 160, 320);
+        // 보드 캔버스가 놓인 자리를 그대로 쓴다(연출 층과 같은 시안 좌표). 레이아웃이 바뀌어도 빛줄기가 보드를 따라간다.
+        javafx.geometry.Rectangle2D mine = new javafx.geometry.Rectangle2D(
+                boards[0].getLayoutX(), boards[0].getLayoutY(), boards[0].getWidth(), boards[0].getHeight());
+        javafx.geometry.Rectangle2D theirs = new javafx.geometry.Rectangle2D(
+                boards[1].getLayoutX(), boards[1].getLayoutY(), boards[1].getWidth(), boards[1].getHeight());
         if (match.sentAttackSeq() != seenSentAttack) {
             seenSentAttack = match.sentAttackSeq();
             attackFx.fire(mine, theirs, match.sentAttackLines());
