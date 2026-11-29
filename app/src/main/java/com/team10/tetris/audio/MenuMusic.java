@@ -2,6 +2,7 @@ package com.team10.tetris.audio;
 
 import java.util.List;
 import java.util.Objects;
+import com.team10.tetris.multi.MultiGameView;
 import com.team10.tetris.p2p.P2pGameView;
 import com.team10.tetris.ui.GameView;
 import com.team10.tetris.ui.LocalVersusView;
@@ -50,7 +51,8 @@ public final class MenuMusic implements AutoCloseable {
     static boolean isGameplayScreen(Class<?> screenType) {
         return GameView.class.isAssignableFrom(screenType)
                 || LocalVersusView.class.isAssignableFrom(screenType)
-                || P2pGameView.class.isAssignableFrom(screenType);
+                || P2pGameView.class.isAssignableFrom(screenType)
+                || MultiGameView.class.isAssignableFrom(screenType);
     }
 
     void setMenuVisible(boolean visible) {
