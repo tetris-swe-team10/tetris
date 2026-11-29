@@ -13,6 +13,7 @@ import com.team10.tetris.game.GameMode;
 import com.team10.tetris.game.TetrominoType;
 import com.team10.tetris.ui.AppFonts;
 import com.team10.tetris.ui.DesignStage;
+import com.team10.tetris.ui.ItemPictogram;
 
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
@@ -149,7 +150,12 @@ public final class ModeSelectionScreen extends BorderPane {
         String[][] items = {{"E", "작은 폭탄"}, {"B", "암전"}, {"K", "회전 잠금"}, {"L", "줄 삭제"}, {"W", "무게추"}};
         for (int i = 0; i < items.length; i++) {
             double x = 22 + 74 * i;
-            Label slot = new Label(items[i][0]);
+            ImageView pictogram = new ImageView(ItemPictogram.image(items[i][0]));
+            pictogram.setFitWidth(28);
+            pictogram.setFitHeight(28);
+            pictogram.setPreserveRatio(true);
+            Label slot = new Label("", pictogram);
+            slot.setAccessibleText(items[i][0] + " " + items[i][1]);
             slot.getStyleClass().add("mode-item-slot");
             slot.setMinSize(64, 84);
             slot.setPrefSize(64, 84);
