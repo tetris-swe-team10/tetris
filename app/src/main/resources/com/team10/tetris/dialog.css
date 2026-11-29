@@ -51,3 +51,77 @@
 }
 
 .v13-bind-button { -fx-alignment: center-left; -fx-padding: 0 18px; -fx-min-height: 52px; }
+
+.tetris-dialog.settings-dialog,
+.tetris-dialog.score-reset-dialog {
+    -fx-background-color: #1c1612;
+    -fx-border-color: #6b5140;
+    -fx-border-width: 2px;
+    -fx-border-radius: 3px;
+    -fx-background-radius: 3px;
+}
+
+.settings-dialog .button-bar,
+.score-reset-dialog .button-bar,
+.score-reset-dialog > .header-panel {
+    -fx-background-color: #1c1612;
+}
+
+.settings-dialog .button,
+.score-reset-dialog .button {
+    -fx-background-color: #2a211b;
+    -fx-border-color: #6b5140;
+    -fx-border-radius: 3px;
+    -fx-background-radius: 3px;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 14px;
+    -fx-font-family: "Black Han Sans";
+}
+
+.settings-dialog .button:default,
+.settings-dialog .button:capturing,
+.score-reset-dialog .button:default {
+    -fx-background-color: #8c2415;
+    -fx-border-color: #e6b15d;
+}
+
+.settings-dialog .button:focused,
+.score-reset-dialog .button:focused {
+    -fx-border-color: #efc676;
+}
+
+.score-reset-dialog .button.settings-dialog-danger {
+    -fx-border-color: #ad4938;
+    -fx-text-fill: #df715a;
+}
+
+.settings-dialog-content,
+.score-reset-dialog > .header-panel {
+    -fx-padding: 18px 24px 6px;
+}
+
+.settings-dialog-eyebrow,
+.settings-dialog-message {
+    -fx-text-fill: #e6b15d;
+    -fx-font-size: 12px;
+}
+
+.settings-dialog-eyebrow {
+    -fx-font-weight: bold;
+}
+
+.score-reset-dialog .settings-dialog-eyebrow {
+    -fx-text-fill: #df715a;
+}
+
+.settings-dialog-heading {
+    -fx-text-fill: #f2e6d0;
+    -fx-font-family: "Black Han Sans";
+    -fx-font-size: 21px;
+}
+
+.settings-dialog-copy,
+.tetris-dialog.score-reset-dialog > .content.label {
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 12px;
+}
