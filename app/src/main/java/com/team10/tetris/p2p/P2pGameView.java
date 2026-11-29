@@ -59,6 +59,9 @@ public final class P2pGameView extends BorderPane {
     private final com.team10.tetris.ui.ScreenShake shake = new com.team10.tetris.ui.ScreenShake();
     private final com.team10.tetris.ui.GlowPulse glow = new com.team10.tetris.ui.GlowPulse();
     private int seenLandings = -1, seenCleared = -1;
+    private final com.team10.tetris.ui.AttackFx attackFx = new com.team10.tetris.ui.AttackFx();
+    private int seenSentAttack, seenReceivedAttack;
+    private java.util.function.IntSupplier attackVolume = () -> 100;
     private final com.team10.tetris.ui.ClearBanner clearBanner = new com.team10.tetris.ui.ClearBanner(130, 190, 240);
     private final Canvas next = new Canvas(84, 84);
     private final Canvas hold = new Canvas(84, 84);
@@ -140,7 +143,9 @@ public final class P2pGameView extends BorderPane {
         at(note, 640, 480);
         nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], clearBanner, waitingOpponent,
                 nextPanel, holdPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
-                lagWarning, controls, note));
+                lagWarning, controls, note, attackFx));
+        seenSentAttack = match.sentAttackSeq();
+        seenReceivedAttack = match.receivedAttackSeq();
 
         Region sky = new Region();
         sky.getStyleClass().add("p2p-sky");
@@ -355,9 +360,34 @@ public final class P2pGameView extends BorderPane {
         boards[0].setEffect(glow.active() ? new javafx.scene.effect.Glow(glow.level()) : null);
     }
 
+    /** 공격음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. 기본은 100. */
+    public void setAttackVolume(java.util.function.IntSupplier attackVolume) {
+        this.attackVolume = Objects.requireNonNull(attackVolume);
+    }
+
+    /** 내가 보냈거나 받은 공격이 새로 생겼으면 연출과 효과음을 한 번 낸다. 같은 공격은 다시 내지 않는다. */
+    private void showNewAttacks() {
+        // 보드 캔버스가 놓인 자리를 그대로 쓴다(연출 층과 같은 시안 좌표). 레이아웃이 바뀌어도 빛줄기가 보드를 따라간다.
+        javafx.geometry.Rectangle2D mine = new javafx.geometry.Rectangle2D(
+                boards[0].getLayoutX(), boards[0].getLayoutY(), boards[0].getWidth(), boards[0].getHeight());
+        javafx.geometry.Rectangle2D theirs = new javafx.geometry.Rectangle2D(
+                boards[1].getLayoutX(), boards[1].getLayoutY(), boards[1].getWidth(), boards[1].getHeight());
+        if (match.sentAttackSeq() != seenSentAttack) {
+            seenSentAttack = match.sentAttackSeq();
+            attackFx.fire(mine, theirs, match.sentAttackLines());
+            com.team10.tetris.ui.AttackSound.play(attackVolume.getAsInt(), match.sentAttackLines(), true);
+        }
+        if (match.receivedAttackSeq() != seenReceivedAttack) {
+            seenReceivedAttack = match.receivedAttackSeq();
+            attackFx.fire(theirs, mine, match.receivedAttackLines());
+            com.team10.tetris.ui.AttackSound.play(attackVolume.getAsInt(), match.receivedAttackLines(), false);
+        }
+    }
+
     /** 현재 상태로 다시 그린다. */
     public void redraw() {
         GameSnapshot mine = match.mySnapshot();
+        showNewAttacks();
         clearBanner.update(match.myClearBannerSeq(), match.myClearBanner());
         detectTetrisEffects(mine);
         renderer.drawBoard(boards[0], mine);

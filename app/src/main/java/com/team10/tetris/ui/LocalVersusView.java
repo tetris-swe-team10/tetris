@@ -45,6 +45,9 @@ public final class LocalVersusView extends BorderPane {
     private final ClearBanner[] banners = {new ClearBanner(126,170,208),new ClearBanner(626,170,208)};
     private final Label clock = new Label(), clockCaption = new Label();
     private final Pane keyRow = new Pane();
+    private final AttackFx attackFx = new AttackFx();
+    private final int[] seenAttack = new int[2];
+    private java.util.function.IntSupplier attackVolume = () -> 100;
     private final Set<KeyCode> held = new HashSet<>();
     private final Map<KeyCode,Integer> repeatAfterMs = new HashMap<>();
     private final Region overlayDim = new Region();
@@ -101,6 +104,7 @@ public final class LocalVersusView extends BorderPane {
             nodes.addAll(List.of(name,scores[i],frame,boards[i],nextPanel,holdPanel,gauge,gaugeBox,gaugeText[i]));
         }
         nodes.addAll(List.of(banners));
+        for(PlayerSide side:PlayerSide.values()) seenAttack[side.ordinal()]=match.attackSeq(side);
         nodes.addAll(centerPanel());
         nodes.addAll(rulesPanel());
         Label escHint=new Label("ESC 양쪽 일시정지");
@@ -109,6 +113,7 @@ public final class LocalVersusView extends BorderPane {
         at(escHint,382,596);
         nodes.add(escHint);
         nodes.add(keyRow);
+        nodes.add(attackFx); // 가운데 판 위로 날아가도록 맨 위에
         drawKeyRow();
 
         Region sky=new Region(); sky.getStyleClass().add("versus-sky"); sky.setEffect(new GaussianBlur(4)); sky.setCache(true);
@@ -341,7 +346,28 @@ public final class LocalVersusView extends BorderPane {
         keys=Objects.requireNonNull(changed); held.clear(); repeatAfterMs.clear(); drawKeyRow();
     }
 
+    /** 공격음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. 기본은 100. */
+    public void setAttackVolume(java.util.function.IntSupplier attackVolume) { this.attackVolume=Objects.requireNonNull(attackVolume); }
+
+    /** 공격을 보낸 횟수가 바뀐 플레이어마다 연출과 효과음을 한 번 낸다. 대기 공격의 삽입·재그리기로는 내지 않는다. */
+    private void showNewAttacks() {
+        for(PlayerSide side:PlayerSide.values()) {
+            int i=side.ordinal(), seq=match.attackSeq(side);
+            if(seq==seenAttack[i]) continue;
+            seenAttack[i]=seq;
+            int lines=match.attackLines(side);
+            attackFx.fire(boundsOf(boards[i]),boundsOf(boards[1-i]),lines);
+            AttackSound.play(attackVolume.getAsInt(),lines,i==0);
+        }
+    }
+
+    /** 보드 캔버스가 놓인 자리(연출 층과 같은 시안 좌표). 레이아웃이 바뀌어도 빛줄기가 보드를 따라간다. */
+    private static javafx.geometry.Rectangle2D boundsOf(Canvas board) {
+        return new javafx.geometry.Rectangle2D(board.getLayoutX(),board.getLayoutY(),board.getWidth(),board.getHeight());
+    }
+
     public void redraw() {
+        showNewAttacks();
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); GameSnapshot s=match.snapshot(side);
             banners[i].update(match.clearBannerSeq(side),match.clearBanner(side));
