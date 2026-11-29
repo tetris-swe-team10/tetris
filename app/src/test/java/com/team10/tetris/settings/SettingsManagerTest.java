@@ -35,6 +35,15 @@ class SettingsManagerTest {
     }
 
     @Test
+    void oneInvalidKeyKeepsTheOtherCustomKeys() throws IOException {
+        Files.writeString(settingsFile(), "key.LEFT=A" + System.lineSeparator() + "key.RIGHT=NOT_A_KEY" + System.lineSeparator(),
+                StandardCharsets.UTF_8);
+        var keys = new SettingsManager(settingsFile()).loadSettings().keyBindings();
+        assertEquals(javafx.scene.input.KeyCode.A, keys.keyFor(com.team10.tetris.game.GameCommand.LEFT));
+        assertEquals(javafx.scene.input.KeyCode.RIGHT, keys.keyFor(com.team10.tetris.game.GameCommand.RIGHT));
+    }
+
+    @Test
     void colorBlindModeIsOffWhenFileDoesNotExist() {
         SettingsManager manager = new SettingsManager(settingsFile());
 
