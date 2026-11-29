@@ -108,12 +108,17 @@ public class GameView extends BorderPane {
     public GameView() {
         this(new GameEngine(GameConfig.DEFAULT));
     }
+    public void setSkin(com.team10.tetris.shop.Skin skin) {
+        boolean hasArtwork = com.team10.tetris.shop.SkinArtwork.apply(skinArtwork, skin);
+        backgroundDim.setOpacity(hasArtwork ? 0.32 : 1.0);
+        if (characterCutIn != null) characterCutIn.useImage(skin.characterImage());
+    }
 
     public GameView(GameEngine engine, GameSettings settings) {
         this(engine);
 
         this.gameSettings = settings;
-        applySkin(com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
+        setSkin(com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
         refreshControls();
         applyOrientation();
         engine.setBaseDropIntervalMs(settings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
@@ -123,16 +128,11 @@ public class GameView extends BorderPane {
                 new WeakChangeListener<>(colorBlindModeListener));
     }
 
-    private void applySkin(com.team10.tetris.shop.Skin skin) {
-        boolean hasArtwork = com.team10.tetris.shop.SkinArtwork.apply(skinArtwork, skin);
-        backgroundDim.setOpacity(hasArtwork ? 0.32 : 1.0);
-    }
-
     public GameView(GameEngine engine) {
         AppFonts.apply(this);
         this.engine = engine;
         controller = new GameController(engine);
-        characterCutIn = engine.getConfig().mode() == GameMode.NORMAL ? new CharacterCutIn() : null;
+        characterCutIn = engine.getConfig().mode() == GameMode.NORMAL ? new CharacterCutIn(null) : null;
 
         boardCanvas = new Canvas(
                 Board.WIDTH * CELL_SIZE,
@@ -593,6 +593,7 @@ public class GameView extends BorderPane {
             button.setMinSize(width, 48);
             button.setMaxSize(width, 48);
         }
+        if (characterCutIn != null) characterCutIn.layoutFor(portrait);
         if (characterLayer != null)
             characterLayer.setClip(new javafx.scene.shape.Rectangle(designWidth(), designHeight()));
         if (modal != null) modal.fit(designWidth(), designHeight());

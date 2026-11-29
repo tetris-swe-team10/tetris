@@ -18,6 +18,7 @@ import com.team10.tetris.ui.GameView;
 import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
@@ -72,34 +73,31 @@ class ShopScreenUiTest {
             Scene scene = new Scene(shop, 1180, 750);
             shop.applyCss();
             shop.layout();
-            assertEquals(SkinCatalog.all().size(), shop.actionButtons().size());
-            assertEquals(0, shop.selectedIndex(), "처음에는 장착 중인 스킨(기본)이 선택돼 있다");
-            assertEquals("1500", shop.pointsLabel().getText());
-            assertEquals("장착 중", shop.actionButtons().get(0).getText());
-            assertTrue(shop.actionButtons().get(0).isDisabled());
-            assertEquals("구매", shop.actionButtons().get(1).getText());
+            assertEquals(0, shop.selectedIndex());
+            assertEquals("1,500점", shop.pointsLabel().getText());
+            assertEquals("장착 중", shop.actionButton().getText());
+            assertTrue(shop.actionButton().isDisabled());
             capture(scene, "shop");
 
             press(scene, KeyCode.RIGHT);
             assertEquals(1, shop.selectedIndex());
-            press(scene, KeyCode.LEFT);
-            press(scene, KeyCode.LEFT);
-            assertEquals(SkinCatalog.all().size() - 1, shop.selectedIndex(), "맨 앞에서 ←는 맨 뒤로");
-            press(scene, KeyCode.ENTER);
-            assertTrue(shop.messageLabel().getText().contains("점수가 부족"), "황금 노을(4000)은 1500점으로 못 산다");
-            assertEquals("1500", shop.pointsLabel().getText());
+            assertEquals("구매", shop.actionButton().getText());
+            ((Button) shop.lookup("#shop-item-golden-hour")).fire();
+            assertEquals("구매 불가", shop.actionButton().getText());
+            assertTrue(shop.actionButton().isDisabled());
+            assertTrue(shop.messageLabel().getText().contains("점수가 부족"));
+            assertEquals("1,500점", shop.pointsLabel().getText());
 
-            press(scene, KeyCode.RIGHT); // 맨 앞(기본)으로
-            press(scene, KeyCode.RIGHT); // 붉은 노을(1000)
+            ((Button) shop.lookup("#shop-item-crimson-dusk")).fire();
             press(scene, KeyCode.ENTER);
-            assertTrue(shop.messageLabel().getText().contains("샀어요"));
-            assertEquals("500", shop.pointsLabel().getText());
-            assertEquals("장착", shop.actionButtons().get(1).getText(), "산 뒤에는 장착 버튼");
+            assertTrue(shop.messageLabel().getText().contains("구매했습니다"));
+            assertEquals("500점", shop.pointsLabel().getText());
+            assertEquals("장착", shop.actionButton().getText());
             assertEquals("crimson-dusk", SkinCatalog.all().get(1).id());
             assertEquals("default", settings.getProfile().equippedSkin(), "사면 바로 끼우지는 않는다");
             press(scene, KeyCode.ENTER);
             assertEquals("crimson-dusk", settings.getProfile().equippedSkin());
-            assertEquals("장착 중", shop.actionButtons().get(1).getText());
+            assertEquals("장착 중", shop.actionButton().getText());
 
             assertEquals("crimson-dusk", new GameSettings(new SettingsManager(temp.resolve("settings.properties")))
                     .getProfile().equippedSkin(), "다음 실행에도 유지");
@@ -117,14 +115,23 @@ class ShopScreenUiTest {
             Scene scene = new Scene(shop, 1180, 750);
             shop.applyCss();
             shop.layout();
-            shop.actionButtons().get(2).fire();
-            assertTrue(settings.getProfile().ownedSkins().contains(SkinCatalog.all().get(2).id()));
-            assertEquals(2, shop.selectedIndex(), "누른 카드가 선택된다");
-            // 카드 5장이 시안 가로(1180) 안에 모두 들어간다.
-            for (var button : shop.actionButtons()) {
-                var bounds = button.localToScene(button.getBoundsInLocal());
-                assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= 1180, "가로: " + bounds);
-                assertTrue(bounds.getMinY() >= 0 && bounds.getMaxY() <= 750, "세로: " + bounds);
+            ((Button) shop.lookup("#shop-item-midnight")).fire();
+            shop.actionButton().fire();
+            assertTrue(settings.getProfile().ownedSkins().contains("midnight"));
+            assertEquals(2, shop.selectedIndex());
+
+            for (int[] dimensions : new int[][] {{960, 640}, {640, 900}}) {
+                Scene resized = new Scene(new ShopScreen(settings, () -> { }), dimensions[0], dimensions[1]);
+                var root = resized.getRoot();
+                root.applyCss();
+                root.layout();
+                for (String id : new String[] {"#shop-item-golden-hour", "#shop-action", "#shop-detail"}) {
+                    var node = root.lookup(id);
+                    var bounds = node.localToScene(node.getBoundsInLocal());
+                    assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= dimensions[0] + 1, bounds.toString());
+                    assertTrue(bounds.getMinY() >= 0 && bounds.getMaxY() <= dimensions[1] + 1, bounds.toString());
+                }
+                if (dimensions[0] == 640) capture(resized, "shop-portrait");
             }
         });
     }
@@ -139,15 +146,19 @@ class ShopScreenUiTest {
 
             ShopScreen shop = new ShopScreen(settings, () -> { });
             new Scene(shop, 1180, 750);
+            shop.applyCss();
+            shop.layout();
             assertNull(artwork(shop, "#skin-preview-default"));
             settings.updateProfile(p -> ShopRules.earn(p, 10000));
 
-            for (Skin skin : SkinCatalog.all().subList(1, SkinCatalog.all().size())) {
+            for (Skin skin : SkinCatalog.all().stream().filter(Skin::hasCustomBackground).toList()) {
                 Image preview = artwork(shop, "#skin-preview-" + skin.id());
                 assertNotNull(preview, skin.id());
                 assertTrue(preview.getUrl().endsWith(skin.backgroundResource()), preview.getUrl());
                 assertEquals(1536, preview.getWidth());
                 assertEquals(1024, preview.getHeight());
+                ((Button) shop.lookup("#shop-item-" + skin.id())).fire();
+                assertSame(preview, artwork(shop, "#shop-preview-artwork"));
 
                 settings.updateProfile(p -> ShopRules.buy(p, skin.id()).profile());
                 settings.updateProfile(p -> ShopRules.equip(p, skin.id()).profile());
