@@ -74,6 +74,7 @@ class InputLatencyUiTest {
             List<String> csv = new ArrayList<>(List.of("index,expected_row,actual_row,changed_pixels,latency_ms"));
             List<int[]> checks = new ArrayList<>(); // {기대 행, 실제 행, 바뀐 픽셀 수}
             double worst = 0;
+            NfrReport.begin("2-12·2-13", "실제 게임 화면에 아래 키 이벤트를 초당 3회 보냄 → 화면이 다시 그려질 때까지 1초 미만");
             for (int expectedRow = 1; expectedRow <= INPUTS; expectedRow++) {
                 if (previous != 0) {
                     long remaining = previous + ONE_SECOND_NS / 3 - System.nanoTime();
@@ -99,6 +100,8 @@ class InputLatencyUiTest {
                 checks.add(new int[]{expectedRow, (int) measured[0], (int) measured[1]});
                 csv.add(expectedRow + "," + expectedRow + "," + measured[0] + "," + measured[1] + ","
                         + String.format("%.3f", latencyMs));
+                NfrReport.step("2-12·2-13", String.format("%d번째 키 이벤트 → 블럭 %d행 (기대 %d행), 화면 픽셀 %d개 바뀜 · %.1fms",
+                        expectedRow, measured[0], expectedRow, measured[1], latencyMs));
             }
             long drawnAll = checks.stream().filter(c -> c[0] == c[1] && c[2] > 0).count();
             NfrReport.csv("input-latency-screen.csv", csv);

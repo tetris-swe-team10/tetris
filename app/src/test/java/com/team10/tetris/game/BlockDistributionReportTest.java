@@ -29,9 +29,15 @@ class BlockDistributionReportTest {
         Map<Difficulty, Double> observedI = new EnumMap<>(Difficulty.class);
         boolean allPass = true;
         for (Difficulty difficulty : Difficulty.values()) {
+            String requirement = difficulty == Difficulty.NORMAL ? "2-18" : difficulty == Difficulty.EASY ? "2-19" : "2-20";
+            NfrReport.begin(requirement, difficulty + " 난이도: 실제 게임 생성기로 블럭 " + SAMPLES + "개 생성");
             GameEngine game = new GameEngine(new GameConfig(GameMode.NORMAL, difficulty));
             int[] counts = new int[TetrominoType.values().length];
-            for (int i = 0; i < SAMPLES; i++) counts[game.createRandomTetromino().getType().ordinal()]++;
+            for (int i = 1; i <= SAMPLES; i++) {
+                counts[game.createRandomTetromino().getType().ordinal()]++;
+                if (i % 25_000 == 0) NfrReport.step(requirement, String.format("%,d개 생성 · 지금까지 I %d개(%.2f%%)",
+                        i, counts[TetrominoType.I.ordinal()], 100.0 * counts[TetrominoType.I.ordinal()] / i));
+            }
             int totalWeight = 0;
             for (TetrominoType type : TetrominoType.values()) totalWeight += difficulty.weight(type);
             double worstRelative = 0;
@@ -45,11 +51,13 @@ class BlockDistributionReportTest {
                 if (type == TetrominoType.I) observedI.put(difficulty, observed);
                 csv.add(difficulty + "," + type + "," + String.format("%.2f", expected) + ","
                         + String.format("%.2f", observed) + "," + String.format("%.2f", relative));
+                NfrReport.step(requirement, String.format("%s 블럭 %,6d개 = %5.2f%% (설정 %5.2f%%, 차이 %.2f%%p)",
+                        type, counts[type.ordinal()], observed, expected, Math.abs(observed - expected)));
             }
             boolean pass = worstRelative <= 5;
             allPass &= pass;
             double expectedI = 100.0 * difficulty.weight(TetrominoType.I) / totalWeight;
-            NfrReport.result(difficulty == Difficulty.NORMAL ? "2-18" : difficulty == Difficulty.EASY ? "2-19" : "2-20",
+            NfrReport.result(requirement,
                     difficulty + " 블럭 분포(실제 생성기 " + SAMPLES / 10_000 + "만 개)",
                     String.format("I %.2f%% (설정 %.2f%%), 최대 오차 %.2f%%p · 상대 %.1f%%",
                             observedI.get(difficulty), expectedI, worstPoints, worstRelative),

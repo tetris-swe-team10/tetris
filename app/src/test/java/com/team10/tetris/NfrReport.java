@@ -17,7 +17,28 @@ public final class NfrReport {
     private static final Path DIRECTORY = Path.of("build", "performance");
     public static final Path SUMMARY = DIRECTORY.resolve("nfr-summary.txt");
 
+    private static final java.time.format.DateTimeFormatter CLOCK =
+            java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
+    private static long startedNanos = System.nanoTime();
+
     private NfrReport() {
+    }
+
+    /** 측정 하나를 시작한다. 제목을 출력하고, 이후 {@link #step}의 경과 시간을 0초부터 다시 센다. */
+    public static synchronized void begin(String requirement, String title) {
+        startedNanos = System.nanoTime();
+        System.out.println();
+        System.out.println("── [" + requirement + "] " + title + " ──");
+    }
+
+    /**
+     * 회차 하나를 실행 즉시 한 줄로 출력한다. 예: {@code 21:30:05.123 (+1.002s) [2-12] 2번째 입력 → 2칸 반영, 0.31ms}.
+     * 시연 때 측정이 실제 시간 간격으로 하나씩 진행되는 모습을 보여 준다.
+     */
+    public static synchronized void step(String requirement, String text) {
+        double elapsed = (System.nanoTime() - startedNanos) / 1_000_000_000.0;
+        System.out.printf("%s (+%6.3fs) [%s] %s%n", java.time.LocalTime.now().format(CLOCK), elapsed, requirement, text);
+        System.out.flush();
     }
 
     /** 요구사항 하나의 측정 결과를 기록한다. 같은 내용을 테스트 표준 출력에도 남긴다. */
