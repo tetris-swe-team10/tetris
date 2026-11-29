@@ -45,6 +45,10 @@ public final class LocalVersusView extends BorderPane {
     private final ClearBanner[] banners = {new ClearBanner(126,170,208),new ClearBanner(626,170,208)};
     private final Label clock = new Label(), clockCaption = new Label();
     private final Pane keyRow = new Pane();
+    private final ScreenShake[] shake = {new ScreenShake(),new ScreenShake()};
+    private java.util.function.BooleanSupplier screenShake = () -> true;
+    private final GlowPulse[] glow = {new GlowPulse(),new GlowPulse()};
+    private final int[] seenLandings = {-1,-1}, seenCleared = {-1,-1};
     private final AttackFx attackFx = new AttackFx();
     private final int[] seenAttack = new int[2];
     private java.util.function.IntSupplier attackVolume = () -> 100;
@@ -179,6 +183,7 @@ public final class LocalVersusView extends BorderPane {
 
     void advanceFrame(int elapsedMs) {
         match.advance(elapsedMs);
+        for(int i=0;i<2;i++) { shake[i].advance(elapsedMs); glow[i].advance(elapsedMs); }
         if(!paused) for(KeyCode code:List.copyOf(held)) {
             if(!repeatAfterMs.containsKey(code)) continue;
             int until=repeatAfterMs.get(code)-elapsedMs;
@@ -350,6 +355,9 @@ public final class LocalVersusView extends BorderPane {
         keys=Objects.requireNonNull(changed); held.clear(); repeatAfterMs.clear(); drawKeyRow();
     }
 
+    /** 「화면 흔들림」 설정을 알려 주는 곳. 꺼져 있으면 보드가 흔들리지 않고 빛만 난다. 기본은 켜짐. */
+    public void setScreenShake(java.util.function.BooleanSupplier screenShake) { this.screenShake=Objects.requireNonNull(screenShake); }
+
     /** 착지음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. 기본은 100. */
     public void setEffectVolume(java.util.function.IntSupplier effectVolume) { this.effectVolume=Objects.requireNonNull(effectVolume); }
 
@@ -373,6 +381,17 @@ public final class LocalVersusView extends BorderPane {
         return new javafx.geometry.Rectangle2D(board.getLayoutX(),board.getLayoutY(),board.getWidth(),board.getHeight());
     }
 
+    /** 시연용: 4줄 이상 지우는 블록이 내려앉으면 그 보드만 크게 흔들고, 4줄 이상 사라지면 그 보드 안에서만 빛낸다. */
+    private void tetrisEffects(PlayerSide side,GameSnapshot s) {
+        int i=side.ordinal(), landings=match.landingCount(side), cleared=s.totalClearedLines();
+        if(seenLandings[i]>=0 && landings!=seenLandings[i] && s.clearingRows().size()>=4)
+            shake[i].start(ScreenShake.TETRIS_PX,ScreenShake.TETRIS_MS);
+        if(seenCleared[i]>=0 && cleared-seenCleared[i]>=4) glow[i].startTetris();
+        seenLandings[i]=landings; seenCleared[i]=cleared;
+        boards[i].setTranslateY(screenShake.getAsBoolean()?shake[i].offsetY():0);
+        boards[i].setEffect(glow[i].active()?new javafx.scene.effect.Glow(glow[i].level()):null);
+    }
+
     public void redraw() {
         showNewAttacks();
         for(PlayerSide side:PlayerSide.values()) {
@@ -380,6 +399,7 @@ public final class LocalVersusView extends BorderPane {
             landingSounds[i].observe(match.landingCount(side));
             banners[i].update(match.clearBannerSeq(side),match.clearBanner(side));
             renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawHold(hold[i],s);
+            tetrisEffects(side,s);
             scores[i].setText("점수 "+String.format("%06d",s.score())+"  ·  삭제 "+s.totalClearedLines()+"줄");
             int pending=Math.min(AttackLines.MAX_PENDING_LINES,s.pendingAttack().size());
             double height=GAUGE_INNER*pending/AttackLines.MAX_PENDING_LINES;

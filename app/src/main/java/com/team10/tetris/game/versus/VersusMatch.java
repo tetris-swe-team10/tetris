@@ -37,7 +37,7 @@ public interface VersusMatch {
     default int attackSeq(PlayerSide attacker) { return 0; }
     default int attackLines(PlayerSide attacker) { return 0; }
 
-    /** 지금까지 블록이 내려앉은 횟수(착지 효과음 판정용). 지원하지 않는 구현은 0. */
+    /** 지금까지 블록이 내려앉은 횟수(화면 흔들림·착지 효과음 판정용). 지원하지 않는 구현은 0. */
     default int landingCount(PlayerSide player) { return 0; }
 
     void pause();

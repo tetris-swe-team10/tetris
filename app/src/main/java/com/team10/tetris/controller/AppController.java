@@ -149,7 +149,8 @@ public final class AppController {
                 outcome -> {
                     menuMusic.pause();
                     AchievementToast.showAll(stage, achievements.recordP2pResult(outcome));
-                }).withAttackVolume(settings::getAttackVolume).withEffectVolume(settings::getEffectVolume);
+                }).withAttackVolume(settings::getAttackVolume).withEffectVolume(settings::getEffectVolume)
+                .withScreenShake(settings::isScreenShake);
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
         P2pLobbyScreen view = new P2pLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {
@@ -217,6 +218,7 @@ public final class AppController {
         view.setOnFinished(result -> menuMusic.pause());
         view.setAttackVolume(settings::getAttackVolume);
         view.setEffectVolume(settings::getEffectVolume);
+        view.setScreenShake(settings::isScreenShake);
         showScreen(view);
     }
 

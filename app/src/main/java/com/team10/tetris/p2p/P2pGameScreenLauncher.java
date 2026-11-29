@@ -28,6 +28,7 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
     private final Consumer<P2pMatch.Outcome> onOutcome;
     private java.util.function.IntSupplier attackVolume = () -> 100;
     private java.util.function.IntSupplier effectVolume = () -> 100;
+    private java.util.function.BooleanSupplier screenShake = () -> true;
 
     /**
      * @param showScreen 화면 전환 방법
@@ -45,6 +46,12 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
         this.keys = Objects.requireNonNull(keys);
         this.colorBlind = colorBlind;
         this.onOutcome = Objects.requireNonNull(onOutcome);
+    }
+
+    /** 「화면 흔들림」 설정을 알려 주는 곳. 설정과 연결한다. */
+    public P2pGameScreenLauncher withScreenShake(java.util.function.BooleanSupplier screenShake) {
+        this.screenShake = Objects.requireNonNull(screenShake);
+        return this;
     }
 
     /** 착지음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. */
@@ -69,6 +76,7 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
         view.setOnOutcome(onOutcome);
         view.setAttackVolume(attackVolume);
         view.setEffectVolume(effectVolume);
+        view.setScreenShake(screenShake);
         showScreen.accept(view);
         view.requestFocus();
     }
