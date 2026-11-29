@@ -1,27 +1,6 @@
-.start-screen {
-    -fx-background-color: #120c0a;
-    -fx-background-image: url("wallsiege/bg-dusk-sky.png");
-    -fx-background-size: cover;
-    -fx-background-position: center bottom;
-    -fx-background-repeat: no-repeat;
-}
-/* 성벽은 거인 그림보다 앞에 보여야 해서 배경이 아닌 별도 층으로 둔다. */
-.start-screen .start-wall {
-    -fx-background-image: url("wallsiege/wall-front.png");
-    -fx-background-size: cover;
-    -fx-background-position: center bottom;
-    -fx-background-repeat: no-repeat;
-}
-.start-screen .eyebrow {
-    -fx-text-fill: #e0b060;
-    -fx-font-size: 12px;
-    -fx-font-weight: bold;
-}
-.start-screen .guide {
-    -fx-text-fill: #f2e6d0;
-    -fx-font-size: 14px;
-    -fx-font-weight: bold;
-}
+.start-screen { -fx-background-color: #120c0a; }
+.start-screen .eyebrow { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
+.start-screen .guide { -fx-text-fill: #f2e6d0; -fx-font-size: 14px; -fx-font-weight: bold; }
 .start-screen .menu {
     -fx-background-color: rgba(26, 20, 17, 0.92);
     -fx-border-color: #6a5240;
@@ -40,7 +19,6 @@
     -fx-cursor: hand;
     -fx-padding: 0;
     -fx-text-fill: #f2e6d0;
-    -fx-font-family: "Black Han Sans";
     -fx-font-size: 22px;
 }
 .start-screen .menu-button:selected {

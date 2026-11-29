@@ -17,7 +17,9 @@ public record VersusResult(PlayerSide winner, Reason reason) implements Serializ
         /** 시간제한 만료, 점수 비교 */
         TIME_UP,
         /** P2P 연결 끊김 */
-        DISCONNECTED
+        DISCONNECTED,
+        /** P2P 게임 중 한쪽이 기권 */
+        FORFEIT
     }
 
     public VersusResult {

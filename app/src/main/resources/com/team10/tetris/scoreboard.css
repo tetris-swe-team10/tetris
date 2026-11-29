@@ -57,3 +57,6 @@
     -fx-cursor: hand;
 }
 .scoreboard-back:hover, .scoreboard-back:focused { -fx-border-color: #e0b060; }
+
+.scoreboard-empty-title { -fx-text-fill: #f2e6d0; -fx-font-size: 22px; }
+.scoreboard-empty-help { -fx-text-fill: #b8a890; -fx-font-size: 13px; -fx-font-weight: bold; }
