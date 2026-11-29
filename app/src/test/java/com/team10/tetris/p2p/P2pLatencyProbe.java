@@ -1,5 +1,6 @@
 package com.team10.tetris.p2p;
 
+import java.nio.file.Files;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -16,11 +17,12 @@ import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.versus.AttackLines;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
-import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.net.ConnectionChannel;
 import com.team10.tetris.net.ConnectionState;
 import com.team10.tetris.net.NetMessage;
 import com.team10.tetris.net.P2pRole;
+import com.team10.tetris.settings.GameSettings;
+import com.team10.tetris.settings.SettingsManager;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.BoardRenderer;
 import com.team10.tetris.ui.CanvasBoardRenderer;
@@ -102,6 +104,9 @@ final class P2pLatencyProbe implements AutoCloseable {
 
     /** 연결 뒤 호출: 게임과 같은 순서로 대전을 설치하고 실제 P2P 게임 화면을 창으로 띄운다. 자동 낙하는 사실상 끄고 키 입력만 본다. */
     void start(P2pRole role, String windowTitle, double windowX) throws Exception {
+        // 측정용 설정: 사용자 설정 파일(~/.team10-tetris)을 건드리지 않도록 임시 폴더에 만든다. 기본값(기본 키, 색맹 OFF)이다.
+        GameSettings settings = new GameSettings(new SettingsManager(
+                Files.createTempDirectory("p2p-bench").resolve("settings.properties")));
         onFx(() -> {
             VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
             GameEngine engine = P2pMatch.engineFor(config);
@@ -109,8 +114,9 @@ final class P2pLatencyProbe implements AutoCloseable {
             match = new P2pMatch(new AckInterceptingChannel(channel), role, config, engine);
             match.install();
             CanvasBoardRenderer renderer = new CanvasBoardRenderer();
-            renderer.setPalette(BlockPalette.of(false));
-            view = new P2pGameView(match, new RecordingRenderer(renderer), GameKeyBindings.defaults(), () -> { }, () -> { });
+            view = new P2pGameView(match, new RecordingRenderer(renderer), settings,
+                    mode -> { }, // 측정 중에는 화면 모드를 바꾸지 않는다
+                    () -> { }, () -> { });
             Scene scene = new Scene(view, 960, 640);
             scene.addPostLayoutPulseListener(this::afterLayoutPulse);
             stage = new Stage();
