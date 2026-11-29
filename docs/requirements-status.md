@@ -13,9 +13,9 @@
 
 ## 요약
 
-- ✅: 1~5장 전체, 7장 전체, 8장 구현(8-10·8-24 제외), 6-9~6-14, 6-16~6-19.
-- ⏳: 2-12·2-13, 6-1, 6-2·6-3, 6-6, 6-15, 8-10, 8-24~8-28(실측).
-- ❌: 6-4·6-5(최소 사양 증거), 6-7·6-8(입력 성능 테스트, PR #70 미병합).
+- ✅: 1~5장 전체(2-12·2-13 포함), 7장 전체, 8장 구현(8-24 제외), 6-7~6-14, 6-16~6-19.
+- ⏳: 6-1, 6-2·6-3, 6-6, 6-15, 8-24~8-28(실측).
+- ❌: 6-4·6-5(최소 사양 환경 측정 결과 없음. 방법과 한계는 [min-spec-measurement.md](min-spec-measurement.md)).
 
 ## 1. 시작 메뉴 (1-1~1-10, 3차 1-2)
 
@@ -32,7 +32,7 @@
 | --- | --- | --- | --- |
 | 2-1~2-6 | 20×10 보드, NEXT, 점수 갱신, 삭제 줄 표시 | ✅ | `Board`, `GameView`, `CanvasBoardRenderer` |
 | 2-7~2-11 | 자동 낙하, 가속, 좌우·아래·회전·하드드롭 | ✅ | `GameEngine`, `DropSpeed`, `DropSpeedSettingsTest` |
-| 2-12·2-13 | 초당 3회 이하 입력 모두 반영, 지연 1초 미만 | ⏳ | `GameKeyInput`, `GameLoop`. 전용 테스트는 6-7·6-8 참고 |
+| 2-12·2-13 | 초당 3회 이하 입력 모두 반영, 지연 1초 미만 | ✅ | `GameKeyInput`, `GameLoop`, `InputPerformanceTest`, `InputLatencyUiTest` |
 | 2-14~2-16 | 일시정지·재개, 정지 중 종료 방법 | ✅ | ESC → `PauseSettingsPane` |
 | 2-17~2-21 | 7종 블록, 난이도별 I 확률(Easy +20%·Hard −20%) | ✅ | `TetrominoType`, `Difficulty`(I 확률 Easy 17.14%, Normal 14.29%, Hard 11.43%), `WeightedPieceGenerator`. #127에서 실제 확률 ±20%로 고침 |
 | 2-22~2-24 | 블록별 색, 비슷한 모양 대비, 색맹 모드 | ✅ | `BlockPalette`, `BlockPattern`, `BlockPaletteTest` |
@@ -67,11 +67,11 @@
 
 | 번호 | 확인할 것 | 상태 | 근거와 남은 일 |
 | --- | --- | --- | --- |
-| 6-1 | Windows 11 또는 macOS 15에서 실행 | ⏳ | Windows ZIP 패키지는 main에 있음([배포](distribution.md)). macOS 패키지는 없음(PR #70 미병합). 팀원이 맥북에서 실행 중이나 확인 기록은 없음 |
+| 6-1 | Windows 11 또는 macOS 15에서 실행 | ⏳ | Windows ZIP과 macOS ZIP 패키징이 main에 있음(PR #70, [배포](distribution.md)). macOS 15에서 실제로 실행한 확인 기록은 없음(팀원이 맥북에서 실행 중) |
 | 6-2·6-3 | 아이콘 포함 실행 파일, 더블클릭 실행 | ⏳ | `:app:verifyWindowsPackage`. 11-28 후보 빌드에서 통과(95.21MB). **최종 main 커밋에서 재검증 필요** |
-| 6-4·6-5 | 최소 사양(1.2GHz·1GB RAM) 실행, 모든 조작 1초 미만 | ❌ | 최소 사양 환경 측정 없음. 패키지 용량 검사만 있음 |
+| 6-4·6-5 | 최소 사양(1.2GHz·1GB RAM) 실행, 모든 조작 1초 미만 | ❌ | 최소 사양 환경 측정 결과 없음. 패키지 용량 검사와 입력 반응 테스트(고사양 PC)만 있음. 측정 방법과 한계: [min-spec-measurement.md](min-spec-measurement.md) |
 | 6-6 | Line Coverage 70% 이상 | ⏳ | 마지막 측정 91.41%(11-28, #128 리뷰 수정 전 후보 기준). **현재 main 커밋은 재측정 전.** 기능이 끝났다고 정한 뒤 한 번 측정 |
-| 6-7·6-8 | 2-12·2-13 단위 테스트 | ❌ | `InputPerformanceTest`가 main에 없음(PR #70 OPEN, 사용자 지시로 제외) |
+| 6-7·6-8 | 2-12·2-13 단위 테스트 | ✅ | `InputPerformanceTest`(엔진), `InputLatencyUiTest`(화면). PR #70으로 main에 들어옴(macOS 패키징과 함께) |
 | 6-9·6-10 | 무작위 생성·Easy/Hard 확률 자동 테스트 | ✅ | `ScoringDifficultyTest.actualGameGeneratorMatchesAllDifficultyDistributions` |
 | 6-11 | 리팩토링·주석 내역 | ✅ | 병합 PR 이력 |
 | 6-12~6-14 | VCS, 커밋 메시지, 저장소만 받아 빌드 | ✅ | GitHub, Gradle wrapper |
@@ -96,7 +96,7 @@
 | --- | --- | --- | --- |
 | 8-1~8-8 | 메뉴 진입, 서버/클라이언트, 서버 IP 표시·입력, 진행 안내, 대기실·모드 선택·양쪽 준비 | ✅ | `screen/p2p/*`, `P2pLobbyFlow`, `SocketConnectionChannel` |
 | 8-9~8-23 | 두 PC 동시 플레이, 공격 규칙, 승패 후 대기 복귀, 아이템·시간제한 | ✅ | `P2pMatch`, `P2pGameView`, `P2pMatchTest`. 시간 만료는 `FinalScoreMessage`로 확정 점수 비교(#127·#128) |
-| 8-10 | 게임 중 일시정지·나가기 | ⏳ | `P2pGameView.leave()`는 결과가 있을 때만 동작. 원문이 P2P 일시정지를 요구하는지 범위 확인 필요 |
+| 8-10 | 게임 중 일시정지·나가기 | ✅ | 일시정지는 없음(D-020). ESC → `P2pSettingsPane`(게임 계속 진행, 화면 모드·조작 키·색맹 모드), [기권하기] → `P2pMatch.forfeit` 상대 승리 후 대기실. 두 PC 직접 플레이는 미확인 |
 | 8-24~8-28 | 같은 LAN 200ms 이하, 지연 안내, 끊김 처리 | ⏳ | `ConnectionHealth`(핑·랙·무응답 끊김) 구현. **두 PC 실측 없음** |
 | 8-29 | 네트워크 접속 자동 테스트 1개 이상 | ✅ | `SocketConnectionChannelTest`(localhost 소켓) |
 | 8-30·8-31 | 최근 접속 IP 저장·사용 | ✅ | `RecentHosts`, `RecentHostsTest`, `P2pRecentHostsScreenTest` |
@@ -104,11 +104,10 @@
 ## 남은 일 (우선순위)
 
 1. **직접 플레이 시연**을 한 번 한다(같은 PC 대전·P2P 두 PC·아이템 5종). 모든 ⏳의 바탕이 되는 증거다.
-2. **6-7·6-8**: 입력 성능 테스트가 main에 없다. PR #70 처리 방침을 정한다(현재 사용자 지시로 제외).
-3. **6-4·6-5**: 최소 사양 환경 측정 방법과 한계를 문서로 남긴다.
-4. **6-1**: 맥북 실행 결과를 확인해 배포 문서에 적는다. macOS 패키지는 만들지 않았다.
-5. **8-10**: 교수님 원문이 P2P 게임 중 일시정지·나가기를 요구하는지 확인한다.
-6. 기능이 끝났다고 정한 뒤: 최종 main 커밋에서 전체 테스트·커버리지·Windows 패키지를 한 번 측정하고 6-2·6-6·8-24를 갱신한다.
+2. **6-4·6-5**: [측정 방법과 한계](min-spec-measurement.md)대로 앱 메모리·CPU를 측정해 표를 채운다(최소 사양 PC가 있으면 가장 좋다).
+3. **6-1**: macOS ZIP 패키징은 PR #70으로 main에 들어와 있다. 맥북에서 실제로 실행한 결과를 배포 문서에 적는다.
+4. **8-10**: P2P ESC 설정 창·기권(D-020)을 두 PC에서 직접 눌러 본다. 일시정지가 없는 해석은 평가 때 설명한다.
+5. 기능이 끝났다고 정한 뒤: 최종 main 커밋에서 전체 테스트·커버리지·Windows 패키지를 한 번 측정하고 6-2·6-6·8-24를 갱신한다.
 
 ## 이 표의 한계
 
