@@ -212,4 +212,78 @@ class ChatUiTest {
             }
         });
     }
+
+    @Test
+    void nicknamesReplaceMeAndPeerInTheLobbyTheGameAndTheChatLines() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                AtomicLong now = new AtomicLong(3_000_000);
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                ChatSession mine = new ChatSession(link.server(), now::get);
+                ChatSession peer = new ChatSession(link.client(), now::get);
+                mine.setMyNickname("정해왕");
+                P2pLobbyFlow flow = new P2pLobbyFlow(mine, P2pRole.SERVER, NO_GAME);
+                P2pLobbyScreen screen = new P2pLobbyScreen(flow, mine);
+                Scene scene = new Scene(screen, 960, 640);
+                stage.setScene(scene);
+                stage.show();
+                flow.start();
+                settle(scene);
+                assertTrue(texts(screen).contains("정해왕 (서버)"), "내 닉네임");
+                assertTrue(texts(screen).contains("상대 (클라이언트)"), "상대 닉네임을 받기 전에는 「상대」");
+
+                peer.setMyNickname("리바이");
+                settle(scene);
+                assertTrue(texts(screen).contains("리바이 (클라이언트)"), "상대 닉네임이 도착하면 대기실 표시가 바뀐다");
+                peer.sendText("안녕");
+                settle(scene);
+                ChatPanel panel = (ChatPanel) screen.lookup(".chat-panel");
+                assertTrue(lines(panel).contains("리바이 : 안녕"), "채팅 줄에도 닉네임");
+                mine.sendText("반가워");
+                settle(scene);
+                assertTrue(lines(panel).contains("정해왕 : 반가워"));
+
+                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                P2pMatch match = new P2pMatch(mine, P2pRole.SERVER, config);
+                match.install();
+                P2pGameView view = new P2pGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { }, mine);
+                Scene gameScene = new Scene(view, 960, 640);
+                stage.setScene(gameScene);
+                settle(gameScene);
+                assertTrue(texts(view).contains("정해왕 (서버)"));
+                assertTrue(texts(view).contains("리바이 (클라이언트)"));
+                now.addAndGet(ChatSession.MIN_INTERVAL_MS);
+                peer.setMyNickname("에렌");
+                view.redraw();
+                assertTrue(texts(view).contains("에렌 (클라이언트)"), "게임 중 닉네임이 바뀌어도 다음 그리기에 반영");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    private static List<String> texts(Node root) {
+        return root.lookupAll(".label").stream().map(n -> ((Label) n).getText()).toList();
+    }
+
+    @Test
+    void aGameScreenStopsListeningWhenItLeavesTheWindowSoRematchesDoNotPileUpPanels() throws Exception {
+        onFx(() -> {
+            AtomicLong now = new AtomicLong(4_000_000);
+            LinkedFakeChannels link = new LinkedFakeChannels();
+            ChatSession mine = new ChatSession(link.server(), now::get);
+            VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+            P2pMatch match = new P2pMatch(mine, P2pRole.SERVER, config);
+            match.install();
+            assertEquals(0, mine.updateListenerCount());
+            for (int round = 0; round < 3; round++) { // 재대전마다 새 게임 화면이 만들어진다
+                P2pGameView view = new P2pGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { }, mine);
+                Scene scene = new Scene(view, 960, 640);
+                assertEquals(1, mine.updateListenerCount(), "화면에 붙어 있는 동안 하나");
+                scene.setRoot(new javafx.scene.layout.StackPane()); // 화면에서 빠진다
+                assertEquals(0, mine.updateListenerCount(), "빠지면 등록을 지운다(지난 패널이 쌓이지 않는다)");
+            }
+        });
+    }
 }

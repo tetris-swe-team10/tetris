@@ -56,6 +56,8 @@ public final class P2pGameView extends BorderPane {
     private final Runnable onBackToLobby;
     private final Runnable onLeaveAfterDisconnect;
     private final com.team10.tetris.chat.ChatPanel chat;
+    private final com.team10.tetris.chat.ChatSession chatSession;
+    private final Label myNameLabel, peerNameLabel;
     private final Canvas[] boards = {new Canvas(240, 480), new Canvas(160, 320)};
     private final com.team10.tetris.ui.ScreenShake shake = new com.team10.tetris.ui.ScreenShake();
     private final com.team10.tetris.ui.GlowPulse glow = new com.team10.tetris.ui.GlowPulse();
@@ -102,6 +104,7 @@ public final class P2pGameView extends BorderPane {
     public P2pGameView(P2pMatch match, BoardRenderer renderer, GameKeyBindings keys,
             Runnable onBackToLobby, Runnable onLeaveAfterDisconnect, com.team10.tetris.chat.ChatSession chatSession) {
         this.match = Objects.requireNonNull(match);
+        this.chatSession = chatSession;
         this.chat = chatSession == null ? null : com.team10.tetris.chat.ChatPanel.game(chatSession, this::requestFocus);
         this.renderer = Objects.requireNonNull(renderer);
         this.keys = Objects.requireNonNull(keys);
@@ -112,11 +115,9 @@ public final class P2pGameView extends BorderPane {
         getStylesheets().add(Objects.requireNonNull(
                 getClass().getResource("/com/team10/tetris/p2p-game.css")).toExternalForm());
 
-        String me = match.role() == P2pRole.SERVER ? "나 (서버)" : "나 (클라이언트)";
-        String peer = match.role() == P2pRole.SERVER ? "상대 (클라이언트)" : "상대 (서버)";
         List<Node> nodes = new ArrayList<>();
-        Label myName = at(display(new Label(me), "p2p-name"), 120, 24);
-        Label peerName = at(display(new Label(peer), "p2p-name"), 640, 24);
+        Label myName = myNameLabel = at(display(new Label(playerName(true)), "p2p-name"), 120, 24);
+        Label peerName = peerNameLabel = at(display(new Label(playerName(false)), "p2p-name"), 640, 24);
         peerName.getStyleClass().add("p2p-name-peer");
         scores[0].getStyleClass().add("p2p-score");
         scores[1].getStyleClass().add("p2p-score");
@@ -457,9 +458,18 @@ public final class P2pGameView extends BorderPane {
         boards[1].setEffect(theirGlow.active() ? new javafx.scene.effect.Glow(theirGlow.level()) : null);
     }
 
+    /** 「이름 (서버/클라이언트)」. 닉네임을 모르면 「나」·「상대」. */
+    private String playerName(boolean mine) {
+        boolean server = (match.role() == P2pRole.SERVER) == mine;
+        String name = chatSession == null ? (mine ? "나" : "상대") : (mine ? chatSession.myName() : chatSession.peerName());
+        return name + " (" + (server ? "서버" : "클라이언트") + ")";
+    }
+
     /** 현재 상태로 다시 그린다. */
     public void redraw() {
         GameSnapshot mine = match.mySnapshot();
+        myNameLabel.setText(playerName(true));
+        peerNameLabel.setText(playerName(false));
         showNewAttacks();
         landingSound.observe(match.myLandingCount());
         clearBanner.update(match.myClearBannerSeq(), match.myClearBanner());
@@ -586,8 +596,7 @@ public final class P2pGameView extends BorderPane {
             title.setAlignment(Pos.CENTER);
             at(title, 0, 52);
             panel.getChildren().add(title);
-            String[] names = {match.role() == P2pRole.SERVER ? "나 (서버)" : "나 (클라이언트)",
-                match.role() == P2pRole.SERVER ? "상대 (클라이언트)" : "상대 (서버)"};
+            String[] names = {playerName(true), playerName(false)};
             GameSnapshot[] snapshots = {match.mySnapshot(), match.opponentSnapshot().orElse(match.mySnapshot())};
             for (int i = 0; i < 2; i++) {
                 boolean mineWins = outcome == P2pMatch.Outcome.WIN;
