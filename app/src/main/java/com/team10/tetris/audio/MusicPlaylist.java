@@ -27,6 +27,7 @@ final class MusicPlaylist implements AutoCloseable {
     private boolean failed;
     private boolean closed;
     private Duration pendingStart;
+    private double volume = 0.25;
 
     MusicPlaylist(List<String> resources) { this(resources, null); }
 
@@ -45,6 +46,12 @@ final class MusicPlaylist implements AutoCloseable {
             if (enabled) playCurrent();
             else if (players.get(current) != null) players.get(current).pause();
         } catch (RuntimeException failure) { disable(failure); }
+    }
+
+    /** 0~1. 이미 만든 재생기에도 바로 적용한다. */
+    void setVolume(double volume) {
+        this.volume = Math.max(0, Math.min(1, volume));
+        for (MediaPlayer player : players) if (player != null) player.setVolume(this.volume);
     }
 
     void restartAt(Duration position) {
@@ -67,7 +74,7 @@ final class MusicPlaylist implements AutoCloseable {
             player = Objects.requireNonNull(playerFactory.apply(track));
             players.set(track, player);
             player.setCycleCount(1);
-            player.setVolume(0.25);
+            player.setVolume(volume);
             MediaPlayer created = player;
             player.setOnError(() -> disable(created.getError()));
             player.setOnHalted(() -> disable(created.getError()));

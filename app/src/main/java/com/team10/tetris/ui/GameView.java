@@ -33,7 +33,7 @@ public class GameView extends BorderPane {
     private static final int CELL_SIZE = 32;
     private static final int TIMER_STEP_MS = 50;
     /** V13 시안 크기. */
-    static final double V13_WIDTH = 1180, V13_HEIGHT = 750;
+    public static final double V13_WIDTH = 1180, V13_HEIGHT = 750;
     private static final double GAUGE_INNER = 317;
 
     private final GameEngine engine;
@@ -67,6 +67,9 @@ public class GameView extends BorderPane {
     private final ScreenShake shake = new ScreenShake();
     private final GlowPulse glow = new GlowPulse();
     private final CharacterCutIn characterCutIn;
+    private final Region skinTint = new Region();
+    private final com.team10.tetris.audio.LandingSound landingSound = new com.team10.tetris.audio.LandingSound(
+            () -> this.gameSettings == null ? 100 : this.gameSettings.getEffectVolume());
     private int seenLandings = -1, seenCleared = -1;
 
     /** 세로 모드(V13 6-4)에서 오른쪽 카드를 줄이는 배율. */
@@ -109,6 +112,7 @@ public class GameView extends BorderPane {
         this(engine);
 
         this.gameSettings = settings;
+        applySkin(com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
         refreshControls();
         applyOrientation();
         engine.setBaseDropIntervalMs(settings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
@@ -116,6 +120,12 @@ public class GameView extends BorderPane {
         setColorBlindMode(settings.isColorBlindMode());
         settings.colorBlindModeProperty().addListener(
                 new WeakChangeListener<>(colorBlindModeListener));
+    }
+
+    /** 스킨의 색을 배경 위에 덮는다. 색이 없는 스킨(기본)이면 덮지 않는다. 게임 능력에는 영향이 없다. */
+    private void applySkin(com.team10.tetris.shop.Skin skin) {
+        skinTint.setBackground(skin.hasTint() ? new javafx.scene.layout.Background(new javafx.scene.layout.BackgroundFill(
+                javafx.scene.paint.Color.web(skin.tint(), skin.tintOpacity()), null, null)) : null);
     }
 
     public GameView(GameEngine engine) {
@@ -298,6 +308,7 @@ public class GameView extends BorderPane {
         designStage.fullBleed(sky);
         designStage.fullBleed(wall);
         designStage.fullBleed(dim);
+        designStage.fullBleed(skinTint); // 장착한 스킨의 색을 어둡게 가린 배경 위에 덮는 층(기본 스킨이면 비어 있다)
         designStage.layer(logo, scorePanel, linesPanel, levelPanel, controlsPanel, demoPanel, speedGauge,
                 speedCaption, frame, well, boardCanvas, crenels[0], crenels[1], crenels[2], crenels[3], crenels[4],
                 crenels[5], crenels[6], crenels[7], nextPanel, holdPanel, modePanel, itemPanel, penaltyLabel,
@@ -674,6 +685,7 @@ public class GameView extends BorderPane {
             if (cleared - seenCleared >= 4) glow.startTetris(); else glow.start();
         }
         if (characterCutIn != null && seenCleared >= 0 && cleared - seenCleared >= 4) characterCutIn.play();
+        landingSound.observe(landings);
         seenLandings = landings;
         seenCleared = cleared;
     }

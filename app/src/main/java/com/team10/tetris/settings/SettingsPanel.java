@@ -12,6 +12,7 @@ import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.control.Separator;
+import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.Node;
@@ -90,6 +91,13 @@ public final class SettingsPanel extends VBox {
                             demoItems.setManaged(enabled);
                         }),
                 demoItems,
+                createVolumeSection("배경음 음량", "메뉴와 게임 배경음의 크기입니다.",
+                        settings.getBgmVolume(), settings::setBgmVolume),
+                createVolumeSection("착지음 음량", "블록이 내려앉을 때 나는 효과음의 크기입니다.",
+                        settings.getEffectVolume(), settings::setEffectVolume),
+                createVolumeSection("공격음 음량", "공격을 보내거나 받을 때 나는 효과음의 크기입니다.",
+                        settings.getAttackVolume(), settings::setAttackVolume),
+                createNicknameSection(),
                 createScoreSection(),
                 persistenceStatus);
         com.team10.tetris.ui.GameView.applyV13Fonts(this);
@@ -145,6 +153,38 @@ public final class SettingsPanel extends VBox {
 
         return rowOf(section, choices);
     }
+
+    /** 음량: 0~100을 5 단위로 움직이는 슬라이더와 현재 값. 마우스로 끌거나 ←→로 5씩 바꾼다. */
+    private VBox createVolumeSection(String title, String description, int current,
+            java.util.function.BiConsumer<Integer, Boolean> onChanged) {
+        VBox text = createSection(title, description);
+        Slider slider = new Slider(0, 100, current);
+        slider.getStyleClass().add("volume-slider");
+        slider.setMajorTickUnit(5);
+        slider.setMinorTickCount(0);
+        slider.setSnapToTicks(true);
+        slider.setBlockIncrement(5);
+        slider.setPrefWidth(200);
+        slider.setFocusTraversable(true);
+        Label value = new Label(volumeText((int) current));
+        value.getStyleClass().add("settings-section-title");
+        value.setMinWidth(56);
+        value.setAlignment(Pos.CENTER_RIGHT);
+        // 끄는 동안은 값만 바꾸고(배경음은 바로 들린다), 놓았을 때 한 번만 파일에 쓴다. 키보드 조작은 한 칸마다 저장한다.
+        slider.valueProperty().addListener((observable, before, after) -> {
+            int volume = (int) Math.round(after.doubleValue());
+            value.setText(volumeText(volume));
+            if (volume != (int) Math.round(before.doubleValue())) onChanged.accept(volume, !slider.isValueChanging());
+        });
+        slider.valueChangingProperty().addListener((observable, was, changing) -> {
+            if (!changing) onChanged.accept((int) Math.round(slider.getValue()), true);
+        });
+        HBox control = new HBox(12, slider, value);
+        control.setAlignment(Pos.CENTER_RIGHT);
+        return rowOf(text, control);
+    }
+
+    private static String volumeText(int volume) { return volume == 0 ? "끔" : volume + "%"; }
 
     /** V13 설정 줄: 왼쪽에 제목·설명, 오른쪽에 조작 도구. */
     private static VBox rowOf(VBox text, Node control) {
@@ -303,6 +343,24 @@ public final class SettingsPanel extends VBox {
         persistenceStatus.visibleProperty().bind(persistenceStatus.textProperty().isNotEmpty());
         persistenceStatus.managedProperty().bind(persistenceStatus.visibleProperty());
         return actions;
+    }
+
+    /** 게스트 닉네임: 현재 이름을 보여 주고 「변경」으로 창을 연다. */
+    private VBox createNicknameSection() {
+        VBox section = createSection("닉네임", "현재: " + settings.getNickname() + " · 대전 상대에게 보이는 이름입니다.");
+        Button change = new Button("변경");
+        change.getStyleClass().add("secondary-button");
+        change.setId("change-nickname");
+        change.setOnAction(event -> {
+            NicknameDialog dialog = new NicknameDialog(getScene() == null ? null : getScene().getWindow(), settings.getNickname());
+            dialog.showAndWait().ifPresent(name -> {
+                settings.setNickname(name);
+                ((Label) section.getChildren().get(1)).setText("현재: " + settings.getNickname() + " · 대전 상대에게 보이는 이름입니다.");
+                persistenceStatus.setText("닉네임을 바꿨습니다.");
+            });
+            change.requestFocus();
+        });
+        return rowOf(section, change);
     }
 
     private VBox createScoreSection() {

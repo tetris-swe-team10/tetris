@@ -46,12 +46,14 @@ public final class StartScreen extends BorderPane {
         menu.getStyleClass().add("menu");
         menu.setPrefSize(284, 372);
         menu.getChildren().addAll(menuButtons);
+        double buttonHeight = menuButtons.size() > 6 ? 42 : 48;
+        double rowPitch = menuButtons.size() > 6 ? 50 : 58;
         for (int i = 0; i < menuButtons.size(); i++) {
             Button button = menuButtons.get(i);
-            button.setMinSize(260, 48);
-            button.setPrefSize(260, 48);
-            button.setMaxSize(260, 48);
-            button.relocate(12, 14 + 58 * i);
+            button.setMinSize(260, buttonHeight);
+            button.setPrefSize(260, buttonHeight);
+            button.setMaxSize(260, buttonHeight);
+            button.relocate(12, 14 + rowPitch * i);
         }
         for (double[] corner : new double[][] {{10, 10}, {274, 10}, {10, 362}, {274, 362}}) {
             Circle rivet = new Circle(corner[0], corner[1], 2, Color.web("#8a6a4a"));

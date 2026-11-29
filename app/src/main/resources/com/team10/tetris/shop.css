@@ -1,0 +1,6 @@
+/* 스킨 상점: V13 판(.v13-panel) 위에 선택 표시만 더한다. */
+.v13-panel.shop-selected {
+    -fx-border-color: #e0b060;
+    -fx-border-width: 3;
+    -fx-effect: dropshadow(gaussian, rgba(224, 176, 96, 0.45), 14, 0, 0, 0);
+}
