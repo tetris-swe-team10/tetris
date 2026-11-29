@@ -349,6 +349,8 @@ public final class MultiRoom {
 
     private void onAttack(Seat from, SendAttack attack) {
         if (match == null || match.finalizing || !match.alive.contains(from.id) || attack.lines().isEmpty()) return;
+        // 한 번에 보낼 수 있는 공격은 대기 줄 상한(10줄)을 넘지 않는다. 클라이언트가 보낸 값이라 그대로 믿지 않는다.
+        if (attack.lines().size() > com.team10.tetris.game.versus.AttackLines.MAX_PENDING_LINES) return;
         Integer target = chooseTarget(from.id, attack.targetId());
         if (target == null) return;
         match.routedSinceBoard.merge(target, attack.lines().size(), Integer::sum);

@@ -71,13 +71,15 @@ public final class MultiServer implements AutoCloseable {
     }
 
     private void acceptLoop() {
-        try {
-            while (!closed) {
+        while (!closed && !serverSocket.isClosed()) {
+            try {
                 Socket socket = serverSocket.accept();
                 execute(() -> room.attach(SocketConnectionChannel.accepted(socket, this::execute)));
+            } catch (IOException e) {
+                // 한 접속의 일시 오류(중단된 연결 등)로 방 전체를 닫지 않는다. 서버 소켓이 닫혔으면 루프가 끝난다.
+                if (closed || serverSocket.isClosed()) return;
+                try { Thread.sleep(50); } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); return; }
             }
-        } catch (IOException e) {
-            close();
         }
     }
 

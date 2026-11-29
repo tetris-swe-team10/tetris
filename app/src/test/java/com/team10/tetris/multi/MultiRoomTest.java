@@ -242,6 +242,17 @@ class MultiRoomTest {
     }
 
     @Test
+    void anAttackLargerThanTheTenLineLimitIsIgnored() {
+        List<Player> players = startedRoom(2);
+        players.get(0).send(new SendAttack(lines(AttackLines.MAX_PENDING_LINES + 1), MultiProtocol.AUTO_TARGET));
+        assertTrue(players.get(1).all(IncomingAttack.class).isEmpty());
+        assertTrue(players.get(2).all(IncomingAttack.class).isEmpty());
+        players.get(0).send(new SendAttack(lines(AttackLines.MAX_PENDING_LINES), MultiProtocol.AUTO_TARGET));
+        assertEquals(1, players.get(1).all(IncomingAttack.class).size() + players.get(2).all(IncomingAttack.class).size(),
+                "상한 안의 공격은 그대로 전달된다");
+    }
+
+    @Test
     void attackGoesToOpponentWithFewestPendingLines() {
         List<Player> players = startedRoom(2);
         players.get(1).send(board(0, 0, 5));

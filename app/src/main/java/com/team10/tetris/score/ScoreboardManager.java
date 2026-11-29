@@ -108,20 +108,8 @@ public class ScoreboardManager {
             }
         }
         if (kept.size() == all.size()) return;
-        // 기존 파일을 지우고 한 행씩 다시 쓰지 않는다.
-        Path target = filePath.toAbsolutePath();
-        Path temporary = Files.createTempFile(target.getParent(), "scores-", ".tmp");
-        try {
-            StringBuilder content = new StringBuilder();
-            for (GameRecord record : kept) content.append(encode(record));
-            Files.writeString(temporary, content, StandardCharsets.UTF_8);
-            try {
-                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (java.nio.file.AtomicMoveNotSupportedException exception) {
-                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        StringBuilder content = new StringBuilder();
+        for (GameRecord record : kept) content.append(encode(record));
+        com.team10.tetris.io.AtomicFile.write(filePath, content.toString());
     }
 }

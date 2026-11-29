@@ -129,21 +129,7 @@ public class SettingsManager {
     }
 
     private void write(Properties properties) throws IOException {
-        Path target = filePath.toAbsolutePath();
-        Path parent = target.getParent();
-        Files.createDirectories(parent);
-        Path temporary = Files.createTempFile(parent, "tetris-settings-", ".tmp");
-        try {
-            try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-                properties.store(writer, "Tetris settings");
-            }
-            try {
-                Files.move(temporary, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-            } catch (java.nio.file.AtomicMoveNotSupportedException exception) {
-                Files.move(temporary, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally { Files.deleteIfExists(temporary); }
+        com.team10.tetris.io.AtomicFile.store(filePath, properties, "Tetris settings", false);
     }
 
     private Properties load() throws IOException {
