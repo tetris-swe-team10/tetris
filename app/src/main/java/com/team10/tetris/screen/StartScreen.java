@@ -12,6 +12,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 import javafx.geometry.Pos;
 import javafx.scene.transform.Scale;
@@ -194,7 +196,6 @@ public final class StartScreen extends BorderPane {
         // fonts.css의 * 규칙이 CSS 파일의 글꼴 지정보다 우선하므로 기존 화면처럼 인라인으로 지정한다.
         button.setStyle("-fx-font-family: '" + AppFonts.DISPLAY_FAMILY + "';");
         button.setMaxWidth(Double.MAX_VALUE);
-        if (action == StartMenuAction.EXIT) button.getStyleClass().add("menu-exit");
         button.setDisable(handler == null);
         if (handler != null) {
             button.setOnAction(event -> handler.run());
@@ -214,7 +215,17 @@ public final class StartScreen extends BorderPane {
             Button button = menuButtons.get(index);
             boolean selected = index == selection.selectedIndex();
             button.pseudoClassStateChanged(SELECTED, selected);
-            button.setText((selected ? "▶ " : "") + menuActions.get(index).label());
+            if (selected != (button.getGraphic() != null)) {
+                button.setGraphic(selected ? selectionIcon() : null);
+            }
         }
     }
+    private static StackPane selectionIcon() {
+        Region triangle = new Region();
+        triangle.getStyleClass().add("menu-play-triangle");
+        StackPane badge = new StackPane(triangle);
+        badge.getStyleClass().add("menu-play-badge");
+        return badge;
+    }
+
 }

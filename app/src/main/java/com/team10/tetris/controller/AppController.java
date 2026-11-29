@@ -49,6 +49,7 @@ import com.team10.tetris.ui.AchievementToast;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.LocalVersusView;
 import com.team10.tetris.ui.ScoreboardView;
+import com.team10.tetris.ui.StartupIntro;
 import com.team10.tetris.ui.CanvasBoardRenderer;
 
 import javafx.application.Platform;
@@ -62,6 +63,8 @@ import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
+import javafx.scene.media.MediaException;
 
 /** 화면 전환과 사용자 흐름을 담당하는 애플리케이션 컨트롤러. */
 public final class AppController {
@@ -74,6 +77,8 @@ public final class AppController {
     private final AchievementManager achievements;
     private final MenuMusic menuMusic = new MenuMusic();
     private Scene scene;
+    private double windowFrameWidth;
+    private double windowFrameHeight;
     private Difficulty lastSelectedDifficulty = Difficulty.NORMAL;
 
     public AppController(Stage stage, GameSettings settings, ScoreboardManager scoreboardManager) {
@@ -90,9 +95,13 @@ public final class AppController {
 
     public void start() {
         StartScreen startScreen = createStartScreen();
-        scene = new Scene(startScreen, WINDOW_WIDTH, WINDOW_HEIGHT);
+        StartupIntro intro = createStartupIntro();
+        scene = new Scene(intro == null ? startScreen : intro, WINDOW_WIDTH, WINDOW_HEIGHT);
         scene.rootProperty().addListener((observable, previous, current) -> menuMusic.updateForScreen(current));
-        stage.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, event -> menuMusic.close());
+        stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> {
+            if (intro != null) intro.close();
+            menuMusic.close();
+        });
         addStylesheet("start-screen.css");
         addStylesheet("settings.css");
         stage.setTitle("Tetris");
@@ -100,9 +109,23 @@ public final class AppController {
         stage.setMinHeight(560);
         stage.setScene(scene);
         stage.show();
-        menuMusic.updateForScreen(startScreen);
+        windowFrameWidth = Math.max(0, stage.getWidth() - scene.getWidth());
+        windowFrameHeight = Math.max(0, stage.getHeight() - scene.getHeight());
         applyDisplayMode(settings.getDisplayMode());
-        startScreen.requestMenuFocus();
+        if (intro == null) {
+            menuMusic.updateForScreen(startScreen);
+            startScreen.requestMenuFocus();
+        } else {
+            intro.play();
+        }
+    }
+
+    private StartupIntro createStartupIntro() {
+        try {
+            return new StartupIntro(this::showStartMenu);
+        } catch (IOException | MediaException exception) {
+            return null;
+        }
     }
 
     private void addStylesheet(String name) {
@@ -275,8 +298,8 @@ public final class AppController {
         stage.setFullScreen(mode == DisplayMode.FULL_SCREEN);
         if (mode == DisplayMode.FULL_SCREEN) return;
         stage.setMinWidth(mode == DisplayMode.PORTRAIT ? 600 : 800);
-        stage.setWidth(mode == DisplayMode.PORTRAIT ? 640 : WINDOW_WIDTH);
-        stage.setHeight(mode == DisplayMode.PORTRAIT ? 900 : WINDOW_HEIGHT);
+        stage.setWidth(windowFrameWidth + (mode == DisplayMode.PORTRAIT ? 640 : WINDOW_WIDTH));
+        stage.setHeight(windowFrameHeight + (mode == DisplayMode.PORTRAIT ? 900 : WINDOW_HEIGHT));
         stage.centerOnScreen();
     }
 
