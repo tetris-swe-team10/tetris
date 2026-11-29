@@ -90,6 +90,36 @@ class CanvasBoardRendererTest {
         });
     }
 
+    @Test void lineClearMarkerDrawsTheLetterBesideThePictogramOnBoardAndNext() throws Exception {
+        onFx(() -> {
+            var piece = new PieceSnapshot(TetrominoType.O, 3, 4, List.of(List.of(1, 1), List.of(1, 1)),
+                    new PieceSnapshot.ItemMarker("L", "줄 삭제", 0, 0));
+            var base = bottomRowSnapshot();
+            var snapshot = new GameSnapshot(base.cells(), piece, piece, base.config(), base.state(), 0, 0, 1000,
+                    List.of(), base.cellTypes(), false, false, List.of(), false, base.garbageCells(), AttackLines.EMPTY);
+            var renderer = new CanvasBoardRenderer();
+            var board = new Canvas(280, 560);
+            var next = new Canvas(84, 84);
+            renderer.drawBoard(board, snapshot);
+            renderer.drawNext(next, snapshot);
+
+            assertTrue(hasWhiteLetterStroke(board.snapshot(null, null), 112, 84, 28), "낙하 블록의 L");
+            assertTrue(hasWhiteLetterStroke(next.snapshot(null, null), 26, 26, 16), "NEXT 블록의 L");
+        });
+    }
+
+    private static boolean hasWhiteLetterStroke(WritableImage image, int x, int y, int cell) {
+        var pixels = image.getPixelReader();
+        // 그림이 없는 오른쪽 안쪽만 검사해 흰 테두리와 아이콘은 제외한다.
+        for (int dy = cell * 3 / 8; dy <= cell * 11 / 16; dy++) {
+            for (int dx = cell * 9 / 16; dx <= cell * 3 / 4; dx++) {
+                var color = pixels.getColor(x + dx, y + dy);
+                if (color.getRed() > 0.85 && color.getGreen() > 0.85 && color.getBlue() > 0.85) return true;
+            }
+        }
+        return false;
+    }
+
     @Test void pendingAttackIsBottomAlignedWithHoles() throws Exception {
         onFx(() -> {
             CanvasBoardRenderer renderer = new CanvasBoardRenderer();

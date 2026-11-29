@@ -250,17 +250,33 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         gc.setStroke(Color.WHITE);
         gc.setLineWidth(1);
         gc.strokeRoundRect(x + inset, y + inset, size - 2 * inset, size - 2 * inset, 4, 4);
-        if (pictogram != null) {
+        if (pictogram != null && "L".equals(symbol)) {
+            // 평가 명세의 L 표기를 유지하면서 작은 NEXT 칸에서도 그림과 문자가 겹치지 않게 한다.
+            double iconSize = size * 0.33;
+            gc.drawImage(pictogram, x + size * 0.16, y + (size - iconSize) / 2, iconSize, iconSize);
+            gc.setFill(Color.WHITE);
+            double stroke = Math.max(1, Math.round(size * 0.075));
+            double left = Math.rint(x + size * 0.58);
+            double top = Math.rint(y + size * 0.30);
+            double height = Math.round(size * 0.40);
+            gc.fillRect(left, top, stroke, height);
+            gc.fillRect(left, top + height - stroke, Math.round(size * 0.23), stroke);
+        } else if (pictogram != null) {
             double iconSize = size * 0.58;
             gc.drawImage(pictogram, x + (size - iconSize) / 2, y + (size - iconSize) / 2, iconSize, iconSize);
         } else {
-            gc.setFill(Color.WHITE);
-            gc.setFont(AppFonts.bold(size * 0.64));
-            gc.setTextAlign(TextAlignment.CENTER);
-            gc.setTextBaseline(VPos.CENTER);
-            gc.fillText(symbol, x + size / 2, y + size / 2, size - 2 * inset);
+            drawMarkerText(gc, symbol, x + size / 2, y + size / 2, size * 0.64, size - 2 * inset);
         }
         gc.restore();
+    }
+
+    private static void drawMarkerText(GraphicsContext gc, String symbol, double x, double y,
+            double fontSize, double maxWidth) {
+        gc.setFill(Color.WHITE);
+        gc.setFont(AppFonts.bold(fontSize));
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.setTextBaseline(VPos.CENTER);
+        gc.fillText(symbol, x, y, maxWidth);
     }
 
     private static void drawCell(GraphicsContext gc, int row, int col, double cell, BlockStyle style) {
