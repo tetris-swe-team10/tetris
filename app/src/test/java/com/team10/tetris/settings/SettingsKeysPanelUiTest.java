@@ -43,6 +43,7 @@ class SettingsKeysPanelUiTest {
         onFx(() -> {
             GameSettings settings = new GameSettings(new SettingsManager(temp.resolve("settings.properties")));
             SettingsPreview preview = new SettingsPreview(settings);
+            new javafx.scene.Scene(new javafx.scene.layout.StackPane(preview), 400, 700); // 화면에 붙어 있는 동안 변경을 따라간다
             List<String> before = texts(preview);
             assertTrue(before.containsAll(List.of("←", "→", "↑", "↓", "왼쪽 이동", "회전", "바로 내리기", "보관", "일시정지")), before.toString());
             assertFalse(before.contains("항목 이동"), "메뉴 키 안내는 이 패널에 없다");
@@ -57,6 +58,23 @@ class SettingsKeysPanelUiTest {
             List<String> after = texts(preview);
             assertTrue(after.containsAll(List.of("A", "D", "W", "S")), after.toString());
             assertFalse(after.contains("←"), "바뀐 뒤에는 예전 키가 남지 않는다");
+        });
+    }
+
+    @Test
+    void previewStopsFollowingKeyChangesAfterItLeavesTheScreenAndCatchesUpWhenItReturns() throws Exception {
+        onFx(() -> {
+            GameSettings settings = new GameSettings(new SettingsManager(temp.resolve("settings2.properties")));
+            SettingsPreview preview = new SettingsPreview(settings);
+            javafx.scene.layout.StackPane host = new javafx.scene.layout.StackPane(preview);
+            new javafx.scene.Scene(host, 400, 700);
+            host.getChildren().remove(preview);           // 화면을 떠남: 알림을 받지 않는다
+            var map = new EnumMap<>(settings.getKeyBindings().asMap());
+            map.put(GameCommand.HOLD, KeyCode.R);
+            settings.setKeyBindings(new GameKeyBindings(map));
+            assertTrue(texts(preview).contains("C"), "떠나 있는 동안에는 갱신하지 않는다");
+            host.getChildren().add(preview);              // 다시 붙으면 현재 키로 맞춘다
+            assertTrue(texts(preview).contains("R") && !texts(preview).contains("C"), texts(preview).toString());
         });
     }
 }

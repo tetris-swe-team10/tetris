@@ -130,6 +130,26 @@ class P2pGameViewTest {
     }
 
     @Test
+    void controlsGuideShowsTheCurrentHardDropAndHoldKeys() throws Exception {
+        onFx(() -> {
+            LinkedFakeChannels link = new LinkedFakeChannels();
+            VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+            P2pMatch match = new P2pMatch(link.server(), P2pRole.SERVER, config, P2pMatch.engineFor(config));
+            match.install();
+            var map = new java.util.EnumMap<>(GameKeyBindings.defaults().asMap());
+            map.put(GameCommand.HARD_DROP, KeyCode.F);
+            map.put(GameCommand.HOLD, KeyCode.R);
+            P2pGameView view = new P2pGameView(match, new CanvasBoardRenderer(), new GameKeyBindings(map), () -> { }, () -> { });
+            new Scene(view, 960, 640);
+            view.applyCss();
+            view.layout();
+            String guide = ((Label) view.lookup(".p2p-controls")).getText();
+            assertTrue(guide.contains("F 바로 내리기") && guide.contains("R 보관"), guide);
+            assertFalse(guide.contains("SPACE") || guide.contains("C 보관"), "예전 고정 키 안내가 남지 않는다: " + guide);
+        });
+    }
+
+    @Test
     void myBoardShowsTheTSpinBackToBackAndComboBanner() throws Exception {
         onFx(() -> {
             LinkedFakeChannels link = new LinkedFakeChannels();

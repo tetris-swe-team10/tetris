@@ -9,6 +9,7 @@ import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.CanvasBoardRenderer;
 import com.team10.tetris.ui.KeyText;
 
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Label;
@@ -34,7 +35,16 @@ final class SettingsPreview extends VBox {
                 gameKeys);
         gameKeys.setSpacing(8);
         refreshGameKeys(settings.getKeyBindings());
-        settings.keyBindingsProperty().addListener((observable, previous, keys) -> refreshGameKeys(keys));
+        // 설정 객체는 앱이 켜져 있는 동안 계속 살아 있으므로, 화면에 붙어 있는 동안만 변경 알림을 받는다(화면을 열 때마다 쌓이지 않게).
+        ChangeListener<GameKeyBindings> follow = (observable, previous, keys) -> refreshGameKeys(keys);
+        sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (scene == null) {
+                settings.keyBindingsProperty().removeListener(follow);
+            } else {
+                settings.keyBindingsProperty().addListener(follow);
+                refreshGameKeys(settings.getKeyBindings());
+            }
+        });
         Label note = label("「키 변경」으로 바꾸면 여기에 바로 보입니다. 「설정 저장」을 눌러야 재실행 후에도 유지됩니다.", "settings-description");
         note.setWrapText(true);
         getChildren().add(note);
