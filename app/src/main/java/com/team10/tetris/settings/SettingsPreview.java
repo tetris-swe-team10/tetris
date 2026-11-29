@@ -46,7 +46,7 @@ final class SettingsPreview extends VBox {
         for (GameCommand action : GameKeyBindings.ACTIONS) {
             gameKeys.getChildren().add(key(KeyText.of(keys.keyFor(action)), GameKeyBindings.label(action)));
         }
-        gameKeys.getChildren().addAll(key("Space", "바로 내리기"), key("C", "보관"), key("ESC", "일시정지"));
+        gameKeys.getChildren().add(key("ESC", "일시정지"));
     }
 
     private static VBox blocks(GameSettings settings) {

@@ -44,7 +44,7 @@ class SettingsKeysPanelUiTest {
             GameSettings settings = new GameSettings(new SettingsManager(temp.resolve("settings.properties")));
             SettingsPreview preview = new SettingsPreview(settings);
             List<String> before = texts(preview);
-            assertTrue(before.containsAll(List.of("←", "→", "↑", "↓", "왼쪽 이동", "회전", "바로 내리기", "일시정지")), before.toString());
+            assertTrue(before.containsAll(List.of("←", "→", "↑", "↓", "왼쪽 이동", "회전", "바로 내리기", "보관", "일시정지")), before.toString());
             assertFalse(before.contains("항목 이동"), "메뉴 키 안내는 이 패널에 없다");
 
             var map = new EnumMap<>(settings.getKeyBindings().asMap());

@@ -31,7 +31,8 @@ class GameKeyInputTest {
 
     @Test void usesGivenBindings() {
         GameKeyBindings custom = new GameKeyBindings(Map.of(GameCommand.LEFT, KeyCode.A, GameCommand.RIGHT, KeyCode.D,
-                GameCommand.ROTATE, KeyCode.W, GameCommand.DOWN, KeyCode.S));
+                GameCommand.ROTATE, KeyCode.W, GameCommand.DOWN, KeyCode.S,
+                GameCommand.HARD_DROP, KeyCode.SPACE, GameCommand.HOLD, KeyCode.C));
         assertEquals(Optional.of(new Action.Command(GameCommand.LEFT)),
                 GameKeyInput.resolve(KeyCode.A, false, custom, false));
     }

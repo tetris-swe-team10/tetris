@@ -14,7 +14,7 @@ class SettingsPersistenceTest {
     @TempDir Path temp;
     private GameKeyBindings wasd() {
         return new GameKeyBindings(Map.of(GameCommand.LEFT,KeyCode.A,GameCommand.RIGHT,KeyCode.D,
-                GameCommand.ROTATE,KeyCode.W,GameCommand.DOWN,KeyCode.S));
+                GameCommand.ROTATE,KeyCode.W,GameCommand.DOWN,KeyCode.S,GameCommand.HARD_DROP,KeyCode.SPACE,GameCommand.HOLD,KeyCode.C));
     }
     @Test void explicitSaveRestoresEverySettingAndKeepsUnknownProperties() throws Exception {
         Path file=temp.resolve("settings.properties"); Files.writeString(file,"futureOption=keep\ncolorBlindMode=true\n");
@@ -46,7 +46,7 @@ class SettingsPersistenceTest {
     @Test void legacyAndInvalidValuesLoadSafely() throws Exception {
         Path file=temp.resolve("settings.properties");Files.writeString(file,"colorBlindMode=true\n");
         assertTrue(new GameSettings(new SettingsManager(file)).isColorBlindMode());
-        Files.writeString(file,"dropSpeed=wrong\ndisplayMode=wrong\ndemoItemLines=999\nkey.LEFT=SPACE\n");
+        Files.writeString(file,"dropSpeed=wrong\ndisplayMode=wrong\ndemoItemLines=999\nkey.LEFT=ESCAPE\n");
         GameSettings settings=new GameSettings(new SettingsManager(file));
         assertEquals(DropSpeed.NORMAL,settings.getDropSpeed());assertEquals(DisplayMode.WINDOWED,settings.getDisplayMode());
         assertEquals(1,settings.getDemoItemLines());assertEquals(KeyCode.LEFT,settings.getKeyBindings().keyFor(GameCommand.LEFT));
