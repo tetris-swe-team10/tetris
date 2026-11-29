@@ -144,6 +144,28 @@ class ChatSessionTest {
     }
 
     @Test
+    void emojiIsSentWithTheSharedLowercaseIdAndInvisibleOrDirectionChangingCharactersAreRemoved() {
+        List<com.team10.tetris.net.NetMessage> wire = new ArrayList<>();
+        link.client().setOnMessage(wire::add); // 상대 세션을 거치지 않고 실제로 오가는 값을 본다
+        ChatSession raw = new ChatSession(link.server(), now::get);
+        raw.sendEmoji(ChatEmoji.THUMBS_UP);
+        assertEquals(new EmojiMessage("thumbs_up"), wire.get(0), "보내는 값은 공유 소문자 id");
+        link.server().send(new EmojiMessage("THUMBS_UP")); // 대소문자만 다른 이름도 받는다
+        assertEquals("aA", ChatSession.clean("a‮A​"), "방향 바꿈(U+202E)·폭 0 문자 제거");
+        assertEquals("ab", ChatSession.clean("a b "), "줄·문단 구분 문자 제거");
+        assertEquals("a b", ChatSession.clean(" a b­ "), "소프트 하이픈(서식 문자)도 제거");
+    }
+
+    @Test
+    void theReceivingSideLimitsHowManyMessagesItAcceptsPerSecond() {
+        for (int i = 0; i < 12; i++) link.client().send(new ChatMessage("빠른 글 " + i));
+        assertEquals(ChatSession.MAX_INCOMING_PER_SECOND, mine.entries().size(), "1초에 5개까지만 기록한다");
+        now.addAndGet(1_000);
+        link.client().send(new ChatMessage("다시 받는다"));
+        assertEquals(ChatSession.MAX_INCOMING_PER_SECOND + 1, mine.entries().size(), "1초가 지나면 다시 받는다");
+    }
+
+    @Test
     void emojiServerIdsMatchTheSharedNamesAndTheSixAreInOrder() {
         assertEquals(List.of("thumbs_up", "thumbs_down", "cry", "laugh", "fire", "question"),
                 java.util.Arrays.stream(ChatEmoji.values()).map(ChatEmoji::serverId).toList());

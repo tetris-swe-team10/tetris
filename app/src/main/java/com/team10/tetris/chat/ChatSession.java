@@ -27,6 +27,8 @@ public final class ChatSession implements ConnectionChannel {
     public static final int MAX_TEXT = 100;
     public static final int MIN_INTERVAL_MS = 1_000;
     public static final int MAX_LOG = 100;
+    /** 상대가 1초에 보낼 수 있다고 인정하는 글·이모티콘 수(받는 쪽 제한). */
+    public static final int MAX_INCOMING_PER_SECOND = 5;
 
     /** 보내기 결과. */
     public enum Result { SENT, EMPTY, TOO_LONG, TOO_FAST, DISCONNECTED }
@@ -40,6 +42,7 @@ public final class ChatSession implements ConnectionChannel {
     private final LongSupplier clock;
     private final Deque<NetMessage> pending = new ArrayDeque<>();
     private final List<Entry> log = new ArrayList<>();
+    private final Deque<Long> incomingTimes = new ArrayDeque<>();
     private Consumer<NetMessage> handler;
     private Runnable onUpdate = () -> { };
     private boolean muted;
@@ -72,7 +75,7 @@ public final class ChatSession implements ConnectionChannel {
         Objects.requireNonNull(emoji);
         Result blocked = blocked();
         if (blocked != null) return blocked;
-        channel.send(new EmojiMessage(emoji.name()));
+        channel.send(new EmojiMessage(emoji.serverId()));
         record(new Entry(true, null, emoji, clock.getAsLong()));
         return Result.SENT;
     }
@@ -88,6 +91,8 @@ public final class ChatSession implements ConnectionChannel {
     // ---- 받기 ----
 
     private void onIncoming(NetMessage message) {
+        // 받는 쪽 제한: 고친 상대 빌드가 아주 빠르게 보내도 기록과 화면이 계속 밀리지 않게 1초에 {@value #MAX_INCOMING_PER_SECOND}개만 받는다.
+        if ((message instanceof ChatMessage || message instanceof EmojiMessage) && !allowIncoming()) return;
         if (message instanceof ChatMessage chat) {
             String text = clean(chat.text());
             if (!muted && !text.isEmpty() && text.length() <= MAX_TEXT) record(new Entry(false, text, null, clock.getAsLong()));
@@ -101,10 +106,25 @@ public final class ChatSession implements ConnectionChannel {
         }
     }
 
-    /** 제어 문자(줄바꿈 포함)를 지우고 앞뒤 공백을 뺀다. */
+    private boolean allowIncoming() {
+        long now = clock.getAsLong();
+        while (!incomingTimes.isEmpty() && now - incomingTimes.peekFirst() >= 1_000) incomingTimes.pollFirst();
+        if (incomingTimes.size() >= MAX_INCOMING_PER_SECOND) return false;
+        incomingTimes.addLast(now);
+        return true;
+    }
+
+    /**
+     * 제어 문자(줄바꿈 포함)와 눈에 안 보이거나 글자 방향을 바꾸는 서식 문자(폭 0 문자, 방향 바꿈 U+202E 등)·줄/문단 구분 문자를
+     * 지우고 앞뒤 공백을 뺀다. 이런 문자로 다른 이름이나 글처럼 보이게 하는 것을 막는다.
+     */
     static String clean(String raw) {
         StringBuilder out = new StringBuilder();
-        for (char c : raw.toCharArray()) if (!Character.isISOControl(c)) out.append(c);
+        for (char c : raw.toCharArray()) {
+            int type = Character.getType(c);
+            if (!Character.isISOControl(c) && type != Character.FORMAT && type != Character.LINE_SEPARATOR
+                    && type != Character.PARAGRAPH_SEPARATOR) out.append(c);
+        }
         return out.toString().strip();
     }
 

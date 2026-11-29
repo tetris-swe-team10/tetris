@@ -59,7 +59,17 @@ public final class P2pGameView extends BorderPane {
     private final Canvas[] boards = {new Canvas(240, 480), new Canvas(160, 320)};
     private final com.team10.tetris.ui.ScreenShake shake = new com.team10.tetris.ui.ScreenShake();
     private final com.team10.tetris.ui.GlowPulse glow = new com.team10.tetris.ui.GlowPulse();
+    private final com.team10.tetris.ui.ScreenShake theirShake = new com.team10.tetris.ui.ScreenShake();
+    private final com.team10.tetris.ui.GlowPulse theirGlow = new com.team10.tetris.ui.GlowPulse();
+    private boolean theirWasClearingFour, theirSawFour;
+    private java.util.function.BooleanSupplier screenShake = () -> true;
+    private int theirSeenCleared = -1;
     private int seenLandings = -1, seenCleared = -1;
+    private final com.team10.tetris.ui.AttackFx attackFx = new com.team10.tetris.ui.AttackFx();
+    private int seenSentAttack, seenReceivedAttack;
+    private java.util.function.IntSupplier attackVolume = () -> 100;
+    private java.util.function.IntSupplier effectVolume = () -> 100;
+    private final com.team10.tetris.audio.LandingSound landingSound = new com.team10.tetris.audio.LandingSound(() -> effectVolume.getAsInt());
     private final com.team10.tetris.ui.ClearBanner clearBanner = new com.team10.tetris.ui.ClearBanner(130, 190, 240);
     private final Canvas next = new Canvas(84, 84);
     private final Canvas hold = new Canvas(84, 84);
@@ -148,7 +158,9 @@ public final class P2pGameView extends BorderPane {
         at(note, 640, 480);
         nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], clearBanner, waitingOpponent,
                 nextPanel, holdPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
-                lagWarning, controls, note));
+                lagWarning, controls, note, attackFx));
+        seenSentAttack = match.sentAttackSeq();
+        seenReceivedAttack = match.receivedAttackSeq();
         if (chat != null) nodes.add(at(chat, 412, 506));
 
         Region sky = new Region();
@@ -362,6 +374,8 @@ public final class P2pGameView extends BorderPane {
         match.advance(elapsedMs);
         shake.advance(elapsedMs);
         glow.advance(elapsedMs);
+        theirShake.advance(elapsedMs);
+        theirGlow.advance(elapsedMs);
         if (match.result().isEmpty()) {
             for (KeyCode code : List.copyOf(held)) {
                 Integer until = repeatAfterMs.get(code);
@@ -387,13 +401,67 @@ public final class P2pGameView extends BorderPane {
         if (seenCleared >= 0 && cleared - seenCleared >= 4) glow.startTetris();
         seenLandings = landings;
         seenCleared = cleared;
-        boards[0].setTranslateY(shake.offsetY());
+        boards[0].setTranslateY(screenShake.getAsBoolean() ? shake.offsetY() : 0);
         boards[0].setEffect(glow.active() ? new javafx.scene.effect.Glow(glow.level()) : null);
+    }
+
+    /** 「화면 흔들림」 설정을 알려 주는 곳. 꺼져 있으면 보드가 흔들리지 않고 빛만 난다. 기본은 켜짐. */
+    public void setScreenShake(java.util.function.BooleanSupplier screenShake) {
+        this.screenShake = Objects.requireNonNull(screenShake);
+    }
+
+    /** 착지음 음량(0~100)을 알려 주는 곳. 내 블록이 고정될 때만 소리가 난다. 기본은 100. */
+    public void setEffectVolume(java.util.function.IntSupplier effectVolume) {
+        this.effectVolume = Objects.requireNonNull(effectVolume);
+    }
+
+    /** 공격음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. 기본은 100. */
+    public void setAttackVolume(java.util.function.IntSupplier attackVolume) {
+        this.attackVolume = Objects.requireNonNull(attackVolume);
+    }
+
+    /** 내가 보냈거나 받은 공격이 새로 생겼으면 연출과 효과음을 한 번 낸다. 같은 공격은 다시 내지 않는다. */
+    private void showNewAttacks() {
+        // 보드 캔버스가 놓인 자리를 그대로 쓴다(연출 층과 같은 시안 좌표). 레이아웃이 바뀌어도 빛줄기가 보드를 따라간다.
+        javafx.geometry.Rectangle2D mine = new javafx.geometry.Rectangle2D(
+                boards[0].getLayoutX(), boards[0].getLayoutY(), boards[0].getWidth(), boards[0].getHeight());
+        javafx.geometry.Rectangle2D theirs = new javafx.geometry.Rectangle2D(
+                boards[1].getLayoutX(), boards[1].getLayoutY(), boards[1].getWidth(), boards[1].getHeight());
+        if (match.sentAttackSeq() != seenSentAttack) {
+            seenSentAttack = match.sentAttackSeq();
+            attackFx.fire(mine, theirs, match.sentAttackLines());
+            com.team10.tetris.ui.AttackSound.play(attackVolume.getAsInt(), match.sentAttackLines(), true);
+        }
+        if (match.receivedAttackSeq() != seenReceivedAttack) {
+            seenReceivedAttack = match.receivedAttackSeq();
+            attackFx.fire(theirs, mine, match.receivedAttackLines());
+            com.team10.tetris.ui.AttackSound.play(attackVolume.getAsInt(), match.receivedAttackLines(), false);
+        }
+    }
+
+    /** 상대 보드도 같은 연출: 받은 화면에서 4줄 삭제가 막 시작되면 흔들고, 삭제 줄 수가 4 이상 늘면 빛낸다. 그 보드 안에서만. */
+    private void detectTheirTetrisEffects(GameSnapshot theirs) {
+        boolean clearingFour = theirs.clearingRows().size() >= 4;
+        if (clearingFour && !theirWasClearingFour)
+            theirShake.start(com.team10.tetris.ui.ScreenShake.TETRIS_PX, com.team10.tetris.ui.ScreenShake.TETRIS_MS);
+        // 4줄 삭제가 실제로 시작된 화면을 본 뒤에 줄 수가 4 늘어야 빛낸다(전송 간격 사이에 2줄 삭제가 두 번 반영된 경우는 제외).
+        if (clearingFour) theirSawFour = true;
+        if (theirSeenCleared >= 0) {
+            int delta = theirs.totalClearedLines() - theirSeenCleared;
+            if (delta >= 4 && theirSawFour) theirGlow.startTetris();
+            if (delta > 0) theirSawFour = false;
+        }
+        theirWasClearingFour = clearingFour;
+        theirSeenCleared = theirs.totalClearedLines();
+        boards[1].setTranslateY(screenShake.getAsBoolean() ? theirShake.offsetY() : 0);
+        boards[1].setEffect(theirGlow.active() ? new javafx.scene.effect.Glow(theirGlow.level()) : null);
     }
 
     /** 현재 상태로 다시 그린다. */
     public void redraw() {
         GameSnapshot mine = match.mySnapshot();
+        showNewAttacks();
+        landingSound.observe(match.myLandingCount());
         clearBanner.update(match.myClearBannerSeq(), match.myClearBanner());
         detectTetrisEffects(mine);
         renderer.drawBoard(boards[0], mine);
@@ -402,6 +470,7 @@ public final class P2pGameView extends BorderPane {
         scores[0].setText(scoreText(mine));
         setGauge(0, mine);
         match.opponentSnapshot().ifPresentOrElse(snapshot -> {
+            detectTheirTetrisEffects(snapshot);
             renderer.drawBoard(boards[1], snapshot);
             scores[1].setText(scoreText(snapshot));
             setGauge(1, snapshot);
