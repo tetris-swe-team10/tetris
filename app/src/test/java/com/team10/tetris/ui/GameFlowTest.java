@@ -1,8 +1,10 @@
 package com.team10.tetris.ui;
 
-import com.team10.tetris.App;
+import com.team10.tetris.controller.AppController;
 import com.team10.tetris.game.*;
 import com.team10.tetris.score.ScoreboardManager;
+import com.team10.tetris.settings.GameSettings;
+import com.team10.tetris.settings.SettingsManager;
 import com.team10.tetris.screen.StartScreen;
 import com.team10.tetris.screen.ModeSelectionScreen;
 import javafx.application.Platform;
@@ -98,8 +100,10 @@ class GameFlowTest {
         onFx(() -> {
             Stage stage = new Stage();
             try {
-                new App().start(stage);
+                new AppController(stage, new GameSettings(new SettingsManager(temp.resolve("settings.properties"))),
+                        new ScoreboardManager(temp.resolve("scores.tsv"))).start();
                 stage.getScene().getRoot().applyCss();
+                assertInstanceOf(StartScreen.class, stage.getScene().getRoot());
                 button(stage.getScene().getRoot(), "게임 시작").fire();
                 ModeSelectionScreen modes = assertInstanceOf(ModeSelectionScreen.class, stage.getScene().getRoot());
                 capture(stage.getScene(), "mode-selection");
@@ -135,18 +139,10 @@ class GameFlowTest {
                 assertEquals(GameState.CLEARING, engine.getState());
                 assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("LINE CLEAR")));
                 capture(scene, "line-clear");
-                AtomicReference<Throwable> resultFailure = new AtomicReference<>();
-                Platform.runLater(() -> {
-                    try {
-                        assertEquals(GameState.PAUSED, engine.getState());
-                        DialogPane pane = Window.getWindows().stream().filter(Window::isShowing)
-                                .map(w -> w.getScene().getRoot()).filter(r -> r instanceof DialogPane)
-                                .map(r -> (DialogPane) r).findFirst().orElseThrow();
-                        ((Button) pane.lookupButton(ButtonType.OK)).fire();
-                    } catch (Throwable error) { resultFailure.set(error); }
-                });
                 button(view, "결과 보기").fire();
-                if (resultFailure.get() != null) throw new AssertionError(resultFailure.get());
+                assertNotNull(view.lookup(".v13-modal-card"));
+                assertEquals(GameState.PAUSED, engine.getState());
+                view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
                 assertEquals(GameState.CLEARING, engine.getState());
                 engine.advanceClear(300); view.redraw();
                 assertEquals(900, view.getScore()); // 한 줄 100 + 올 클리어 800

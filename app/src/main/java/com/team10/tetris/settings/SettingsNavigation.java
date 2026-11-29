@@ -14,6 +14,7 @@ import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -33,7 +34,7 @@ final class SettingsNavigation {
                 if (scene.getWindow() != null) scene.getWindow().requestFocus();
                 controls.stream()
                         .filter(control -> !control.isDisabled() && isVisible(control))
-                        .findFirst().ifPresent(control -> focus(control, content, scrollPane));
+                        .findFirst().ifPresent(control -> focus(control, scrollPane));
             });
         });
         root.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
@@ -59,10 +60,14 @@ final class SettingsNavigation {
                 int delta = command == MenuCommand.MOVE_PREVIOUS || key == KeyCode.LEFT ? -1 : 1;
                 boolean horizontal = key == KeyCode.LEFT || key == KeyCode.RIGHT;
                 if (horizontal) {
-                    if (current != null && isOptionRow(current.getParent())) {
+                    if (current instanceof Slider slider) {
+                        // 슬라이더 줄: ←→는 줄 이동이 아니라 값 조절(5씩).
+                        slider.setValue(Math.max(slider.getMin(), Math.min(slider.getMax(),
+                                slider.getValue() + delta * slider.getBlockIncrement())));
+                    } else if (current != null && isOptionRow(current.getParent())) {
                         List<Control> row = available.stream()
                                 .filter(control -> control.getParent() == current.getParent()).toList();
-                        focus(row.get(Math.floorMod(row.indexOf(current) + delta, row.size())), content, scrollPane);
+                        focus(row.get(Math.floorMod(row.indexOf(current) + delta, row.size())), scrollPane);
                     }
                 } else {
                     List<List<Control>> rows = new ArrayList<>();
@@ -84,11 +89,18 @@ final class SettingsNavigation {
                     Control target = row.stream()
                             .filter(control -> control instanceof ToggleButton button && button.isSelected())
                             .findFirst().orElse(row.get(0));
-                    focus(target, content, scrollPane);
+                    focus(target, scrollPane);
                 }
                 event.consume();
             } else if (command == MenuCommand.CONFIRM) {
-                if (current == null) focus(available.get(0), content, scrollPane);
+                if (current == null) focus(available.get(0), scrollPane);
+                else if (current instanceof ToggleButton toggle && toggle.isSelected()
+                        && toggle.getParent() != null && toggle.getParent().getStyleClass().contains("settings-switch-row")) {
+                    // 켜기/끄기 줄: 이미 선택된 칸에서 Enter는 반대 칸을 고른다.
+                    toggle.getParent().getChildrenUnmodifiable().stream()
+                            .filter(other -> other != toggle && other instanceof ToggleButton)
+                            .findFirst().ifPresent(other -> ((ToggleButton) other).fire());
+                }
                 else if (current instanceof ButtonBase button) button.fire();
                 else if (current instanceof ComboBox<?> combo) combo.show();
                 event.consume();
@@ -117,16 +129,20 @@ final class SettingsNavigation {
 
     private static void collect(Parent parent, List<Control> controls) {
         for (Node child : parent.getChildrenUnmodifiable()) {
-            if (child instanceof ButtonBase || child instanceof ComboBox<?>) {
+            if (child instanceof ScrollPane scroll && scroll.getContent() instanceof Parent scrollContent) {
+                collect(scrollContent, controls);
+            } else if (child instanceof ButtonBase || child instanceof ComboBox<?> || child instanceof Slider) {
                 controls.add((Control) child);
             } else if (child instanceof Parent nested) collect(nested, controls);
         }
     }
 
-    private static void focus(Control control, Parent content, ScrollPane scrollPane) {
+    private static void focus(Control control, ScrollPane scrollPane) {
         control.requestFocus();
-        Bounds bounds = content.sceneToLocal(control.localToScene(control.getBoundsInLocal()));
-        double overflow = content.getLayoutBounds().getHeight() - scrollPane.getViewportBounds().getHeight();
+        Node scrollContent = scrollPane.getContent();
+        if (!isInside(control, scrollContent)) return;
+        Bounds bounds = scrollContent.sceneToLocal(control.localToScene(control.getBoundsInLocal()));
+        double overflow = scrollContent.getLayoutBounds().getHeight() - scrollPane.getViewportBounds().getHeight();
         if (overflow > 0) {
             double top = scrollPane.getVvalue() * overflow;
             double bottom = top + scrollPane.getViewportBounds().getHeight();

@@ -30,11 +30,13 @@ public final class MediaFinishClip implements FinishClip {
     private static final Duration STALL_LIMIT = Duration.millis(1500);
     private static final Duration START_GRACE = Duration.seconds(4);
 
+    private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(MediaFinishClip.class.getName());
     private static MediaPlayer sharedPlayer;
     private static Path sharedFile;
 
     private final StackPane view = new StackPane();
     private final MediaView mediaView = new MediaView();
+    private final Region progress = new Region();
     private MediaPlayer player;
     private Runnable onDone;
     private PauseTransition timeout;
@@ -46,10 +48,59 @@ public final class MediaFinishClip implements FinishClip {
     private MediaFinishClip() {
         view.setStyle("-fx-background-color: black;");
         view.getChildren().add(mediaView);
+        view.getStylesheets().add(java.util.Objects.requireNonNull(
+                MediaFinishClip.class.getResource("/com/team10/tetris/game-screen.css")).toExternalForm());
+        buildOverlay();
         mediaView.setPreserveRatio(true);
         mediaView.fitWidthProperty().bind(view.widthProperty());
         mediaView.fitHeightProperty().bind(view.heightProperty());
         view.setVisible(false);
+    }
+
+    /** V13 6-1: 오른쪽 위 건너뛰기 안내(Enter·Esc·Space)와 아래 재생 진행 막대. */
+    private void buildOverlay() {
+        javafx.scene.layout.HBox hint = new javafx.scene.layout.HBox(6);
+        hint.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        hint.setMaxSize(javafx.scene.layout.Region.USE_PREF_SIZE, javafx.scene.layout.Region.USE_PREF_SIZE);
+        hint.setPadding(new javafx.geometry.Insets(8, 12, 8, 12));
+        hint.setStyle("-fx-background-color: rgba(8, 5, 4, 0.7); -fx-background-radius: 4;");
+        for (String key : new String[] {"Enter", "Esc", "Space"}) {
+            javafx.scene.control.Label cap = new javafx.scene.control.Label(key);
+            cap.getStyleClass().add("v13-key");
+            cap.setAlignment(javafx.geometry.Pos.CENTER);
+            cap.setMinSize(key.length() * 8 + 16, 28);
+            hint.getChildren().add(cap);
+        }
+        javafx.scene.control.Label text = new javafx.scene.control.Label("건너뛰기");
+        text.getStyleClass().add("v13-body");
+        hint.getChildren().add(text);
+        StackPane.setAlignment(hint, javafx.geometry.Pos.TOP_RIGHT);
+        StackPane.setMargin(hint, new javafx.geometry.Insets(12, 24, 0, 0));
+
+        Region track = new Region();
+        track.setStyle("-fx-background-color: rgba(242, 230, 208, 0.18); -fx-background-radius: 2;");
+        track.setMaxHeight(4);
+        track.setPrefHeight(4);
+        track.maxWidthProperty().bind(view.widthProperty().subtract(80));
+        StackPane.setAlignment(track, javafx.geometry.Pos.BOTTOM_CENTER);
+        StackPane.setMargin(track, new javafx.geometry.Insets(0, 0, 26, 0));
+        progress.setStyle("-fx-background-color: #e0b060; -fx-background-radius: 2;");
+        progress.setMaxHeight(4);
+        progress.setPrefHeight(4);
+        progress.setMaxWidth(0);
+        StackPane.setAlignment(progress, javafx.geometry.Pos.BOTTOM_LEFT);
+        StackPane.setMargin(progress, new javafx.geometry.Insets(0, 0, 26, 40));
+        view.getChildren().addAll(track, progress, hint);
+        AppFonts.apply(view);
+        GameView.applyV13Fonts(hint);
+    }
+
+    private void updateProgress() {
+        if (player == null) return;
+        Duration total = player.getTotalDuration();
+        if (total == null || total.isUnknown() || total.toMillis() <= 0) return;
+        double ratio = Math.max(0, Math.min(1, player.getCurrentTime().toMillis() / total.toMillis()));
+        progress.setMaxWidth((view.getWidth() - 80) * ratio);
     }
 
     /** 영상 파일이 들어 있으면 재생기를, 없으면 null을 돌려준다. */
@@ -69,13 +120,15 @@ public final class MediaFinishClip implements FinishClip {
             player = sharedPlayer();
             mediaView.setMediaPlayer(player);
             player.setOnEndOfMedia(this::finish);
-            player.setOnError(this::finish);
-            player.setOnHalted(this::finish);
+            MediaPlayer current = player;
+            player.setOnError(() -> { log("재생 오류", current.getError()); finish(); });
+            player.setOnHalted(() -> { log("재생 중단", current.getError()); finish(); });
             player.seek(Duration.ZERO);
             view.setVisible(true);
             player.play();
             startWatching();
         } catch (IOException | RuntimeException failure) {
+            log("재생기를 만들지 못함", failure);
             discardSharedPlayer();
             finish();
         }
@@ -106,6 +159,11 @@ public final class MediaFinishClip implements FinishClip {
         return sharedPlayer;
     }
 
+    /** 영상 없이 넘어가는 까닭을 콘솔에 남긴다(조용히 넘어가면 원인을 찾을 수 없다). */
+    private static void log(String reason, Throwable cause) {
+        LOG.log(java.util.logging.Level.WARNING, "대전 종료 영상을 건너뜀: " + reason, cause);
+    }
+
     private static void discardSharedPlayer() {
         if (sharedPlayer != null) {
             try { sharedPlayer.dispose(); } catch (RuntimeException ignored) { }
@@ -127,6 +185,7 @@ public final class MediaFinishClip implements FinishClip {
 
     private void checkProgress() {
         if (player == null) return;
+        updateProgress();
         Duration total = player.getTotalDuration();
         if (total != null && !total.isUnknown() && total.lessThan(MAX_DURATION)) {
             timeout.stop();
@@ -145,6 +204,7 @@ public final class MediaFinishClip implements FinishClip {
         boolean started = lastTime.greaterThan(Duration.ZERO);
         if (started ? sinceProgressMs > STALL_LIMIT.toMillis() : sinceStartMs > START_GRACE.toMillis()) {
             // 멈췄다. 이 재생기는 믿지 않고 다음 재생 때 새로 만든다.
+            log(started ? "재생이 멈춤" : "4초 안에 시작하지 못함", player.getError());
             discardSharedPlayer();
             finish();
         }
@@ -164,6 +224,7 @@ public final class MediaFinishClip implements FinishClip {
             player = null;
         }
         mediaView.setMediaPlayer(null);
+        progress.setMaxWidth(0);
         view.setVisible(false);
         done.run();
     }

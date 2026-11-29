@@ -82,6 +82,14 @@ public final class MultiGameView extends BorderPane {
     private record Opponent(int id, Canvas board, Region frame, Label score, Label pending, Label out, Label attacked) {
     }
 
+    private java.util.function.IntSupplier effectVolume = () -> 100;
+    private final com.team10.tetris.audio.LandingSound landingSound = new com.team10.tetris.audio.LandingSound(() -> effectVolume.getAsInt());
+
+    /** 착지음 음량(0~100)을 알려 주는 곳. 내 블록이 고정될 때만 소리가 난다. 기본은 100. */
+    public void setEffectVolume(java.util.function.IntSupplier effectVolume) {
+        this.effectVolume = Objects.requireNonNull(effectVolume);
+    }
+
     public MultiGameView(MultiGameModel match, BoardRenderer renderer, GameKeyBindings keys,
             Runnable onBackToLobby, Runnable onLeave) {
         this(match, renderer, keys, onBackToLobby, onLeave, "▶ 대기실로");
@@ -376,6 +384,7 @@ public final class MultiGameView extends BorderPane {
     /** 현재 상태로 다시 그린다. */
     public void redraw() {
         GameSnapshot mine = match.mySnapshot();
+        landingSound.observe(match.myLandingCount());
         renderer.drawBoard(myBoard, mine);
         renderer.drawNext(next, mine);
         renderer.drawHold(hold, mine);

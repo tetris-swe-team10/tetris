@@ -40,7 +40,7 @@ class WeightItemViewTest {
 
                 assertTrue(hasLabel(view, "W 무게추 · 닿으면 아래 4열을 뚫고 내려가며 삭제"));
                 assertTrue(view.lookupAll(".label").stream()
-                        .anyMatch(n -> ((Label) n).getText().contains("4 무게추")));
+                        .anyMatch(n -> ((Label) n).getText().equals("무게추")));
                 view.fireEvent(key(KeyCode.DIGIT4));
                 assertEquals("W", game.demoRequestedSymbol());
 

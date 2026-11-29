@@ -14,6 +14,7 @@ public interface MultiGameModel {
     List<PlayerInfo> opponents();
     String nameOf(int id);
     GameSnapshot mySnapshot();
+    int myLandingCount();
     Optional<GameSnapshot> board(int id);
     Optional<Integer> place(int id);
     boolean leftGame(int id);

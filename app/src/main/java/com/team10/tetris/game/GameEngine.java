@@ -343,22 +343,20 @@ public class GameEngine {
         outgoingAttack = AttackLines.EMPTY;
         int attackCount = fullRows.size() >= 2 ? fullRows.size() : 0;
         bonusLines = 0;
-        if (modernRules && naturalAttackEligible) {
+        if (modernRules && fullRows.isEmpty()) {
+            comboCount = 0; // 줄을 못 지운 착지는 어떤 블록이든 콤보를 끊는다
+            attackCount = 0;
+        } else if (modernRules && naturalAttackEligible) {
             int lines = fullRows.size();
             ModernBonus.Spin spin = pendingSpin;
-            if (lines == 0) {
-                comboCount = 0;
-                attackCount = 0;
-            } else {
-                comboCount++;
-                boolean difficult = ModernBonus.isDifficult(lines, spin);
-                bonusLines = lines; bonusSpin = spin; bonusCombo = comboCount;
-                bonusBackToBack = difficult && backToBack;
-                attackCount = ModernBonus.attackLines(lines, spin, bonusBackToBack, comboCount);
-                backToBack = difficult;
-                String banner = ModernBonus.banner(lines, spin, bonusBackToBack, comboCount);
-                if (!banner.isEmpty()) { clearBanner = banner; clearBannerSeq++; }
-            }
+            comboCount++;
+            boolean difficult = ModernBonus.isDifficult(lines, spin);
+            bonusLines = lines; bonusSpin = spin; bonusCombo = comboCount;
+            bonusBackToBack = difficult && backToBack;
+            attackCount = ModernBonus.attackLines(lines, spin, bonusBackToBack, comboCount);
+            backToBack = difficult;
+            String banner = ModernBonus.banner(lines, spin, bonusBackToBack, comboCount);
+            if (!banner.isEmpty()) { clearBanner = banner; clearBannerSeq++; }
         }
         pendingSpin = ModernBonus.Spin.NONE;
         if (versusEnabled && naturalAttackEligible && attackCount > 0) {
@@ -455,12 +453,13 @@ public class GameEngine {
     public String getClearBanner() { return clearBanner; }
     public int getClearBannerSeq() { return clearBannerSeq; }
 
-    /** 회전이 막히면 제자리 → 좌우 1·2칸 → 위 1칸(바닥 킥) 순으로 밀어 넣어 본다. 모두 막히면 회전하지 않는다. */
-    private static final int[][] KICKS = {{0, 0}, {0, -1}, {0, 1}, {0, -2}, {0, 2}, {-1, 0}, {-1, -1}, {-1, 1}};
+    /** 회전이 막히면 제자리 → 좌우 1·2칸(I 블록은 3칸까지) → 위 1칸(바닥 킥) 순으로 밀어 넣어 본다. 모두 막히면 회전하지 않는다. */
+    private static final int[][] KICKS = {{0, 0}, {0, -1}, {0, 1}, {0, -2}, {0, 2}, {0, -3}, {0, 3}, {-1, 0}, {-1, -1}, {-1, 1}};
     public boolean rotateClockwise() {
         if (state != GameState.PLAYING || penalties.rotationLocked() || !currentBlock.canRotate()) return false;
         currentBlock.rotateClockwise();
         for (int[] kick : modernRules ? KICKS : new int[][] {{0, 0}}) {
+            if (Math.abs(kick[1]) == 3 && currentBlock.getType() != TetrominoType.I) continue;
             currentBlock.move(kick[0], kick[1]);
             if (board.canPlace(currentBlock)) { lastMoveRotation = true; return true; }
             currentBlock.move(-kick[0], -kick[1]);

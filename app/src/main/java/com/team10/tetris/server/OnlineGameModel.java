@@ -30,6 +30,7 @@ public final class OnlineGameModel implements MultiGameModel {
     public List<PlayerInfo> opponents() { return originalPlayers.stream().filter(p -> p.id() != myId()).toList(); }
     public String nameOf(int id) { return originalPlayers.stream().filter(p -> p.id() == id).map(PlayerInfo::name).findFirst().orElse("?"); }
     public GameSnapshot mySnapshot() { return state.boards().get(myId()); }
+    public int myLandingCount() { return state.myLandingCount(); }
     public Optional<GameSnapshot> board(int id) { return Optional.ofNullable(state.boards().get(id)); }
     public Optional<Integer> place(int id) { return state.results().stream().filter(s -> s.playerId() == id).map(Standing::place).findFirst(); }
     public boolean leftGame(int id) { return state.players().stream().noneMatch(p -> p.id() == id); }

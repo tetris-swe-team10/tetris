@@ -65,7 +65,7 @@ public final class OnlineProtocol {
     }
     public record RoomState(RoomInfo room, VersusConfig config, int myId, List<PlayerInfo> players,
             Map<Integer, GameSnapshot> boards, List<Standing> results, Set<Integer> rematchVotes,
-            long remainingMs, List<com.team10.tetris.multi.MultiMatch.AttackEvent> attacks) implements NetMessage {
+            long remainingMs, List<com.team10.tetris.multi.MultiMatch.AttackEvent> attacks, int myLandingCount) implements NetMessage {
         public RoomState {
             players = List.copyOf(players); boards = Map.copyOf(boards);
             results = List.copyOf(results); rematchVotes = Set.copyOf(rematchVotes);

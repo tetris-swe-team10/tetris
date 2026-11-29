@@ -81,11 +81,23 @@ class SocketConnectionChannelTest {
         return channel;
     }
 
-    @Test void dedicatedHandshakeCannotAccumulateUnboundedOutgoingMessages() throws Exception {
+    @Test void dedicatedClientToleratesMoreThan32QueuedMessagesButStillHasABound() throws Exception {
         try (ServerSocket waiting = new ServerSocket(0)) {
             var channel = SocketConnectionChannel.connectDedicated("127.0.0.1", waiting.getLocalPort(), 2000, false, ui);
             opened.add(channel);
             // 서버 인사 없이 쓰기 스레드가 시작되지 않는 동안에도 큐 제한을 적용한다.
+            for (int i = 0; i < 64; i++) channel.send(new Text("queued"));
+            assertNotEquals(ConnectionState.DISCONNECTED, channel.state());
+            for (int i = 64; i < 1025; i++) channel.send(new Text("queued"));
+            assertEquals(ConnectionState.DISCONNECTED, channel.state());
+        }
+    }
+
+    @Test void dedicatedServerStillClosesASlowPeersQueueAt32() throws Exception {
+        try (ServerSocket waiting = new ServerSocket(0);
+                var peer = new java.net.Socket("127.0.0.1", waiting.getLocalPort())) {
+            var channel = SocketConnectionChannel.acceptedDedicated(waiting.accept(), ui);
+            opened.add(channel);
             for (int i = 0; i < 33; i++) channel.send(new Text("queued"));
             assertEquals(ConnectionState.DISCONNECTED, channel.state());
         }
@@ -98,6 +110,57 @@ class SocketConnectionChannelTest {
         awaitState(server, ConnectionState.CONNECTED);
         awaitState(client, ConnectionState.CONNECTED);
         return new SocketConnectionChannel[] {server, client};
+    }
+
+    @Test
+    void aStrayConnectionDoesNotKeepTheRealOpponentOut() throws Exception {
+        SocketConnectionChannel server = server();
+        try (java.net.Socket stray = new java.net.Socket("127.0.0.1", server.localPort())) {
+            stray.getOutputStream().write(new byte[] {1, 2, 3, 4, 5, 6});
+        }
+        SocketConnectionChannel client = client(server.localPort());
+        awaitState(server, ConnectionState.CONNECTED);
+        awaitState(client, ConnectionState.CONNECTED);
+    }
+
+    @Test
+    void anOversizedMessageDisconnects() throws Exception {
+        SocketConnectionChannel[] pair = connectedPair();
+        pair[1].send(new Text("x".repeat(2_000_000)));
+        awaitState(pair[0], ConnectionState.DISCONNECTED);
+    }
+
+    /** 정상 크기의 메시지 하나(약 11KB, 참조 약 1000개). */
+    private record Bulk(java.util.List<String> items) implements NetMessage { }
+
+    /** 수신 한도는 메시지 하나마다 적용된다: 정상 메시지 여러 개의 합계가 한도(1MB·참조 10만)를 넘어도 연결이 유지된다. */
+    @Test
+    void manyNormalMessagesWhoseTotalExceedsTheLimitsKeepTheConnection() throws Exception {
+        SocketConnectionChannel[] pair = connectedPair();
+        BlockingQueue<NetMessage> atServer = new LinkedBlockingQueue<>();
+        pair[0].setOnMessage(atServer::add);
+        int count = 300; // 합계 약 3MB, 참조 약 30만 개
+        for (int i = 0; i < count; i++) {
+            java.util.List<String> items = new ArrayList<>();
+            for (int k = 0; k < 1_000; k++) items.add("m" + i + "-" + k);
+            pair[1].send(new Bulk(items));
+        }
+        for (int i = 0; i < count; i++) {
+            Bulk bulk = (Bulk) next(atServer);
+            assertEquals("m" + i + "-0", bulk.items().get(0));
+        }
+        assertEquals(ConnectionState.CONNECTED, pair[0].state(), "누적 합계 때문에 끊기면 안 된다");
+        assertEquals(ConnectionState.CONNECTED, pair[1].state());
+    }
+
+    /** 한 메시지가 참조 한도를 넘으면 여전히 끊는다. */
+    @Test
+    void aSingleMessageWithTooManyReferencesStillDisconnects() throws Exception {
+        SocketConnectionChannel[] pair = connectedPair();
+        java.util.List<String> items = new ArrayList<>();
+        for (int k = 0; k < 150_000; k++) items.add("r" + k);
+        pair[1].send(new Bulk(items));
+        awaitState(pair[0], ConnectionState.DISCONNECTED);
     }
 
     private static void await(BooleanSupplier condition, String description) throws InterruptedException {

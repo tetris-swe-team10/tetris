@@ -408,6 +408,10 @@ class MultiRoomTest {
     void canStartRuleIsSharedWithClients() {
         PlayerInfo host = new PlayerInfo(1, "a", true, false, true);
         PlayerInfo ready = new PlayerInfo(2, "b", false, true, true);
+        assertTrue(MultiRoom.canStart(List.of(host, ready), 2), "전용 서버는 2명부터 시작");
+        assertFalse(MultiRoom.canStart(List.of(host, ready), 3), "기존 P2P는 3명부터 시작");
+        assertFalse(MultiRoom.canStart(List.of(host, new PlayerInfo(2, "b", false, false, true)), 2));
+        assertFalse(MultiRoom.canStart(List.of(host, new PlayerInfo(2, "b", false, true, false)), 2));
         assertFalse(MultiRoom.canStart(List.of(host, ready)), "2명은 1:1 P2P");
         assertTrue(MultiRoom.canStart(List.of(host, ready, new PlayerInfo(3, "c", false, true, true))));
         assertFalse(MultiRoom.canStart(List.of(host, ready, new PlayerInfo(3, "c", false, true, false))));

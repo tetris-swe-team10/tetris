@@ -1,0 +1,15 @@
+/* 스킨 상점: V13 판(.v13-panel) 위에 선택 표시만 더한다. */
+.shop-screen { -fx-background-color: #171717; }
+.shop-screen .label { -fx-text-fill: #f2e5cb; }
+.shop-screen .v13-panel { -fx-background-color: rgba(21,24,25,0.94); -fx-border-color: #796044; -fx-border-width: 1; }
+.shop-screen .v13-button { -fx-background-color: #34352f; -fx-text-fill: #f2e5cb; -fx-border-color: #a28455; -fx-font-size: 17px; }
+.shop-screen .v13-title { -fx-font-size: 32px; }
+.shop-screen .v13-head { -fx-font-size: 23px; }
+.shop-screen .v13-body, .shop-screen .v13-sub { -fx-font-size: 17px; }
+.shop-screen .v13-cap, .shop-screen .v13-dim { -fx-font-size: 14px; -fx-text-fill: #bdb7aa; }
+.shop-screen .fs-30 { -fx-font-size: 30px; }
+.v13-panel.shop-selected {
+    -fx-border-color: #e0b060;
+    -fx-border-width: 3;
+    -fx-effect: dropshadow(gaussian, rgba(224, 176, 96, 0.45), 14, 0, 0, 0);
+}

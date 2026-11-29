@@ -16,6 +16,7 @@ public final class LocalVersusMatch implements VersusMatch {
     private VersusResult result;
     private record Delivery(int receiver, AttackLines lines) {}
     private final List<Delivery> deliveries = new ArrayList<>();
+    private final int[] attackSeq = new int[2], attackLines = new int[2];
 
     public LocalVersusMatch(VersusConfig config) {
         this(config, engine(config), engine(config));
@@ -29,11 +30,20 @@ public final class LocalVersusMatch implements VersusMatch {
         engines = new GameEngine[]{Objects.requireNonNull(first), Objects.requireNonNull(second)};
         if (first == second) throw new IllegalArgumentException("Two engines required");
         controllers = new GameController[]{new GameController(first), new GameController(second)};
-        first.setAttackListener(lines -> deliveries.add(new Delivery(1, lines)));
-        second.setAttackListener(lines -> deliveries.add(new Delivery(0, lines)));
+        first.setAttackListener(lines -> sent(0, lines));
+        second.setAttackListener(lines -> sent(1, lines));
         remaining = config.rule() == VersusRule.TIME_LIMIT ? config.timeLimitSeconds() * 1000L : -1;
         checkResult();
     }
+    private void sent(int attacker, AttackLines lines) {
+        deliveries.add(new Delivery(1 - attacker, lines));
+        if (lines.isEmpty()) return;
+        attackSeq[attacker]++;
+        attackLines[attacker] = lines.size();
+    }
+    @Override public int attackSeq(PlayerSide attacker) { return attackSeq[attacker.ordinal()]; }
+    @Override public int attackLines(PlayerSide attacker) { return attackLines[attacker.ordinal()]; }
+    @Override public int landingCount(PlayerSide player) { return engines[player.ordinal()].getLandingCount(); }
     public VersusConfig config() { return config; }
     public void handle(PlayerSide player, GameCommand command) {
         if (result != null || paused) return;

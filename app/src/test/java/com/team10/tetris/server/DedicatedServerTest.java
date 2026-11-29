@@ -74,6 +74,7 @@ class DedicatedServerTest {
             a.send(new Play(GameCommand.HARD_DROP)); Thread.sleep(30);
         }
         await(() -> !a.latest(RoomState.class).results().isEmpty());
+        assertTrue(a.latest(RoomState.class).myLandingCount() > 0, "서버가 착지 횟수를 전송해 공유 화면의 착지음을 유지한다");
         await(() -> a.latest(Profile.class) != null && a.latest(Profile.class).account().rankedGames() == 1);
         assertEquals(984, a.latest(Profile.class).account().rating());
         assertEquals(1016, b.latest(Profile.class).account().rating());

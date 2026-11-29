@@ -42,6 +42,10 @@ public final class OnlineHubScreen extends BorderPane {
         this(show, back, keys, colorBlind, new GuestCredentials(Path.of(System.getProperty("user.home"),
                 ".team10-tetris", "online-credentials.properties")));
     }
+    public OnlineHubScreen(Consumer<Parent> show, Runnable back, GameKeyBindings keys, boolean colorBlind, ProfileStore profiles) {
+        this(show, back, keys, colorBlind, new GuestCredentials(Path.of(System.getProperty("user.home"),
+                ".team10-tetris", "online-credentials.properties")), profiles);
+    }
     public OnlineHubScreen(Consumer<Parent> show, Runnable back, GameKeyBindings keys, boolean colorBlind, GuestCredentials credentials) {
         this(show, back, keys, colorBlind, credentials, new LocalProfileStore(Path.of(System.getProperty("user.home"),
                 ".team10-tetris", "profile.properties")));

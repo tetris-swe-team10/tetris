@@ -2,6 +2,12 @@
 
 2026-11-28 · Codex 서버/온라인 담당 구현. 교수님 평가용 main과 별개이며, Claude의 상점·채팅·V13 화면 연동은 후속 작업이다.
 
+2026-11-29 리뷰 반영: 최신 demo-main의 접속 인사·화면·프로필 구현을 유지하며 통합했다. 전용 서버의 송신 대기 한도는 서버 측 32개, 클라이언트 측 1,024개로 분리한다. 일시적인 입력·핑 누적으로 32개를 넘었다는 이유만으로 클라이언트를 끊지 않으며, 무제한 대기는 허용하지 않는다. 방 시작은 같은 준비 판정을 사용하고 최소 인원만 전용 서버 2명 / 기존 P2P 3명으로 구분한다.
+
+서버 프로필은 설정의 ProfileStore 캐시와 연결한다. 오프라인 점수로 구매한 캐릭터는 로그인 후에도 로컬 보유 목록에 남기되 온라인 소유권·코인·MMR는 서버 Account만 기준으로 사용한다. 온라인 상태에 서버가 관측한 착지 횟수를 포함해 기존 다인 화면의 착지음 연결을 유지한다. 클라이언트와 서버는 같은 버전으로 실행한다.
+
+이번 통합 선별 검증: SocketConnectionChannelTest 19, MultiRoomTest 23, DedicatedServerTest 2, DedicatedServerTlsTest 1, DedicatedServerChatTest 1, OnlineProfileSyncTest 4, ProfileStoreIntegrationTest 1, OnlineHubScreenTest 2 — 총 53개 통과. 기존 아래 검증 기록과 구분하며 전체 회귀·두 PC 검증으로 표시하지 않는다.
+
 ## 실행과 확인
 
 Java 21이 필요하다. 프로젝트 루트에서 서버와 게임을 **각각 다른 터미널**로 실행한다.

@@ -15,6 +15,19 @@ class OnlineProfileSyncTest {
         return new Account(new PublicProfile(id, "가".repeat(12), owned, equipped), coins, 1000, 0, 0, 0, 0);
     }
 
+    @Test void offlineCharacterPurchaseSurvivesLoginWithoutGrantingServerOwnership() throws Exception {
+        var store = new LocalProfileStore(dir.resolve("profile.properties"));
+        var local = store.load();
+        store.save(new GuestProfile(local.id(), local.nickname(), Set.of("default", "annie"), "annie", null, 123));
+        var credentials = new GuestCredentials(dir.resolve("credentials.properties"));
+        var sync = new OnlineProfileSync(store, credentials); sync.authentication("server", "guest");
+        UUID id = UUID.fromString(local.id()); var authoritative = account(id, 0, Set.of("default"), "default");
+        sync.registered(new Registered(id, "test-token", authoritative));
+        assertTrue(store.load().ownedSkins().contains("annie"));
+        assertEquals(123, store.load().points());
+        assertFalse(authoritative.profile().ownedSkins().contains("annie"), "Offline ownership never changes online authorization");
+    }
+
     @Test void localIdSurvivesAndOnlyServerAssetsAreCached() throws Exception {
         var store = new LocalProfileStore(dir.resolve("profile.properties"));
         var credentials = new GuestCredentials(dir.resolve("credentials.properties"));

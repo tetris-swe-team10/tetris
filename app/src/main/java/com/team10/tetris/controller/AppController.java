@@ -10,6 +10,7 @@ import com.team10.tetris.achievement.AchievementManager;
 import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameEngine;
+import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.GameMode;
 import com.team10.tetris.game.versus.LocalVersusMatch;
 import com.team10.tetris.game.versus.VersusConfig;
@@ -41,12 +42,14 @@ import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.PauseSettingsPane;
 import com.team10.tetris.settings.SettingsScreen;
+import com.team10.tetris.ui.V13Dialog;
 import com.team10.tetris.ui.GameOverView;
 import com.team10.tetris.ui.GameView;
 import com.team10.tetris.ui.AchievementToast;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.LocalVersusView;
 import com.team10.tetris.ui.ScoreboardView;
+import com.team10.tetris.ui.StartupIntro;
 import com.team10.tetris.ui.CanvasBoardRenderer;
 
 import javafx.application.Platform;
@@ -60,9 +63,12 @@ import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
+import javafx.scene.media.MediaException;
 
 /** 화면 전환과 사용자 흐름을 담당하는 애플리케이션 컨트롤러. */
 public final class AppController {
+    private static final System.Logger LOGGER = System.getLogger(AppController.class.getName());
     private static final int WINDOW_WIDTH = 960;
     private static final int WINDOW_HEIGHT = 640;
 
@@ -72,6 +78,8 @@ public final class AppController {
     private final AchievementManager achievements;
     private final MenuMusic menuMusic = new MenuMusic();
     private Scene scene;
+    private double windowFrameWidth;
+    private double windowFrameHeight;
     private Difficulty lastSelectedDifficulty = Difficulty.NORMAL;
 
     public AppController(Stage stage, GameSettings settings, ScoreboardManager scoreboardManager) {
@@ -86,11 +94,23 @@ public final class AppController {
         this.achievements = Objects.requireNonNull(achievements);
     }
 
+    /** 시작 메뉴를 바로 표시한다. */
     public void start() {
+        start(false);
+    }
+
+    /** 앱 진입 시 필요하면 시작 메뉴 앞에 인트로를 재생한다. */
+    public void start(boolean playIntro) {
         StartScreen startScreen = createStartScreen();
-        scene = new Scene(startScreen, WINDOW_WIDTH, WINDOW_HEIGHT);
+        StartupIntro intro = playIntro ? createStartupIntro() : null;
+        scene = new Scene(intro == null ? startScreen : intro, WINDOW_WIDTH, WINDOW_HEIGHT, javafx.scene.paint.Color.BLACK);
+        menuMusic.setVolume(settings.getBgmVolume() / 100.0);
+        settings.bgmVolumeProperty().addListener((observable, previous, volume) -> menuMusic.setVolume(volume.intValue() / 100.0));
         scene.rootProperty().addListener((observable, previous, current) -> menuMusic.updateForScreen(current));
-        stage.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, event -> menuMusic.close());
+        stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> {
+            if (intro != null) intro.close();
+            menuMusic.close();
+        });
         addStylesheet("start-screen.css");
         addStylesheet("settings.css");
         stage.setTitle("Tetris");
@@ -98,9 +118,34 @@ public final class AppController {
         stage.setMinHeight(560);
         stage.setScene(scene);
         stage.show();
-        menuMusic.updateForScreen(startScreen);
+        windowFrameWidth = Math.max(0, stage.getWidth() - scene.getWidth());
+        windowFrameHeight = Math.max(0, stage.getHeight() - scene.getHeight());
         applyDisplayMode(settings.getDisplayMode());
-        startScreen.requestMenuFocus();
+        if (intro == null) {
+            menuMusic.updateForScreen(startScreen);
+            startScreen.requestMenuFocus();
+        } else {
+            intro.play();
+        }
+    }
+
+    private StartupIntro createStartupIntro() {
+        try {
+            return new StartupIntro(this::fadeInStartMenu);
+        } catch (IOException | MediaException exception) {
+            LOGGER.log(System.Logger.Level.WARNING, "시작 인트로를 열 수 없어 메뉴로 이동합니다.", exception);
+            return null;
+        }
+    }
+
+    private void fadeInStartMenu() {
+        StartScreen menu = createStartScreen();
+        menu.setOpacity(0);
+        showScreen(menu);
+        menu.requestMenuFocus();
+        var fade = new javafx.animation.FadeTransition(javafx.util.Duration.millis(650), menu);
+        fade.setToValue(1);
+        fade.play();
     }
 
     private void addStylesheet(String name) {
@@ -114,6 +159,7 @@ public final class AppController {
                 StartMenuAction.LOCAL_VERSUS, this::showVersusSelection,
                 StartMenuAction.P2P_VERSUS, this::showP2pConnect,
                 StartMenuAction.OPEN_SETTINGS, this::showSettingsScreen,
+                StartMenuAction.OPEN_SHOP, this::showShop,
                 StartMenuAction.OPEN_SCOREBOARD, this::showScoreboard,
                 StartMenuAction.EXIT, Platform::exit), MenuKeyBindings.defaults());
     }
@@ -136,20 +182,26 @@ public final class AppController {
         P2pConnectScreen view = new P2pConnectScreen(flow, this::showStartMenu);
         view.setOnMultiVersus(this::showMultiConnect);
         view.setOnOnlineServer(() -> showScreen(new com.team10.tetris.server.OnlineHubScreen(
-                this::showScreen, this::showP2pConnect, settings.getKeyBindings(), settings.isColorBlindMode())));
+                this::showScreen, this::showP2pConnect, settings.getKeyBindings(), settings.isColorBlindMode(), settings.profileStore())));
         showScreen(view);
         view.focusDefault();
     }
 
     /** P2P 대기실. 시작하면 P2P 게임 화면으로 넘어간다. */
-    private void showP2pLobby(ConnectionChannel channel, P2pRole role) {
+    private void showP2pLobby(ConnectionChannel rawChannel, P2pRole role) {
+        // 채팅은 연결 통로를 감싸서 처리한다. 대기실·게임은 감싼 통로를 그대로 쓴다.
+        com.team10.tetris.chat.ChatSession chat = new com.team10.tetris.chat.ChatSession(rawChannel);
+        chat.setMyNickname(settings.getNickname()); // 상대에게 내 닉네임을 알린다(대기실·게임·채팅 줄에 표시)
+        ConnectionChannel channel = chat;
         P2pGameLauncher launcher = new P2pGameScreenLauncher(this::showScreen, settings.getKeyBindings(), settings.isColorBlindMode(),
                 outcome -> {
                     menuMusic.pause();
                     AchievementToast.showAll(stage, achievements.recordP2pResult(outcome));
-                });
+                }, chat).withAttackVolume(settings::getAttackVolume).withEffectVolume(settings::getEffectVolume)
+                .withScreenShake(settings::isScreenShake)
+                .withFinalScore(score -> rewardPoints(com.team10.tetris.shop.ShopRules.pointsForScore(score)));
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
-        P2pLobbyScreen view = new P2pLobbyScreen(lobby);
+        P2pLobbyScreen view = new P2pLobbyScreen(lobby, chat);
         lobby.setOnReturnToLobby(() -> {
             showScreen(view);
             view.focusDefault();
@@ -183,7 +235,7 @@ public final class AppController {
     /** 다인 대기실. 방장이 시작하면 다인 게임 화면으로 넘어간다. */
     private void showMultiLobby(ConnectionChannel channel, int myId, MultiServer server) {
         MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
-                settings.isColorBlindMode());
+                settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume);
         MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
         MultiLobbyScreen view = new MultiLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {
@@ -213,6 +265,9 @@ public final class AppController {
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
                 () -> showVersus(config), this::showStartMenu);
         view.setOnFinished(result -> menuMusic.pause());
+        view.setAttackVolume(settings::getAttackVolume);
+        view.setEffectVolume(settings::getEffectVolume);
+        view.setScreenShake(settings::isScreenShake);
         showScreen(view);
     }
 
@@ -238,8 +293,20 @@ public final class AppController {
         GameEngine engine = new GameEngine(config);
         GameView view = new GameView(engine, settings);
         view.setOnSettingsRequested(() -> showPauseSettings(view));
-        view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config));
+        view.setOnMainMenuRequested(this::showStartMenu);
+        view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config, engine.snapshot()));
         return view;
+    }
+
+    private void showShop() {
+        showScreen(new com.team10.tetris.shop.ShopScreen(settings, this::showStartMenu));
+    }
+
+    /** 점수를 쌓고 알림을 띄운다(받을 게 없으면 아무것도 하지 않는다). */
+    private void rewardPoints(int points) {
+        if (points <= 0) return;
+        settings.updateProfile(profile -> com.team10.tetris.shop.ShopRules.earn(profile, points));
+        AchievementToast.showPoints(stage, points);
     }
 
     private void showScoreboard() {
@@ -273,55 +340,70 @@ public final class AppController {
         stage.setFullScreenExitKeyCombination(javafx.scene.input.KeyCombination.NO_MATCH);
         stage.setFullScreen(mode == DisplayMode.FULL_SCREEN);
         if (mode == DisplayMode.FULL_SCREEN) return;
-        stage.setMinWidth(mode == DisplayMode.PORTRAIT ? 600 : 800);
-        stage.setWidth(mode == DisplayMode.PORTRAIT ? 640 : WINDOW_WIDTH);
-        stage.setHeight(mode == DisplayMode.PORTRAIT ? 900 : WINDOW_HEIGHT);
+        // 화면이 작거나 윈도우 배율이 크면 세로 모드 창이 화면 밖으로 나가므로, 작업 영역 안에 들어오게 같은 비율로 줄인다.
+        double fit = Math.min(1, javafx.stage.Screen.getPrimary().getVisualBounds().getHeight()
+                / (windowFrameHeight + (mode == DisplayMode.PORTRAIT ? 900 : WINDOW_HEIGHT)));
+        if (mode == DisplayMode.PORTRAIT) {
+            stage.setMinWidth(Math.min(600, 640 * fit));
+            stage.setWidth(windowFrameWidth + 640 * fit);
+            stage.setHeight(windowFrameHeight * fit + 900 * fit);
+        } else {
+            stage.setMinWidth(800);
+            stage.setWidth(windowFrameWidth + WINDOW_WIDTH);
+            stage.setHeight(windowFrameHeight + WINDOW_HEIGHT);
+        }
         stage.centerOnScreen();
     }
 
+    /** 점수 초기화: V13 확인 창(3-3)에서 삭제를 고르면 기록을 지우고 완료 창(5-3)을 띄운다. 기본 선택은 취소다. */
     private void resetScores() {
-        ButtonType confirmReset = new ButtonType("예", ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancelReset = new ButtonType("아니요", ButtonBar.ButtonData.CANCEL_CLOSE);
-        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
-                "저장된 모든 점수를 삭제할까요?", confirmReset, cancelReset);
-        confirmation.initOwner(stage);
-        confirmation.setHeaderText("점수 초기화");
-        styleDialog(confirmation.getDialogPane(), "score-reset-dialog");
-        ButtonType selected = confirmation.showAndWait().orElse(cancelReset);
-        if (!isResetConfirmed(selected)) return;
-        Alert result;
+        Runnable[] close = new Runnable[1];
+        close[0] = showOverlay(V13Dialog.confirm("점수 초기화",
+                "저장된 게임 기록을 모두 삭제합니다. 되돌릴 수 없어요. 계속할까요?", "취소", "삭제",
+                () -> close[0].run(), () -> { close[0].run(); clearScores(); }));
+    }
+
+    private void clearScores() {
+        Runnable[] close = new Runnable[1];
+        V13Dialog result;
         try {
             scoreboardManager.clear();
-            result = new Alert(Alert.AlertType.INFORMATION);
-            result.setHeaderText("점수가 초기화되었습니다.");
+            result = V13Dialog.notice("점수가 초기화되었습니다",
+                    "저장된 게임 기록을 모두 지웠어요. 스코어보드가 비어 있는 상태로 돌아갑니다.", "확인", () -> close[0].run());
         } catch (IOException exception) {
-            result = new Alert(Alert.AlertType.ERROR);
-            result.setHeaderText("점수를 초기화하지 못했습니다.");
-            result.setContentText(exception.getMessage());
+            result = V13Dialog.notice("점수를 초기화하지 못했습니다.", String.valueOf(exception.getMessage()), "확인",
+                    () -> close[0].run());
         }
-        result.initOwner(stage);
-        styleDialog(result.getDialogPane(), "score-reset-dialog");
-        result.showAndWait();
+        close[0] = showOverlay(result);
     }
 
-    static boolean isResetConfirmed(ButtonType selected) {
-        return selected != null && selected.getButtonData() == ButtonBar.ButtonData.OK_DONE;
+    /** 지금 화면 위에 확인 창을 올린다. 창이 떠 있는 동안 키 입력은 창이 모두 받는다. 돌려주는 닫기 동작은 원래 화면을 되돌린다. */
+    private Runnable showOverlay(V13Dialog dialog) {
+        Parent base = scene.getRoot();
+        StackPane host = new StackPane();
+        scene.setRoot(host);
+        host.getChildren().addAll(base, dialog.overlay());
+        javafx.event.EventHandler<javafx.scene.input.KeyEvent> filter = event -> {
+            dialog.handleKey(event.getCode());
+            event.consume();
+        };
+        host.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, filter);
+        return () -> {
+            host.removeEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, filter);
+            host.getChildren().clear();
+            scene.setRoot(base);
+            base.requestFocus();
+        };
     }
 
-    private void styleDialog(DialogPane pane, String styleClass) {
-        pane.getStylesheets().add(Objects.requireNonNull(
-                App.class.getResource("/com/team10/tetris/dialog.css")).toExternalForm());
-        pane.getStyleClass().addAll("tetris-dialog", styleClass);
-    }
-
-    private void showGameOver(int score, int clearedLines, GameConfig config) {
+    private void showGameOver(int score, int clearedLines, GameConfig config, GameSnapshot finalBoard) {
         GameOverView view = new GameOverView(scoreboardManager);
         view.setOnRestart(() -> showScreen(createGameView(config)));
         view.setOnMainMenu(this::showStartMenu);
-        view.setOnExit(Platform::exit);
         showScreen(view);
-        view.showResult(score, clearedLines, config);
+        view.showResult(score, clearedLines, config, finalBoard);
         AchievementToast.showAll(stage, achievements.recordScore(score));
+        rewardPoints(com.team10.tetris.shop.ShopRules.pointsForScore(score));
     }
 
     private void showScreen(Parent screen) {

@@ -173,13 +173,18 @@ public final class MultiRoom {
 
     /** 방장이 지금 시작할 수 있는지: 최소 인원 이상, 모두 대기실, 방장을 뺀 모두 준비. */
     public boolean canStart() {
-        List<PlayerInfo> players = players();
-        return players.size() >= minimumPlayers && players.stream().allMatch(p -> p.inLobby() && (p.host() || p.ready()));
+        return canStart(players(), minimumPlayers);
     }
 
     /** 대기실 목록만으로 시작 가능 여부를 판단한다(참가자 화면도 같은 기준을 쓴다). */
     public static boolean canStart(List<PlayerInfo> players) {
-        if (players.size() < MultiProtocol.MIN_PLAYERS) return false;
+        return canStart(players, MultiProtocol.MIN_PLAYERS);
+    }
+
+    /** 전용 서버는 2인, 기존 P2P는 3인이라는 최소 인원만 다르고 준비 판정은 공유한다. */
+    public static boolean canStart(List<PlayerInfo> players, int minimumPlayers) {
+        if (minimumPlayers < 2 || minimumPlayers > MultiProtocol.MAX_PLAYERS) throw new IllegalArgumentException("Players: 2..4");
+        if (players.size() < minimumPlayers) return false;
         return players.stream().allMatch(player -> player.inLobby() && (player.host() || player.ready()));
     }
 

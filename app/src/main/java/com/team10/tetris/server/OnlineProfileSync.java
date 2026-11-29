@@ -46,8 +46,12 @@ public final class OnlineProfileSync {
                 || !expectedId.toString().equals(profiles.load().id()))
             throw new SecurityException("서버 응답의 계정 ID가 다릅니다.");
         var p = account.profile();
+        var owned = new java.util.HashSet<>(p.ownedSkins());
+        // 일반 모드에서 점수로 산 캐릭터는 보존하되 온라인 권한은 서버 Account만 사용한다.
+        for (String id : profiles.load().ownedSkins())
+            if (com.team10.tetris.shop.SkinCatalog.find(id).map(s -> s.characterImage() != null).orElse(false)) owned.add(id);
         // Claude의 오프라인 points를 온라인 코인 잔액으로 덮어쓰거나 서버 자산으로 승격하지 않는다.
-        var cached = new GuestProfile(expectedId.toString(), p.nickname(), p.ownedSkins(), p.equippedSkin(), token, profiles.load().points());
+        var cached = new GuestProfile(expectedId.toString(), p.nickname(), owned, p.equippedSkin(), token, profiles.load().points());
         if (token == null) throw new SecurityException("인증되지 않은 프로필 응답입니다.");
         // 프로필 저장이 실패해도 발급받은 계정으로 다시 로그인할 수 있도록 자격 증명을 먼저 보존한다.
         credentials.save(server, expectedId, token);

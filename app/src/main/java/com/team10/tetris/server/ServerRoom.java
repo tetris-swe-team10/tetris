@@ -139,7 +139,8 @@ final class ServerRoom {
         Map<Integer, GameSnapshot> boards = new LinkedHashMap<>();
         for (Player p : players.values()) if (p.match != null) boards.put(p.id, p.match.mySnapshot());
         for (Player p : players.values()) p.send.accept(new RoomState(info(), config, p.id, room.players(), boards, results, rematchVotes,
-                p.match == null ? -1 : p.match.remainingTimeMs(), p.match == null ? List.of() : p.match.recentAttacks()));
+                p.match == null ? -1 : p.match.remainingTimeMs(), p.match == null ? List.of() : p.match.recentAttacks(),
+                p.match == null ? 0 : p.match.myLandingCount()));
     }
 
     private final class Player {
