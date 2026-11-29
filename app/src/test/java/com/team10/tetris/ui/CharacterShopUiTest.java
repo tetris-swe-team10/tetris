@@ -67,6 +67,36 @@ class CharacterShopUiTest {
             scene.setRoot(new Pane());
         });
     }
+    @Test void charactersStayOutsideTheBoardThroughoutBothLayoutAnimations() throws Exception {
+        fx(() -> {
+            var settings = new GameSettings(new SettingsManager(dir.resolve("layout-settings.properties")));
+            for (var mode : List.of(DisplayMode.WINDOWED, DisplayMode.PORTRAIT)) {
+                settings.setDisplayMode(mode);
+                for (String id : List.of("levi", "annie", "mikasa", "hange", "eren")) {
+                    var engine = new GameEngine(GameConfig.DEFAULT);
+                    var view = new GameView(engine, settings);
+                    view.setSkin(SkinCatalog.find(id).orElseThrow());
+                    var scene = new Scene(view, mode == DisplayMode.PORTRAIT ? 640 : 1180,
+                            mode == DisplayMode.PORTRAIT ? 900 : 750);
+                    view.applyCss(); view.layout();
+                    var effect = (CharacterCutIn) view.lookup("#four-line-character");
+                    clear(engine, view, 4);
+                    for (int t = 0; t < 2700; t += 50) {
+                        var picture = effect.localToScene(effect.getBoundsInLocal());
+                        var board = view.getBoardCanvas().localToScene(view.getBoardCanvas().getBoundsInLocal());
+                        assertFalse(picture.intersects(board), mode + " / " + id + " must not cover the board");
+                        if (t == 350) {
+                            assertTrue(picture.getMinX() >= 0 && picture.getMinY() >= 0);
+                            assertTrue(picture.getMaxX() <= scene.getWidth() && picture.getMaxY() <= scene.getHeight());
+                            if (id.equals("annie")) capture(scene, "character-layout-" + mode + ".png");
+                        }
+                        effect.advance(50);
+                    }
+                    scene.setRoot(new Pane());
+                }
+            }
+        });
+    }
     @Test void defaultHasNoFreeLeviAndAccumulatedLinesDoNotTrigger() throws Exception {
         fx(() -> {
             var settings = new GameSettings(new SettingsManager(dir.resolve("settings.properties")));

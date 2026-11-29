@@ -34,7 +34,7 @@ final class CharacterCutIn extends ImageView {
     void play() {
         if (getImage() == null) return;
         elapsed = 0;
-        setTranslateX(-SIZE - LEFT);
+        setTranslateX(-getFitWidth() - getLayoutX());
         setVisible(true);
     }
 
@@ -45,8 +45,15 @@ final class CharacterCutIn extends ImageView {
         if (elapsed < SLIDE_MS) hidden = 1 - ease((double) elapsed / SLIDE_MS);
         else if (elapsed < SLIDE_MS + HOLD_MS) hidden = 0;
         else hidden = ease((double) (elapsed - SLIDE_MS - HOLD_MS) / SLIDE_MS);
-        setTranslateX(-(SIZE + LEFT) * hidden);
+        setTranslateX(-(getFitWidth() + getLayoutX()) * hidden);
         if (elapsed == 2 * SLIDE_MS + HOLD_MS) setVisible(false);
+    }
+
+    void layoutFor(boolean portrait) {
+        setFitWidth(portrait ? 128 : SIZE);
+        setFitHeight(portrait ? 128 : SIZE);
+        relocate(portrait ? 388 : LEFT, portrait ? 766 : 364);
+        if (isVisible()) advance(0);
     }
 
     private static double ease(double t) { return t * t * (3 - 2 * t); }

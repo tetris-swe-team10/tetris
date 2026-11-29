@@ -592,6 +592,7 @@ public class GameView extends BorderPane {
             button.setMinSize(width, 48);
             button.setMaxSize(width, 48);
         }
+        if (characterCutIn != null) characterCutIn.layoutFor(portrait);
         if (characterLayer != null)
             characterLayer.setClip(new javafx.scene.shape.Rectangle(designWidth(), designHeight()));
         if (modal != null) modal.fit(designWidth(), designHeight());
