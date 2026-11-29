@@ -181,6 +181,8 @@ public final class AppController {
         if (!notice.isEmpty()) flow.showNotice(notice, error);
         P2pConnectScreen view = new P2pConnectScreen(flow, this::showStartMenu);
         view.setOnMultiVersus(this::showMultiConnect);
+        view.setOnOnlineServer(() -> showScreen(new com.team10.tetris.server.OnlineHubScreen(
+                this::showScreen, this::showP2pConnect, settings.getKeyBindings(), settings.isColorBlindMode(), settings.profileStore())));
         showScreen(view);
         view.focusDefault();
     }

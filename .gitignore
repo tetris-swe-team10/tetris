@@ -33,3 +33,7 @@ build
 
 # IDE가 만드는 빌드 산출물
 app/bin/
+
+# 전용 서버의 계정·잔액·인증 해시 저장소
+/server-data/
+/app/server-data/
