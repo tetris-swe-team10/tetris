@@ -42,14 +42,15 @@ class CharacterShopUiTest {
             settings.updateProfile(p -> p.withPoints(25000));
             var shop = new ShopScreen(settings, () -> {});
             var scene = new Scene(shop, 1180, 750); shop.applyCss(); shop.layout();
-            ((Button) shop.lookup("#shop-next-page")).fire();
+            ((Button) shop.lookup("#shop-characters")).fire();
             capture(scene, "character-shop.png");
             for (String id : List.of("levi", "annie", "mikasa", "hange", "eren")) {
                 var card = shop.lookup("#shop-item-" + id);
                 assertTrue(card.isVisible());
                 var bounds = card.localToScene(card.getBoundsInLocal());
                 assertTrue(bounds.getMaxX() <= 1180 && bounds.getMaxY() <= 750, "Card must stay inside the screen");
-                var action = (Button) shop.lookup("#shop-action-" + id); action.fire(); action.fire();
+                ((Button) card).fire();
+                var action = (Button) shop.lookup("#shop-action"); action.fire(); action.fire();
                 assertEquals(id, settings.getProfile().equippedSkin());
                 var engine = new GameEngine(GameConfig.DEFAULT); var game = new GameView(engine, settings);
                 scene.setRoot(game); game.applyCss(); game.layout();
@@ -120,8 +121,8 @@ class CharacterShopUiTest {
                 Files.writeString(dir.resolve("profile.properties/blocker"), "blocked");
             } catch (java.io.IOException failure) { throw new AssertionError(failure); }
             var shop = new ShopScreen(settings, () -> {}); var scene = new Scene(shop, 1180, 750);
-            shop.applyCss(); shop.layout(); ((Button) shop.lookup("#shop-next-page")).fire();
-            ((Button) shop.lookup("#shop-action-levi")).fire();
+            shop.applyCss(); shop.layout(); ((Button) shop.lookup("#shop-characters")).fire();
+            ((Button) shop.lookup("#shop-action")).fire();
             assertEquals(before, settings.getProfile());
             assertTrue(((javafx.scene.control.Label) shop.lookup("#shop-message")).getText().contains("저장하지 못했습니다"));
             scene.setRoot(new Pane());

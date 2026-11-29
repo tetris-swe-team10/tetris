@@ -14,15 +14,15 @@ import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameEngine;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.SettingsManager;
-import com.team10.tetris.ui.DesignStage;
 import com.team10.tetris.ui.GameView;
 import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
-import javafx.scene.paint.Color;
+import javafx.scene.image.Image;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -73,34 +73,31 @@ class ShopScreenUiTest {
             Scene scene = new Scene(shop, 1180, 750);
             shop.applyCss();
             shop.layout();
-            assertEquals(SkinCatalog.all().size(), shop.actionButtons().size());
-            assertEquals(0, shop.selectedIndex(), "처음에는 장착 중인 스킨(기본)이 선택돼 있다");
-            assertEquals("1500", shop.pointsLabel().getText());
-            assertEquals("장착 중", shop.actionButtons().get(0).getText());
-            assertTrue(shop.actionButtons().get(0).isDisabled());
-            assertEquals("구매", shop.actionButtons().get(1).getText());
+            assertEquals(0, shop.selectedIndex());
+            assertEquals("1,500점", shop.pointsLabel().getText());
+            assertEquals("장착 중", shop.actionButton().getText());
+            assertTrue(shop.actionButton().isDisabled());
             capture(scene, "shop");
 
             press(scene, KeyCode.RIGHT);
             assertEquals(1, shop.selectedIndex());
-            press(scene, KeyCode.LEFT);
-            press(scene, KeyCode.LEFT);
-            assertEquals(SkinCatalog.all().size() - 1, shop.selectedIndex(), "맨 앞에서 ←는 맨 뒤로");
-            press(scene, KeyCode.ENTER);
-            assertTrue(shop.messageLabel().getText().contains("점수가 부족"), "황금 노을(4000)은 1500점으로 못 산다");
-            assertEquals("1500", shop.pointsLabel().getText());
+            assertEquals("구매", shop.actionButton().getText());
+            ((Button) shop.lookup("#shop-item-golden-hour")).fire();
+            assertEquals("구매 불가", shop.actionButton().getText());
+            assertTrue(shop.actionButton().isDisabled());
+            assertTrue(shop.messageLabel().getText().contains("점수가 부족"));
+            assertEquals("1,500점", shop.pointsLabel().getText());
 
-            press(scene, KeyCode.RIGHT); // 맨 앞(기본)으로
-            press(scene, KeyCode.RIGHT); // 붉은 노을(1000)
+            ((Button) shop.lookup("#shop-item-crimson-dusk")).fire();
             press(scene, KeyCode.ENTER);
-            assertTrue(shop.messageLabel().getText().contains("샀어요"));
-            assertEquals("500", shop.pointsLabel().getText());
-            assertEquals("장착", shop.actionButtons().get(1).getText(), "산 뒤에는 장착 버튼");
+            assertTrue(shop.messageLabel().getText().contains("구매했습니다"));
+            assertEquals("500점", shop.pointsLabel().getText());
+            assertEquals("장착", shop.actionButton().getText());
             assertEquals("crimson-dusk", SkinCatalog.all().get(1).id());
             assertEquals("default", settings.getProfile().equippedSkin(), "사면 바로 끼우지는 않는다");
             press(scene, KeyCode.ENTER);
             assertEquals("crimson-dusk", settings.getProfile().equippedSkin());
-            assertEquals("장착 중", shop.actionButtons().get(1).getText());
+            assertEquals("장착 중", shop.actionButton().getText());
 
             assertEquals("crimson-dusk", new GameSettings(new SettingsManager(temp.resolve("settings.properties")))
                     .getProfile().equippedSkin(), "다음 실행에도 유지");
@@ -118,43 +115,77 @@ class ShopScreenUiTest {
             Scene scene = new Scene(shop, 1180, 750);
             shop.applyCss();
             shop.layout();
-            shop.actionButtons().get(2).fire();
-            assertTrue(settings.getProfile().ownedSkins().contains(SkinCatalog.all().get(2).id()));
-            assertEquals(2, shop.selectedIndex(), "누른 카드가 선택된다");
-            // 카드 5장이 시안 가로(1180) 안에 모두 들어간다.
-            for (var button : shop.actionButtons()) {
-                var bounds = button.localToScene(button.getBoundsInLocal());
-                assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= 1180, "가로: " + bounds);
-                assertTrue(bounds.getMinY() >= 0 && bounds.getMaxY() <= 750, "세로: " + bounds);
+            ((Button) shop.lookup("#shop-item-midnight")).fire();
+            shop.actionButton().fire();
+            assertTrue(settings.getProfile().ownedSkins().contains("midnight"));
+            assertEquals(2, shop.selectedIndex());
+
+            for (int[] dimensions : new int[][] {{960, 640}, {640, 900}}) {
+                Scene resized = new Scene(new ShopScreen(settings, () -> { }), dimensions[0], dimensions[1]);
+                var root = resized.getRoot();
+                root.applyCss();
+                root.layout();
+                for (String id : new String[] {"#shop-item-golden-hour", "#shop-action", "#shop-detail"}) {
+                    var node = root.lookup(id);
+                    var bounds = node.localToScene(node.getBoundsInLocal());
+                    assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= dimensions[0] + 1, bounds.toString());
+                    assertTrue(bounds.getMinY() >= 0 && bounds.getMaxY() <= dimensions[1] + 1, bounds.toString());
+                }
+                ((Button) root.lookup("#shop-item-midnight")).fire();
+                root.layout();
+                var status = root.lookup("#shop-status");
+                var action = root.lookup("#shop-action");
+                assertTrue(status.localToScene(status.getBoundsInLocal()).getMaxY()
+                        < action.localToScene(action.getBoundsInLocal()).getMinY(),
+                        "상품 상태와 버튼 사이에 여백이 있어야 한다");
+                if (dimensions[0] == 640) capture(resized, "shop-portrait");
             }
         });
     }
 
     @Test
-    void theEquippedSkinTintsTheGameBackgroundAndTheDefaultDoesNot() throws Exception {
+    void shopPreviewsAndEquippedGamesUseTheSameArtwork() throws Exception {
         onFx(() -> {
             GameSettings settings = settings();
             GameView plain = new GameView(new GameEngine(GameConfig.DEFAULT), settings);
-            new Scene(plain, 1180, 750);
-            assertEquals(0, tints(plain), "기본 스킨은 덮지 않는다");
+            Scene gameScene = new Scene(plain, 1180, 750);
+            assertNull(artwork(plain, "#equipped-skin-background"));
 
-            settings.updateProfile(p -> ShopRules.earn(p, 3000));
-            settings.updateProfile(p -> ShopRules.buy(p, "midnight").profile());
-            settings.updateProfile(p -> ShopRules.equip(p, "midnight").profile());
-            GameView tinted = new GameView(new GameEngine(GameConfig.DEFAULT), settings);
-            Scene scene = new Scene(tinted, 1180, 750);
-            tinted.applyCss();
-            tinted.layout();
-            assertEquals(1, tints(tinted), "한밤 성벽은 배경 위에 색을 덮는다");
-            capture(scene, "shop-skin-midnight");
+            ShopScreen shop = new ShopScreen(settings, () -> { });
+            new Scene(shop, 1180, 750);
+            shop.applyCss();
+            shop.layout();
+            assertNull(artwork(shop, "#skin-preview-default"));
+            settings.updateProfile(p -> ShopRules.earn(p, 10000));
+
+            for (Skin skin : SkinCatalog.all().stream().filter(Skin::hasCustomBackground).toList()) {
+                Image preview = artwork(shop, "#skin-preview-" + skin.id());
+                assertNotNull(preview, skin.id());
+                assertTrue(preview.getUrl().endsWith(skin.backgroundResource()), preview.getUrl());
+                assertEquals(1536, preview.getWidth());
+                assertEquals(1024, preview.getHeight());
+                ((Button) shop.lookup("#shop-item-" + skin.id())).fire();
+                assertSame(preview, artwork(shop, "#shop-preview-artwork"));
+
+                settings.updateProfile(p -> ShopRules.buy(p, skin.id()).profile());
+                settings.updateProfile(p -> ShopRules.equip(p, skin.id()).profile());
+                GameView themed = new GameView(new GameEngine(GameConfig.DEFAULT), settings);
+                gameScene.setRoot(themed);
+                themed.applyCss();
+                themed.layout();
+                assertSame(preview, artwork(themed, "#equipped-skin-background"), skin.id());
+                if (skin.id().equals("midnight")) {
+                    capture(gameScene, "shop-skin-midnight");
+                }
+            }
+            gameScene.setRoot(new javafx.scene.layout.Pane());
         });
     }
 
-    /** 배경 위에 덮은 스킨 색 층의 수(전체 화면 층 중 midnight 색인 것). */
-    private static long tints(GameView view) {
-        Color expected = Color.web("#2a4fa0", 0.32);
-        return view.lookupAll("*").stream().filter(n -> n instanceof Region r && r.getParent() instanceof DesignStage
-                && r.getBackground() != null && !r.getBackground().getFills().isEmpty()
-                && expected.equals(r.getBackground().getFills().get(0).getFill())).count();
+    private static Image artwork(javafx.scene.Parent root, String selector) {
+        Region layer = assertInstanceOf(Region.class, root.lookup(selector));
+        var background = layer.getBackground();
+        return background == null || background.getImages().isEmpty() ? null
+                : background.getImages().getFirst().getImage();
     }
 }
