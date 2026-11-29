@@ -110,7 +110,7 @@ class ChatUiTest {
                 peer.sendEmoji(ChatEmoji.THUMBS_UP);
                 settle(scene);
                 assertFalse(lines(panel).isEmpty());
-                assertTrue(lines(panel).get(lines(panel).size() - 1).contains("따봉"), "가장 최근 것이 맨 아래");
+                assertTrue(lines(panel).get(lines(panel).size() - 1).contains(ChatEmoji.THUMBS_UP.glyph()), "가장 최근 것이 맨 아래");
                 double bottom = 0;
                 for (Node line : panel.messageArea().getChildren()) bottom = Math.max(bottom, line.getBoundsInParent().getMaxY());
                 assertTrue(bottom <= panel.messageArea().getPrefHeight() + 0.5, "보이는 글은 칸 안에 온전히 들어간다(잘림 없음)");

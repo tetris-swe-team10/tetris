@@ -203,4 +203,9 @@ class ChatSessionTest {
         assertEquals("붐따", ChatEmoji.THUMBS_DOWN.label());
         assertEquals("👎", ChatEmoji.THUMBS_DOWN.glyph());
     }
+
+    @Test void emojiMessagesShowOnlyTheEmojiWithoutItsName() {
+        var entry = new ChatSession.Entry(true, null, ChatEmoji.FIRE, 0);
+        assertEquals("나 : 🔥", ChatPanel.describe(entry, "나", "상대"));
+    }
 }
