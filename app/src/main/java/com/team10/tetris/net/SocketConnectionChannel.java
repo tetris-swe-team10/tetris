@@ -210,13 +210,7 @@ public final class SocketConnectionChannel implements ConnectionChannel {
         if (framed) channel.outgoingLimit = 32;
         channel.socket = accepted;
         // 1:1 서버·클라이언트와 같은 인사(스트림 헤더 교환) 뒤에 통신을 시작한다. 인사에 실패하면 이 채널만 닫는다.
-        channel.startThread("p2p-session", () -> {
-            try {
-                channel.communicate(accepted);
-            } catch (IOException | RuntimeException e) {
-                channel.close();
-            }
-        });
+        channel.startThread("p2p-session", () -> channel.communicate(accepted));
         return channel;
     }
 
