@@ -62,6 +62,12 @@
     -fx-border-radius: 4;
     -fx-background-radius: 4;
 }
+.mode-item-icon {
+    -fx-background-color: #120c0a;
+    -fx-background-radius: 5;
+    -fx-border-color: #e0b060;
+    -fx-border-radius: 5;
+}
 .mode-item-name { -fx-text-fill: #b8a890; -fx-font-size: 11px; -fx-font-weight: bold; }
 .mode-start, .mode-footer-button {
     -fx-background-color: #2a211c;
