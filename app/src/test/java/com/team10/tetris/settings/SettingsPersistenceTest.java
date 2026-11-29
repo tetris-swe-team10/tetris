@@ -1,6 +1,7 @@
 package com.team10.tetris.settings;
 
 import com.team10.tetris.input.GameKeyBindings;
+import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.GameCommand;
 import javafx.scene.input.KeyCode;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,22 @@ class SettingsPersistenceTest {
         assertEquals(1,new SettingsManager(file).loadSettings().demoItemLines());
         Files.writeString(file,"bad="+"\\"+"uQQQQ");
         assertEquals(DropSpeed.NORMAL,new SettingsManager(file).loadSettings().dropSpeed());
+    }
+    /** R2 p10 「난이도 설정 저장」(체크리스트 +4-7): 고른 난이도가 재실행 뒤에도 남고, 설정 초기화하면 Normal. */
+    @Test void selectedDifficultySurvivesRestartAndResetsToNormal() throws Exception {
+        Path file=temp.resolve("settings.properties"); Files.writeString(file,"futureOption=keep\n");
+        GameSettings settings=new GameSettings(new SettingsManager(file));
+        assertEquals(Difficulty.NORMAL,settings.getDifficulty());
+        settings.setDifficulty(Difficulty.HARD);
+        assertEquals(Difficulty.HARD,new GameSettings(new SettingsManager(file)).getDifficulty());
+        settings.setDropSpeed(DropSpeed.FAST); settings.save();
+        assertEquals(Difficulty.HARD,new GameSettings(new SettingsManager(file)).getDifficulty(),"다른 설정 저장이 난이도를 지우면 안 됨");
+        settings.resetDefaults();
+        assertEquals(Difficulty.NORMAL,settings.getDifficulty());
+        assertEquals(Difficulty.NORMAL,new GameSettings(new SettingsManager(file)).getDifficulty());
+        assertTrue(Files.readString(file).contains("futureOption=keep"));
+        Files.writeString(file,"difficulty=wrong\n");
+        assertEquals(Difficulty.NORMAL,new GameSettings(new SettingsManager(file)).getDifficulty());
     }
     @Test void failedResetLeavesRuntimeSettingsUnchanged() throws Exception {
         Path blocker=temp.resolve("blocker");Files.writeString(blocker,"file");

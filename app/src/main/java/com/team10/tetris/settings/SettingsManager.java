@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 import java.util.EnumMap;
+import java.util.Objects;
+import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.input.GameKeyBindings;
 import javafx.scene.input.KeyCode;
@@ -51,6 +53,24 @@ public class SettingsManager {
         );
 
         write(properties);
+    }
+
+    /** 마지막으로 고른 난이도 키. 값은 {@link Difficulty} 이름. */
+    public static final String DIFFICULTY_KEY = "difficulty";
+
+    /** 마지막으로 고른 난이도를 저장한다. 파일에 있던 다른 설정은 그대로 둔다. */
+    public void saveDifficulty(Difficulty difficulty) throws IOException {
+        Properties properties;
+        try { properties = load(); }
+        catch (IOException | IllegalArgumentException exception) { properties = new Properties(); }
+        properties.setProperty(DIFFICULTY_KEY, Objects.requireNonNull(difficulty).name());
+        write(properties);
+    }
+
+    /** 저장된 난이도. 파일이 없거나 값이 잘못됐으면 Normal. */
+    public Difficulty loadDifficulty() {
+        try { return readEnum(load(), DIFFICULTY_KEY, Difficulty.NORMAL); }
+        catch (IOException | IllegalArgumentException exception) { return Difficulty.NORMAL; }
     }
 
     public SettingsData loadSettings() {
