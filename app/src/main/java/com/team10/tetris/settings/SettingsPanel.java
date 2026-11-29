@@ -93,9 +93,9 @@ public final class SettingsPanel extends VBox {
                 demoItems,
                 createVolumeSection("배경음 음량", "메뉴와 게임 배경음의 크기입니다.",
                         settings.getBgmVolume(), settings::setBgmVolume),
-                createVolumeSection("착지음 음량", "블록 착지 효과음의 크기입니다. 효과음이 들어오면 적용됩니다.",
+                createVolumeSection("착지음 음량", "블록이 내려앉을 때 나는 효과음의 크기입니다.",
                         settings.getEffectVolume(), settings::setEffectVolume),
-                createVolumeSection("공격음 음량", "공격 효과음의 크기입니다. 효과음이 들어오면 적용됩니다.",
+                createVolumeSection("공격음 음량", "공격을 보내거나 받을 때 나는 효과음의 크기입니다.",
                         settings.getAttackVolume(), settings::setAttackVolume),
                 createScoreSection(),
                 persistenceStatus);

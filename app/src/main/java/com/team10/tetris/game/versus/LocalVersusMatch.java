@@ -43,6 +43,7 @@ public final class LocalVersusMatch implements VersusMatch {
     }
     @Override public int attackSeq(PlayerSide attacker) { return attackSeq[attacker.ordinal()]; }
     @Override public int attackLines(PlayerSide attacker) { return attackLines[attacker.ordinal()]; }
+    @Override public int landingCount(PlayerSide player) { return engines[player.ordinal()].getLandingCount(); }
     public VersusConfig config() { return config; }
     public void handle(PlayerSide player, GameCommand command) {
         if (result != null || paused) return;

@@ -149,7 +149,7 @@ public final class AppController {
                 outcome -> {
                     menuMusic.pause();
                     AchievementToast.showAll(stage, achievements.recordP2pResult(outcome));
-                }).withAttackVolume(settings::getAttackVolume);
+                }).withAttackVolume(settings::getAttackVolume).withEffectVolume(settings::getEffectVolume);
         P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
         P2pLobbyScreen view = new P2pLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {
@@ -185,7 +185,7 @@ public final class AppController {
     /** 다인 대기실. 방장이 시작하면 다인 게임 화면으로 넘어간다. */
     private void showMultiLobby(ConnectionChannel channel, int myId, MultiServer server) {
         MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
-                settings.isColorBlindMode());
+                settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume);
         MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
         MultiLobbyScreen view = new MultiLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {
@@ -216,6 +216,7 @@ public final class AppController {
                 () -> showVersus(config), this::showStartMenu);
         view.setOnFinished(result -> menuMusic.pause());
         view.setAttackVolume(settings::getAttackVolume);
+        view.setEffectVolume(settings::getEffectVolume);
         showScreen(view);
     }
 

@@ -66,6 +66,8 @@ public class GameView extends BorderPane {
     private final ScreenShake shake = new ScreenShake();
     private final GlowPulse glow = new GlowPulse();
     private final CharacterCutIn characterCutIn;
+    private final com.team10.tetris.audio.LandingSound landingSound = new com.team10.tetris.audio.LandingSound(
+            () -> this.gameSettings == null ? 100 : this.gameSettings.getEffectVolume());
     private int seenLandings = -1, seenCleared = -1;
 
     /** 세로 모드(V13 6-4)에서 오른쪽 카드를 줄이는 배율. */
@@ -662,6 +664,7 @@ public class GameView extends BorderPane {
             if (cleared - seenCleared >= 4) glow.startTetris(); else glow.start();
         }
         if (characterCutIn != null && seenCleared >= 0 && cleared - seenCleared >= 4) characterCutIn.play();
+        landingSound.observe(landings);
         seenLandings = landings;
         seenCleared = cleared;
     }
