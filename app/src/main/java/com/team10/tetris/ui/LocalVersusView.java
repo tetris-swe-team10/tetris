@@ -37,6 +37,8 @@ public final class LocalVersusView extends BorderPane {
     private final BoardRenderer renderer;
     private final Canvas[] boards = {new Canvas(200,400),new Canvas(200,400)};
     private final Canvas[] next = {new Canvas(84,84),new Canvas(84,84)};
+    /** 다음에 받을 공격 줄(회색 칸)을 그림으로 보여 준다. */
+    private final Canvas[] pendingAttack = {new Canvas(84,168),new Canvas(84,168)};
     private final Region[] gaugeFill = {new Region(),new Region()};
     private final Label[] gaugeText = {new Label(),new Label()};
     private final Label[] scores = {new Label(),new Label()};
@@ -75,6 +77,7 @@ public final class LocalVersusView extends BorderPane {
             size(frame,220,420); frame.setMouseTransparent(true);
             at(boards[i],x+6,90);
             Pane nextPanel=sidePanel("NEXT",next[i],i==0?6:848,84);
+            Pane pendingPanel=sidePanel("다음 공격",pendingAttack[i],i==0?6:848,244,210);
             Region gauge=at(new Region(),i==0?350:598,84);
             gauge.getStyleClass().add("versus-gauge"); size(gauge,16,420);
             Pane gaugeBox=new Pane(); gaugeBox.setMouseTransparent(true); at(gaugeBox,gauge.getLayoutX(),gauge.getLayoutY());
@@ -90,7 +93,7 @@ public final class LocalVersusView extends BorderPane {
             gaugeText[i].setPrefWidth(60); gaugeText[i].setAlignment(Pos.TOP_CENTER);
             gaugeText[i].setWrapText(true);
             at(gaugeText[i],(i==0?358:606)-30,512);
-            nodes.addAll(List.of(name,scores[i],frame,boards[i],nextPanel,gauge,gaugeBox,gaugeText[i]));
+            nodes.addAll(List.of(name,scores[i],frame,boards[i],nextPanel,pendingPanel,gauge,gaugeBox,gaugeText[i]));
         }
         nodes.addAll(centerPanel());
         nodes.addAll(rulesPanel());
@@ -175,8 +178,10 @@ public final class LocalVersusView extends BorderPane {
 
     // ---- 화면 조각 ----
 
-    private Pane sidePanel(String title,Canvas canvas,double x,double y) {
-        Pane panel=panel(104,150);
+    private Pane sidePanel(String title,Canvas canvas,double x,double y) { return sidePanel(title,canvas,x,y,150); }
+
+    private Pane sidePanel(String title,Canvas canvas,double x,double y,double height) {
+        Pane panel=panel(104,height);
         Label caption=at(new Label(title),10,8); caption.getStyleClass().add("versus-caption-small");
         at(canvas,10,28);
         panel.getChildren().addAll(caption,canvas);
@@ -312,10 +317,13 @@ public final class LocalVersusView extends BorderPane {
         keys=Objects.requireNonNull(changed); held.clear(); repeatAfterMs.clear(); drawKeyRow();
     }
 
+    /** 테스트용: 해당 플레이어의 「다음 공격」 그림 칸. */
+    Canvas pendingAttackCanvas(PlayerSide side) { return pendingAttack[side.ordinal()]; }
+
     public void redraw() {
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); GameSnapshot s=match.snapshot(side);
-            renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s);
+            renderer.drawBoard(boards[i],s); renderer.drawNext(next[i],s); renderer.drawPendingAttack(pendingAttack[i],s.pendingAttack());
             scores[i].setText("점수 "+String.format("%06d",s.score())+"  ·  삭제 "+s.totalClearedLines()+"줄");
             int pending=Math.min(AttackLines.MAX_PENDING_LINES,s.pendingAttack().size());
             double height=GAUGE_INNER*pending/AttackLines.MAX_PENDING_LINES;
