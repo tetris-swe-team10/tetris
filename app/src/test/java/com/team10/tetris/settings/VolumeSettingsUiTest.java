@@ -44,6 +44,17 @@ class VolumeSettingsUiTest {
                 assertEquals(100, settings.getEffectVolume(), "다른 항목은 그대로");
                 Label value = (Label) sliders.get(0).getParent().getChildrenUnmodifiable().get(1);
                 assertEquals("50%", value.getText());
+                // 슬라이더를 끄는 동안에는 값만 바뀌고 파일에는 쓰지 않으며, 놓으면 한 번 저장한다.
+                Path file = temp.resolve("settings.properties");
+                int savedBefore = new GameSettings(new SettingsManager(file)).getBgmVolume();
+                sliders.get(0).setValueChanging(true);
+                sliders.get(0).setValue(30);
+                sliders.get(0).setValue(35);
+                assertEquals(35, settings.getBgmVolume(), "끄는 동안에도 배경음 값은 바로 바뀐다");
+                assertEquals(savedBefore, new GameSettings(new SettingsManager(file)).getBgmVolume(), "끄는 동안에는 저장하지 않는다");
+                sliders.get(0).setValueChanging(false);
+                assertEquals(35, new GameSettings(new SettingsManager(file)).getBgmVolume(), "놓으면 저장한다");
+                sliders.get(0).setValue(50);
                 assertEquals("끔", ((Label) sliders.get(2).getParent().getChildrenUnmodifiable().get(1)).getText());
                 // 키보드: 슬라이더에 포커스가 있으면 ←→는 5씩 값을 바꾼다.
                 sliders.get(0).requestFocus();
