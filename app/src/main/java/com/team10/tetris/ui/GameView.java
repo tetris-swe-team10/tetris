@@ -16,6 +16,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -24,14 +25,27 @@ import javafx.scene.layout.VBox;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.Pane;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 
 public class GameView extends BorderPane {
 
-    private static final int CELL_SIZE = 28;
+    private static final int CELL_SIZE = 32;
+    private static final double V13_WIDTH = 1180, V13_HEIGHT = 750;
+    private static final double PORTRAIT_WIDTH = 640, PORTRAIT_HEIGHT = 900;
+    private static final double PORTRAIT_SCALE = 0.7125;
+    private static final double GAUGE_INNER = 317;
+    private final java.util.List<Spot> spots = new java.util.ArrayList<>();
+    private record Spot(Node node, double landscapeX, double landscapeY, double portraitX, double portraitY,
+            double scale, double width, double height) {}
+    private DesignStage stage;
+    private boolean portrait;
+    private boolean orientationApplied;
+    private Pane itemPanel;
+    private final Label speedLabel = new Label();
+    private final Region statusDot = new Region();
     private static final int TIMER_STEP_MS = 50;
-    private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
 
     private final GameEngine engine;
     private final GameController controller;
@@ -63,7 +77,7 @@ public class GameView extends BorderPane {
     private boolean gameOverNotified = false;
 
     private BlockPalette palette = BlockPalette.NORMAL;
-    private final BoardRenderer renderer = new CanvasBoardRenderer();
+    private final BoardRenderer renderer = new CanvasBoardRenderer(true);
 
     // 설정이 바뀌면 즉시 다시 그림 (설정 쪽은 약한 참조로 들고 있어 끝난 게임 화면이 남지 않음)
     private final ChangeListener<Boolean> colorBlindModeListener =
@@ -82,6 +96,7 @@ public class GameView extends BorderPane {
         this(engine);
 
         this.gameSettings = settings;
+        applyOrientation();
         engine.setBaseDropIntervalMs(settings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
         engine.configureDemoItems(settings.isDemoMode(), settings.getDemoItemLines());
         setColorBlindMode(settings.isColorBlindMode());
@@ -98,82 +113,131 @@ public class GameView extends BorderPane {
                 Board.WIDTH * CELL_SIZE,
                 Board.HEIGHT * CELL_SIZE);
 
-        nextCanvas = new Canvas(84, 84);
+        nextCanvas = new Canvas(130, 130);
 
-        // V12 Wall Siege B4(몰입형 미니멀): 960x640 시안 좌표대로 배치하고 창 크기에 맞춰 통째로 줄이고 늘린다. 스크롤 없음.
+        // V13 진격풍 시안(1180x750) 좌표대로 배치하고 창 크기에 맞춰 통째로 줄이고 늘린다. 스크롤 없음.
         getStyleClass().add("game-screen");
         getStylesheets().add(java.util.Objects.requireNonNull(
                 GameView.class.getResource("/com/team10/tetris/game-screen.css")).toExternalForm());
-        Label scoreCaption = caption("SCORE", 80, 40, true);
-        scoreLabel.getStyleClass().add("game-score");
-        scoreLabel.setStyle(DISPLAY_FONT);
-        placeRight(scoreLabel, 80, 56, 220);
-        Label linesCaption = caption("LINES", 80, 128, true);
-        linesLabel.getStyleClass().add("game-lines");
-        linesLabel.setStyle(DISPLAY_FONT);
-        placeRight(linesLabel, 80, 144, 220);
+
+        var logo = new javafx.scene.image.ImageView(new javafx.scene.image.Image(
+                java.util.Objects.requireNonNull(GameView.class.getResource(
+                        "/com/team10/tetris/wallsiege/logo-tetris.png")).toExternalForm()));
+        logo.setId("game-logo");
+        logo.setAccessibleText("TETRIS");
+        logo.setFitWidth(270);
+        logo.setFitHeight(76);
+        logo.setPreserveRatio(true);
+        logo.setMouseTransparent(true);
+        logo.relocate(60, 22);
+
+        scoreLabel.getStyleClass().add("v13-num-big");
+        scoreLabel.relocate(20, 34);
+        Pane scorePanel = panel(60, 124, 320, 122, text("SCORE", "v13-cap", 20, 16), scoreLabel);
+
+        linesLabel.getStyleClass().add("v13-num-mid");
+        linesLabel.relocate(18, 30);
+        Pane linesPanel = panel(60, 262, 150, 104, text("LINES", "v13-cap", 18, 14), linesLabel);
+
         difficultyLabel.setId("current-difficulty");
-        difficultyLabel.getStyleClass().add("game-difficulty");
-        placeRight(difficultyLabel, 80, 198, 220);
-        modeLabel.setId("current-mode");
-        modeLabel.getStyleClass().add("game-mode");
-        modeLabel.relocate(660, 300);
+        difficultyLabel.getStyleClass().add("v13-head");
+        difficultyLabel.relocate(18, 38);
+        speedLabel.setId("current-speed");
+        speedLabel.getStyleClass().add("v13-dim");
+        speedLabel.relocate(18, 70);
+        Pane levelPanel = panel(222, 262, 158, 104, text("LEVEL", "v13-cap", 18, 14), difficultyLabel, speedLabel);
+
         speedGauge.getStyleClass().add("game-gauge");
-        speedGauge.setPrefSize(14, 330);
-        speedGauge.setMinSize(14, 330);
-        speedGauge.setMaxSize(14, 330);
-        speedGauge.relocate(286, 250);
+        speedGauge.setPrefSize(16, 320);
+        speedGauge.setMinSize(16, 320);
+        speedGauge.setMaxSize(16, 320);
+        speedGauge.relocate(392, 384);
         speedFill.getStyleClass().add("game-gauge-fill");
-        speedFill.relocate(0.5, 0.5);
         speedGauge.getChildren().add(speedFill);
         for (int tick = 1; tick <= 9; tick++) {
             Region mark = new Region();
             mark.getStyleClass().add("game-gauge-tick");
-            mark.setPrefSize(10, 1);
-            mark.setMinSize(10, 1);
-            mark.setMaxSize(10, 1);
-            mark.relocate(0.5, 330 * tick / 10.0 - 1);
+            mark.setPrefSize(12, 1);
+            mark.setMinSize(12, 1);
+            mark.setMaxSize(12, 1);
+            mark.relocate(0.5, GAUGE_INNER * tick / 10.0);
             speedGauge.getChildren().add(mark);
         }
-        Label speedCaption = caption("속도", 230, 560, false);
-        speedCaption.setPrefWidth(48);
-        speedCaption.setAlignment(javafx.geometry.Pos.TOP_RIGHT);
+        Label speedCaption = text("속도", "v13-dim", 386, 712);
+        speedCaption.setStyle("-fx-font-size: 11px; -fx-text-fill: #e0b060;");
+
         Region frame = new Region();
-        frame.getStyleClass().add("game-board-frame");
-        frame.setPrefSize(300, 580);
-        frame.setMinSize(300, 580);
-        frame.setMaxSize(300, 580);
-        frame.relocate(330, 20);
+        frame.getStyleClass().add("v13-board-frame");
+        frame.setPrefSize(344, 664);
+        frame.setMinSize(344, 664);
+        frame.setMaxSize(344, 664);
+        frame.relocate(418, 40);
         frame.setMouseTransparent(true);
-        boardCanvas.relocate(336, 26);
-        Label nextCaption = caption("NEXT", 660, 40, false);
-        nextCanvas.relocate(660, 64);
+        Region well = new Region();
+        well.getStyleClass().add("v13-well");
+        well.setPrefSize(320, 640);
+        well.setMinSize(320, 640);
+        well.setMaxSize(320, 640);
+        well.relocate(430, 52);
+        well.setMouseTransparent(true);
+        boardCanvas.relocate(430, 52);
+        Region[] crenels = new Region[8];
+        for (int i = 0; i < crenels.length; i++) {
+            crenels[i] = new Region();
+            crenels[i].getStyleClass().add("v13-crenel");
+            crenels[i].setPrefSize(39, 5);
+            crenels[i].setMinSize(39, 5);
+            crenels[i].setMaxSize(39, 5);
+            crenels[i].relocate(422 + 42 * i, 44);
+            crenels[i].setMouseTransparent(true);
+        }
+
+        nextCanvas.relocate(93, 21);
+        nextCanvas.setClip(new javafx.scene.shape.Rectangle(130, 124));
+        Pane nextPanel = panel(800, 40, 320, 150, text("NEXT", "v13-cap", 18, 14), nextCanvas);
+
+        modeLabel.setId("current-mode");
+        modeLabel.getStyleClass().add("v13-head");
+        modeLabel.relocate(20, 34);
+        statusLabel.getStyleClass().add("v13-status");
+        statusLabel.relocate(204, 34);
+        statusDot.getStyleClass().add("v13-dot");
+        statusDot.setPrefSize(10, 10);
+        statusDot.setMinSize(10, 10);
+        statusDot.setMaxSize(10, 10);
+        statusDot.relocate(188, 47);
+        Pane modePanel = panel(800, 372, 320, 96, text("모드", "v13-sub", 20, 16), modeLabel,
+                text("상태", "v13-sub", 188, 16), statusDot, statusLabel);
+
         itemLabel.setId("next-item-description");
         itemLabel.setWrapText(true);
-        itemLabel.setPrefWidth(250);
-        itemLabel.getStyleClass().add("game-note");
-        itemLabel.relocate(660, 276);
-        for (Label label : new Label[] {penaltyLabel, statusLabel, demoLabel}) {
-            label.setWrapText(true);
-            label.setPrefWidth(250);
-            label.getStyleClass().add("game-note");
-        }
-        statusLabel.relocate(660, 332);
-        penaltyLabel.relocate(660, 360);
-        demoLabel.relocate(660, 384);
+        itemLabel.setPrefWidth(280);
+        itemLabel.getStyleClass().add("v13-body");
+        itemLabel.relocate(20, 40);
+        itemPanel = panel(800, 480, 320, 104, text("아이템", "v13-sub", 20, 14), itemLabel);
+
+        penaltyLabel.getStyleClass().add("v13-penalty");
+        penaltyLabel.setPrefSize(200, 30);
+        penaltyLabel.setMinSize(200, 30);
+        penaltyLabel.setMaxSize(200, 30);
+        penaltyLabel.setAlignment(Pos.CENTER);
+        penaltyLabel.relocate(490, 652);
+
         for (Button button : new Button[] {resultButton, settingsButton}) {
             button.setFocusTraversable(false);
-            button.getStyleClass().add("game-button");
-            button.setStyle(DISPLAY_FONT);
-            button.setPrefSize(118, 36);
-            button.setMinSize(118, 36);
-            button.setMaxSize(118, 36);
+            button.getStyleClass().add("v13-button");
+            button.setPrefSize(154, 48);
+            button.setMinSize(154, 48);
+            button.setMaxSize(154, 48);
         }
-        resultButton.relocate(660, 470);
-        settingsButton.relocate(790, 470);
-        Label hint = new Label("ESC 설정 · 일시정지\nC 보관");
-        hint.getStyleClass().add("game-hint");
-        hint.relocate(660, 534);
+        resultButton.relocate(800, 600);
+        settingsButton.relocate(966, 600);
+        Node escKey = keycap("ESC", 800, 664, 44);
+        Label escHint = text("설정 · 일시정지", "v13-body", 854, 668);
+        demoLabel.setWrapText(true);
+        demoLabel.setPrefWidth(320);
+        demoLabel.getStyleClass().add("v13-dim");
+        demoLabel.relocate(800, 706);
 
         Region sky = new Region();
         sky.getStyleClass().add("game-sky");
@@ -185,14 +249,31 @@ public class GameView extends BorderPane {
         wall.setCache(true);
         Region dim = new Region();
         dim.getStyleClass().add("game-dim");
-        DesignStage designStage = new DesignStage();
+        DesignStage designStage = new DesignStage(V13_WIDTH, V13_HEIGHT);
+        stage = designStage;
         designStage.fullBleed(sky);
         designStage.fullBleed(wall);
         designStage.fullBleed(dim);
-        designStage.layer(frame, boardCanvas, scoreCaption, scoreLabel, linesCaption, linesLabel, difficultyLabel,
-                speedGauge, speedCaption, nextCaption, nextCanvas, itemLabel, modeLabel,
-                statusLabel, penaltyLabel, demoLabel, resultButton, settingsButton, hint);
+        designStage.layer(logo, scorePanel, linesPanel, levelPanel, speedGauge,
+                speedCaption, frame, well, boardCanvas, crenels[0], crenels[1], crenels[2], crenels[3], crenels[4],
+                crenels[5], crenels[6], crenels[7], nextPanel, modePanel, itemPanel, penaltyLabel,
+                resultButton, settingsButton, escKey, escHint, demoLabel);
+        double s = PORTRAIT_SCALE;
+        spot(logo, 24, 22);
+        spot(scorePanel, 388, 110, s, 320, 122); spot(linesPanel, 388, 209, s, 150, 104);
+        spot(levelPanel, 502.875, 209, s, 158, 104);
+        spot(speedGauge, 370, 454); spot(speedCaption, 366, 778);
+        spot(frame, 24, 110); spot(well, 36, 122); spot(boardCanvas, 36, 122);
+        for (int i = 0; i < crenels.length; i++) spot(crenels[i], 28 + 42 * i, 114);
+        spot(nextPanel, 388, 295, s, 320, 150);
+        spot(modePanel, 388, 421, s, 320, 96); spot(itemPanel, 388, 505, s, 320, 104);
+        spot(demoLabel, 388, 603, s, 320, 50);
+        spot(penaltyLabel, 96, 736);
+        spot(resultButton, 24, 790); spot(settingsButton, 202, 790);
+        spot(escKey, 24, 852); spot(escHint, 76, 858);
+        applyV13Fonts(designStage);
         setCenter(designStage);
+        applyOrientation();
         resultButton.setOnAction(event -> showCurrentResult());
 
         settingsButton.setFocusTraversable(false);
@@ -305,6 +386,7 @@ public class GameView extends BorderPane {
 
     // 설정 화면 담당자가 돌아가기 버튼에서 호출
     public void returnFromSettings() {
+        applyOrientation();
         if (gameSettings != null) {
             engine.setBaseDropIntervalMs(gameSettings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
             engine.configureDemoItems(gameSettings.isDemoMode(), gameSettings.getDemoItemLines());
@@ -335,21 +417,107 @@ public class GameView extends BorderPane {
         onGameOver.run();
     }
 
-    private static Label caption(String text, double x, double y, boolean right) {
-        Label label = new Label(text);
-        label.getStyleClass().add("game-caption");
-        if (right) placeRight(label, x, y, 220);
-        else label.relocate(x, y);
+    public static void applyV13Fonts(Node root) {
+        String family = null;
+        if (root instanceof javafx.scene.control.Labeled labeled) {
+            var classes = labeled.getStyleClass();
+            if (classes.contains("v13-title") || classes.contains("settings-title") || classes.contains("p2p-result-title")) family = AppFonts.TITLE_FAMILY;
+            else if (classes.contains("v13-modal-title") || classes.contains("v13-modal-title-small")) family = AppFonts.TITLE_FAMILY;
+            else if (classes.contains("v13-cap") || classes.contains("v13-num-big") || classes.contains("v13-num-mid")
+                    || classes.contains("v13-status") || classes.contains("v13-modal-eyebrow") || classes.contains("settings-eyebrow")
+                    || classes.contains("v13-modal-num")) family = AppFonts.NUMERIC_FAMILY;
+            else if (classes.contains("v13-head") || classes.contains("v13-sub") || classes.contains("v13-button")
+                    || classes.contains("v13-penalty") || classes.contains("v13-modal-button") || classes.contains("achievement-head")
+                    || classes.contains("achievement-name") || classes.contains("p2p-result-name")
+                    || classes.contains("v13-chip") || classes.contains("settings-section-title") || classes.contains("primary-button")
+                    || classes.contains("secondary-button") || classes.contains("danger-button") || classes.contains("switch-button")
+                    || classes.contains("v13-seg")) family = AppFonts.HEADING_FAMILY;
+            if (family != null) labeled.setStyle("-fx-font-family: '" + family + "'; " + labeled.getStyle());
+        }
+        if (root instanceof javafx.scene.Parent parent)
+            for (Node child : parent.getChildrenUnmodifiable()) applyV13Fonts(child);
+    }
+
+    private void spot(Node node, double portraitX, double portraitY, double scale, double width, double height) {
+        spots.add(new Spot(node, node.getLayoutX(), node.getLayoutY(), portraitX, portraitY, scale, width, height));
+    }
+
+    /** 배율 없이 자리만 옮기는 항목. */
+    private void spot(Node node, double portraitX, double portraitY) {
+        spot(node, portraitX, portraitY, 1, 0, 0);
+    }
+
+    /** 설정의 화면 모드가 세로면 시안 6-4 배치로, 아니면 가로 배치로 맞춘다. */
+    private void applyOrientation() {
+        boolean wantPortrait = gameSettings != null
+                && gameSettings.getDisplayMode() == com.team10.tetris.settings.DisplayMode.PORTRAIT;
+        if (orientationApplied && wantPortrait == portrait) return;
+        portrait = wantPortrait;
+        orientationApplied = true;
+        stage.setDesignSize(designWidth(), designHeight());
+        for (Spot spot : spots) {
+            double x = portrait ? spot.portraitX : spot.landscapeX, y = portrait ? spot.portraitY : spot.landscapeY;
+            double scale = portrait ? spot.scale : 1;
+            spot.node.setScaleX(scale);
+            spot.node.setScaleY(scale);
+            // 배율은 가운데를 기준으로 줄어들어서 왼쪽 위가 맞도록 옮긴다.
+            spot.node.setLayoutX(x - spot.width * (1 - scale) / 2);
+            spot.node.setLayoutY(y - spot.height * (1 - scale) / 2);
+        }
+        for (Button button : new Button[] {resultButton, settingsButton}) {
+            double width = portrait ? 166 : 154;
+            button.setPrefSize(width, 48);
+            button.setMinSize(width, 48);
+            button.setMaxSize(width, 48);
+        }
+    }
+
+    private double designWidth() { return portrait ? PORTRAIT_WIDTH : V13_WIDTH; }
+    private double designHeight() { return portrait ? PORTRAIT_HEIGHT : V13_HEIGHT; }
+
+    static Label text(String value, String styleClass, double x, double y) {
+        Label label = new Label(value);
+        label.getStyleClass().add(styleClass);
+        label.relocate(x, y);
         return label;
     }
 
-    /** 오른쪽 끝을 x+width에 맞춰 글자를 오른쪽 정렬한다. */
-    private static void placeRight(Label label, double x, double y, double width) {
-        label.setPrefWidth(width);
-        label.setMinWidth(width);
-        label.setMaxWidth(width);
-        label.setAlignment(javafx.geometry.Pos.TOP_RIGHT);
-        label.relocate(x, y);
+    static Label keycap(String value, double x, double y, double width) {
+        Label key = text(value, "v13-key", x, y);
+        key.setPrefSize(width, 28);
+        key.setMinSize(width, 28);
+        key.setMaxSize(width, 28);
+        key.setAlignment(Pos.CENTER);
+        return key;
+    }
+
+    /** V13 카드: 어두운 판 · 테두리 · 윗선 · 네 귀퉁이 못. 좌표는 카드 왼쪽 위 기준이다. */
+    static Pane panel(double x, double y, double width, double height, Node... children) {
+        Pane panel = new Pane();
+        panel.getStyleClass().add("v13-panel");
+        panel.setPrefSize(width, height);
+        panel.setMinSize(width, height);
+        panel.setMaxSize(width, height);
+        panel.relocate(x, y);
+        Region highlight = new Region();
+        highlight.getStyleClass().add("v13-highlight");
+        highlight.setPrefSize(width - 4, 1);
+        highlight.setMinSize(width - 4, 1);
+        highlight.setMaxSize(width - 4, 1);
+        highlight.relocate(2, 2);
+        panel.getChildren().add(highlight);
+        double[][] rivets = {{6, 6}, {width - 10, 6}, {6, height - 10}, {width - 10, height - 10}};
+        for (double[] at : rivets) {
+            Region rivet = new Region();
+            rivet.getStyleClass().add("v13-rivet");
+            rivet.setPrefSize(4, 4);
+            rivet.setMinSize(4, 4);
+            rivet.setMaxSize(4, 4);
+            rivet.relocate(at[0], at[1]);
+            panel.getChildren().add(rivet);
+        }
+        panel.getChildren().addAll(children);
+        return panel;
     }
 
     private void showCurrentResult() {
@@ -392,9 +560,11 @@ public class GameView extends BorderPane {
         detectEffects();
         renderer.drawBoard(boardCanvas, snapshot);
         renderer.drawNext(nextCanvas, snapshot);
+        statusDot.setStyle("-fx-background-color: " + (engine.isGameOver() ? "#cf3529" : engine.isPaused() ? "#e0b060" : "#6fbf5a") + ";");
         penaltyLabel.setText(snapshot.blackoutActive()
                 ? "B 암전 · 현재 블록 착지까지"
                 : snapshot.rotationLocked() ? "K 회전 잠금 · 현재 블록" : "");
+        penaltyLabel.setVisible(!penaltyLabel.getText().isEmpty());
 
         demoLabel.setWrapText(true);
         demoLabel.setVisible(engine.isItemDemoEnabled());
@@ -403,16 +573,18 @@ public class GameView extends BorderPane {
                 + (engine.demoRequestedSymbol().isEmpty() ? "" : "\n예약: " + engine.demoRequestedSymbol()));
         scoreLabel.setText(String.format("%06d", snapshot.score()));
         String speedName = gameSettings == null ? "보통" : gameSettings.getDropSpeed().label();
-        difficultyLabel.setText(engine.getConfig().difficulty().toString().toUpperCase() + " · " + speedName + " 속도");
+        difficultyLabel.setText(engine.getConfig().difficulty().toString().toUpperCase());
+        speedLabel.setText(speedName + " 속도");
         modeLabel.setText(engine.getConfig().mode() + " 모드");
         double progress = 1.0 - (double) (snapshot.dropIntervalMs() - 200) / (GameEngine.INITIAL_DROP_INTERVAL_MS - 200);
-        speedFill.setPrefSize(10, 327 * Math.max(0.03, Math.min(1.0, progress)));
-        speedFill.setMinSize(10, 327 * Math.max(0.03, Math.min(1.0, progress)));
-        speedFill.setMaxSize(10, 327 * Math.max(0.03, Math.min(1.0, progress)));
-        speedFill.relocate(0.5, 0.5 + 327 - speedFill.getPrefHeight());
+        speedFill.setPrefSize(10, (GAUGE_INNER - 1) * Math.max(0.03, Math.min(1.0, progress)));
+        speedFill.setMinSize(10, (GAUGE_INNER - 1) * Math.max(0.03, Math.min(1.0, progress)));
+        speedFill.setMaxSize(10, (GAUGE_INNER - 1) * Math.max(0.03, Math.min(1.0, progress)));
+        speedFill.relocate(0.5, GAUGE_INNER - 0.5 - speedFill.getPrefHeight());
         linesLabel.setText(String.format("%02d", snapshot.totalClearedLines()));
         var nextItem = snapshot.nextBlock().item();
         itemLabel.setText(nextItem == null ? "" : nextItem.symbol() + " " + nextItem.description());
+        itemPanel.setVisible(nextItem != null);
         itemLabel.setVisible(nextItem != null);
         itemLabel.setManaged(nextItem != null);
         nextCanvas.setAccessibleText(nextItem == null ? "다음 블록 " + snapshot.nextBlock().type()

@@ -5,6 +5,8 @@ import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.PieceSnapshot;
 import com.team10.tetris.game.versus.AttackLines;
 
+import com.team10.tetris.game.TetrominoType;
+
 import javafx.geometry.VPos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -32,6 +34,16 @@ public final class CanvasBoardRenderer implements BoardRenderer {
 
     /** 상대에게 받은 공격 줄의 회색 칸(V-5). 팔레트와 관계없이 같은 회색이다. */
     static final BlockStyle GARBAGE = BlockStyle.plain(Color.web("#6B7280"));
+
+    private final boolean useArtwork;
+
+    public CanvasBoardRenderer() {
+        this(false);
+    }
+
+    CanvasBoardRenderer(boolean useArtwork) {
+        this.useArtwork = useArtwork;
+    }
 
     private BlockPalette palette = BlockPalette.NORMAL;
 
@@ -78,10 +90,14 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         for (int row = 0; row < Board.HEIGHT; row++) {
             for (int col = 0; col < Board.WIDTH; col++) {
                 if (snapshot.cells().get(row).get(col) != 0) {
-                    BlockStyle style = snapshot.isGarbage(row, col)
-                            ? GARBAGE
-                            : palette.styleOf(snapshot.cellTypes().get(row).get(col));
-                    drawCell(gc, row, col, cell, style);
+                    TetrominoType type = snapshot.cellTypes().get(row).get(col);
+                    double x = col * cell + 1;
+                    double y = row * cell + 1;
+                    if (snapshot.isGarbage(row, col)) {
+                        drawBlock(gc, x, y, cell - 2, GARBAGE);
+                    } else {
+                        drawTile(gc, x, y, cell - 2, type);
+                    }
                 }
             }
         }
@@ -94,12 +110,12 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         if (snapshot.currentBlock() != null) {
             PieceSnapshot block = snapshot.currentBlock();
             var shape = block.shape();
-            BlockStyle style = palette.styleOf(block.type());
 
             for (int row = 0; row < shape.size(); row++) {
                 for (int col = 0; col < shape.get(row).size(); col++) {
                     if (shape.get(row).get(col) == 1) {
-                        drawCell(gc, block.row() + row, block.col() + col, cell, style);
+                        drawTile(gc, (block.col() + col) * cell + 1, (block.row() + row) * cell + 1,
+                                cell - 2, block.type());
                     }
                 }
             }
@@ -138,7 +154,6 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         PieceSnapshot nextBlock = snapshot.nextBlock();
         if (nextBlock == null) return;
         var shape = nextBlock.shape();
-        BlockStyle style = palette.styleOf(nextBlock.type());
 
         int previewCellSize = (int) (Math.min(canvas.getWidth(), canvas.getHeight()) / PREVIEW_CELLS);
 
@@ -148,11 +163,11 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         for (int row = 0; row < shape.size(); row++) {
             for (int col = 0; col < shape.get(row).size(); col++) {
                 if (shape.get(row).get(col) == 1) {
-                    drawBlock(gc,
+                    drawTile(gc,
                             startX + col * previewCellSize,
                             startY + row * previewCellSize,
                             previewCellSize - 2,
-                            style);
+                            nextBlock.type());
                 }
             }
         }
@@ -257,8 +272,25 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         gc.restore();
     }
 
-    private static void drawCell(GraphicsContext gc, int row, int col, double cell, BlockStyle style) {
-        drawBlock(gc, col * cell + 1, row * cell + 1, cell - 2, style);
+    private void drawTile(GraphicsContext gc, double x, double y, double size, TetrominoType type) {
+        if (useArtwork) {
+            drawSwatch(gc, x, y, size, palette, type);
+        } else {
+            drawBlock(gc, x, y, size, palette.styleOf(type));
+        }
+    }
+
+    public static void drawSwatch(GraphicsContext gc, double x, double y, double size,
+                                  BlockPalette palette, TetrominoType type) {
+        var image = BlockArtwork.tile(palette, type);
+        if (image == null) {
+            drawBlock(gc, x, y, size, palette.styleOf(type));
+            return;
+        }
+        gc.save();
+        gc.setImageSmoothing(false);
+        gc.drawImage(image, x, y, size, size);
+        gc.restore();
     }
 
     // 블록 한 칸: 채우기 → 무늬 → 외곽선
