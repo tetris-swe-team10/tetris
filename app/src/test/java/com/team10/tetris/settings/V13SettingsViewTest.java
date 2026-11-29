@@ -58,7 +58,11 @@ class V13SettingsViewTest {
             Scene scene = show(screen);
             assertEquals(AppFonts.TITLE_FAMILY, ((Label) screen.lookup(".settings-title")).getFont().getFamily());
             assertNotNull(screen.lookup(".game-wall"));
-            assertNotNull(screen.lookup(".settings-side"));
+            var card = screen.lookup(".settings-side");
+            assertNotNull(card);
+            var bounds = card.localToScene(card.getLayoutBounds());
+            var selected = screen.lookup(".settings-side-active");
+            assertTrue(selected.localToScene(selected.getBoundsInLocal()).getMaxX() <= bounds.getMaxX());
             assertEquals(1, screen.lookupAll(".settings-side-active").size());
             settings.setColorBlindMode(true);
             assertEquals(1, screen.lookupAll(".settings-side-active").size(), "색맹 모드를 켜도 미리보기 선택은 하나다");

@@ -52,8 +52,10 @@ class V13GameViewTest {
             assertEquals(52, at.getY(), 1);
             assertEquals(320, board.getWidth());
             assertEquals(640, board.getHeight());
-            var title = (Label) view.lookup(".v13-title");
-            assertEquals(AppFonts.TITLE_FAMILY, title.getFont().getFamily());
+            var logo = assertInstanceOf(javafx.scene.image.ImageView.class, view.lookup("#game-logo"));
+            assertTrue(logo.getImage().getUrl().endsWith("/wallsiege/logo-tetris.png"));
+            assertEquals(60, logo.localToScene(0, 0).getX(), 1);
+            assertEquals(22, logo.localToScene(0, 0).getY(), 1);
             assertEquals(AppFonts.NUMERIC_FAMILY, ((Label) view.lookup(".v13-num-big")).getFont().getFamily());
             assertEquals(AppFonts.HEADING_FAMILY, ((Label) view.lookup("#current-mode")).getFont().getFamily());
             assertEquals(AppFonts.HEADING_FAMILY, ((javafx.scene.control.Button) view.lookup(".v13-button")).getFont().getFamily());

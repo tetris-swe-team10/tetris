@@ -52,7 +52,8 @@ class LocalVersusViewTest {
             var renderer=new CanvasBoardRenderer(); var canvas=new javafx.scene.canvas.Canvas(100,200);
             renderer.drawBoard(canvas,engine.snapshot());
             var gray=canvas.snapshot(null,null).getPixelReader().getColor(15,195);
-            assertEquals(CanvasBoardRenderer.GARBAGE.fill(),gray);
+            assertEquals(CanvasBoardRendererTest.artworkCenter(BlockArtwork.GARBAGE, 10,
+                    CanvasBoardRenderer.BOARD_BACKGROUND), gray);
             var image=scene.snapshot(null);
             java.nio.file.Path out=java.nio.file.Path.of("build/ui-smoke/local-versus.png"); java.nio.file.Files.createDirectories(out.getParent());
             var png=new java.awt.image.BufferedImage(960,640,java.awt.image.BufferedImage.TYPE_INT_ARGB);

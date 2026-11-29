@@ -262,6 +262,8 @@ public final class SettingsPanel extends VBox {
                 "조작 키",
                 settings.getKeyBindings().description());
         Button changeButton = new Button("키 변경");
+        changeButton.setMinWidth(Region.USE_PREF_SIZE);
+
         changeButton.getStyleClass().add("secondary-button");
         changeButton.setId("change-keys");
         changeButton.setOnAction(event -> {
@@ -291,7 +293,7 @@ public final class SettingsPanel extends VBox {
         for (ToggleButton button : new ToggleButton[] {off, on}) {
             button.getStyleClass().add("v13-seg");
             button.setToggleGroup(group);
-            button.setMinWidth(56);
+            button.setMinWidth(Region.USE_PREF_SIZE);
         }
         off.setSelected(!selected);
         on.setSelected(selected);
