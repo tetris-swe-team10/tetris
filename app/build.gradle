@@ -71,6 +71,18 @@ tasks.named('jacocoTestReport') {
         html.required = true
     }
 }
+
+// 두 PC P2P 연결 수동 확인용 콘솔 데모(테스트 코드, 게임 본체·배포에 포함되지 않음). 사용법: docs/p2p-connection-check.md
+tasks.register('p2pDemo', JavaExec) {
+    description = 'Runs the console P2P connection demo for manual two-PC checks.'
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.team10.tetris.net.P2pConsoleDemo'
+    standardInput = System.in
+    // Gradle이 데모 출력을 UTF-8로 읽으므로 한글 로그가 깨지지 않게 맞춘다.
+    jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
@@ -186,6 +198,7 @@ tasks.register('packageZip', Zip) {
     } else {
         dependsOn tasks.named('packageNative')
         from(nativeImage) { into nativeImageName }
+        if (nativePlatform == 'macos') from(rootProject.file('packaging/README-macOS.txt'))
         archiveFileName = "Tetris-${nativePlatform}-${System.getProperty('os.arch')}.zip"
         destinationDirectory = layout.buildDirectory.dir('distributions')
         eachFile { details ->

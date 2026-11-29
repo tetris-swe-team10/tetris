@@ -4,8 +4,9 @@ package com.team10.tetris.screen;
 public enum StartMenuAction {
     START_GAME("게임 시작"),
     LOCAL_VERSUS("같은 PC 대전"),
-    OPEN_SETTINGS("설정"),
+    P2P_VERSUS("P2P 대전"),
     OPEN_SCOREBOARD("스코어보드"),
+    OPEN_SETTINGS("설정"),
     EXIT("게임 종료");
 
     private final String label;

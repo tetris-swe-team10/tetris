@@ -34,21 +34,6 @@ public class SettingsManager {
         this.filePath = filePath;
     }
 
-    public Path getFilePath() {
-        return filePath;
-    }
-
-    /** 저장된 색맹 모드 값. 파일이 없거나 읽을 수 없으면 false. */
-    public boolean loadColorBlindMode() {
-        try {
-            String value = load().getProperty(COLOR_BLIND_MODE_KEY);
-
-            return value != null && Boolean.parseBoolean(value.trim());
-        } catch (IOException | IllegalArgumentException exception) {
-            return false;
-        }
-    }
-
     /** 색맹 모드 값을 저장한다. 파일에 있던 다른 설정은 그대로 둔다. */
     public void saveColorBlindMode(boolean colorBlindMode) throws IOException {
         Properties properties;
@@ -76,8 +61,10 @@ public class SettingsManager {
         try {
             EnumMap<GameCommand, KeyCode> mapping = new EnumMap<>(GameCommand.class);
             for (GameCommand action : GameKeyBindings.ACTIONS) {
-                mapping.put(action, KeyCode.valueOf(properties.getProperty("key." + action.name(),
-                        GameKeyBindings.defaults().keyFor(action).name()).trim()));
+                KeyCode fallback = GameKeyBindings.defaults().keyFor(action);
+                try { mapping.put(action, KeyCode.valueOf(properties.getProperty("key." + action.name(), fallback.name()).trim())); }
+                // 잘못된 키만 기본값으로. 그 기본값이 다른 사용자 지정 키와 겹치면 아래 생성자가 거절해 전부 기본값이 된다(겹친 키 설정이 남는 것보다 안전해서 의도한 동작).
+                catch (IllegalArgumentException exception) { mapping.put(action, fallback); }
             }
             keys = new GameKeyBindings(mapping);
         } catch (IllegalArgumentException exception) { keys = GameKeyBindings.defaults(); }
@@ -88,7 +75,8 @@ public class SettingsManager {
         return new SettingsData(Boolean.parseBoolean(properties.getProperty(COLOR_BLIND_MODE_KEY, "false").trim()),
                 readEnum(properties, "dropSpeed", DropSpeed.NORMAL),
                 readEnum(properties, "displayMode", DisplayMode.WINDOWED),
-                Boolean.parseBoolean(properties.getProperty("demoMode", "false").trim()), lines, keys);
+                Boolean.parseBoolean(properties.getProperty("demoMode", "false").trim()), lines, keys,
+                Boolean.parseBoolean(properties.getProperty("screenShake", "true").trim()));
     }
 
     private static <E extends Enum<E>> E readEnum(Properties properties, String name, E fallback) {
@@ -104,6 +92,7 @@ public class SettingsManager {
         properties.setProperty("dropSpeed", data.dropSpeed().name());
         properties.setProperty("displayMode", data.displayMode().name());
         properties.setProperty("demoMode", Boolean.toString(data.demoMode()));
+        properties.setProperty("screenShake", Boolean.toString(data.screenShake()));
         properties.setProperty("demoItemLines", Integer.toString(data.demoItemLines()));
         for (GameCommand action : GameKeyBindings.ACTIONS)
             properties.setProperty("key." + action.name(), data.keyBindings().keyFor(action).name());

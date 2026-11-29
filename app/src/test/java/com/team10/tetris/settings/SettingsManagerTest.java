@@ -20,10 +20,34 @@ class SettingsManagerTest {
     }
 
     @Test
+    void screenShakeIsOnByDefaultAndTheChoiceIsSaved() throws IOException {
+        SettingsManager manager = new SettingsManager(settingsFile());
+        assertTrue(manager.loadSettings().screenShake(), "파일이 없으면 켜짐");
+        Files.writeString(settingsFile(), "colorBlindMode=true" + System.lineSeparator(), StandardCharsets.UTF_8);
+        assertTrue(manager.loadSettings().screenShake(), "예전 파일에 값이 없으면 켜짐");
+        GameSettings settings = new GameSettings(manager);
+        settings.setScreenShake(false);
+        settings.save();
+        assertFalse(new SettingsManager(settingsFile()).loadSettings().screenShake());
+        assertFalse(new GameSettings(new SettingsManager(settingsFile())).isScreenShake());
+        settings.resetDefaults();
+        assertTrue(settings.isScreenShake(), "기본값으로 되돌리면 켜짐");
+    }
+
+    @Test
+    void oneInvalidKeyKeepsTheOtherCustomKeys() throws IOException {
+        Files.writeString(settingsFile(), "key.LEFT=A" + System.lineSeparator() + "key.RIGHT=NOT_A_KEY" + System.lineSeparator(),
+                StandardCharsets.UTF_8);
+        var keys = new SettingsManager(settingsFile()).loadSettings().keyBindings();
+        assertEquals(javafx.scene.input.KeyCode.A, keys.keyFor(com.team10.tetris.game.GameCommand.LEFT));
+        assertEquals(javafx.scene.input.KeyCode.RIGHT, keys.keyFor(com.team10.tetris.game.GameCommand.RIGHT));
+    }
+
+    @Test
     void colorBlindModeIsOffWhenFileDoesNotExist() {
         SettingsManager manager = new SettingsManager(settingsFile());
 
-        assertFalse(manager.loadColorBlindMode());
+        assertFalse(manager.loadSettings().colorBlindMode());
     }
 
     @Test
@@ -33,10 +57,10 @@ class SettingsManagerTest {
         SettingsManager manager = new SettingsManager(settingsFile());
 
         manager.saveColorBlindMode(true);
-        assertTrue(manager.loadColorBlindMode());
+        assertTrue(manager.loadSettings().colorBlindMode());
 
         manager.saveColorBlindMode(false);
-        assertFalse(manager.loadColorBlindMode());
+        assertFalse(manager.loadSettings().colorBlindMode());
     }
 
     @Test
@@ -48,7 +72,7 @@ class SettingsManagerTest {
         // 다음 실행을 흉내 내기 위해 새 객체로 다시 읽음
         SettingsManager nextRun = new SettingsManager(settingsFile());
 
-        assertTrue(nextRun.loadColorBlindMode());
+        assertTrue(nextRun.loadSettings().colorBlindMode());
     }
 
     @Test
@@ -61,7 +85,7 @@ class SettingsManagerTest {
         manager.saveColorBlindMode(true);
 
         assertTrue(Files.exists(file));
-        assertTrue(manager.loadColorBlindMode());
+        assertTrue(manager.loadSettings().colorBlindMode());
     }
 
     @Test
@@ -74,7 +98,7 @@ class SettingsManagerTest {
                 StandardCharsets.UTF_8
         );
 
-        assertTrue(new SettingsManager(settingsFile()).loadColorBlindMode());
+        assertTrue(new SettingsManager(settingsFile()).loadSettings().colorBlindMode());
     }
 
     @Test
@@ -87,7 +111,7 @@ class SettingsManagerTest {
                 StandardCharsets.UTF_8
         );
 
-        assertFalse(new SettingsManager(settingsFile()).loadColorBlindMode());
+        assertFalse(new SettingsManager(settingsFile()).loadSettings().colorBlindMode());
     }
 
     @Test
@@ -97,7 +121,7 @@ class SettingsManagerTest {
         // 파일 자리에 폴더가 있으면 읽을 수 없음
         Files.createDirectories(settingsFile());
 
-        assertFalse(new SettingsManager(settingsFile()).loadColorBlindMode());
+        assertFalse(new SettingsManager(settingsFile()).loadSettings().colorBlindMode());
     }
 
     @Test

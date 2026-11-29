@@ -14,9 +14,20 @@ import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.input.MenuKeyBindings;
 import com.team10.tetris.score.ScoreboardManager;
+import com.team10.tetris.screen.LocalVersusSetupScreen;
 import com.team10.tetris.screen.ModeSelectionScreen;
 import com.team10.tetris.screen.StartMenuAction;
 import com.team10.tetris.screen.StartScreen;
+import com.team10.tetris.net.ConnectionChannel;
+import com.team10.tetris.net.P2pGameLauncher;
+import com.team10.tetris.net.P2pRole;
+import com.team10.tetris.screen.p2p.P2pConnectFlow;
+import com.team10.tetris.screen.p2p.P2pConnectScreen;
+import com.team10.tetris.screen.p2p.P2pConnector;
+import com.team10.tetris.screen.p2p.P2pLobbyFlow;
+import com.team10.tetris.screen.p2p.P2pLobbyScreen;
+import com.team10.tetris.p2p.P2pGameScreenLauncher;
+import com.team10.tetris.screen.p2p.RecentHosts;
 import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.PauseSettingsPane;
@@ -26,7 +37,7 @@ import com.team10.tetris.ui.GameView;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.LocalVersusView;
 import com.team10.tetris.ui.ScoreboardView;
-import com.team10.tetris.ui.VersusBoardRenderer;
+import com.team10.tetris.ui.CanvasBoardRenderer;
 
 import javafx.application.Platform;
 import javafx.scene.Parent;
@@ -80,6 +91,7 @@ public final class AppController {
         return new StartScreen(Map.of(
                 StartMenuAction.START_GAME, this::showModeSelection,
                 StartMenuAction.LOCAL_VERSUS, this::showVersusSelection,
+                StartMenuAction.P2P_VERSUS, this::showP2pConnect,
                 StartMenuAction.OPEN_SETTINGS, this::showSettingsScreen,
                 StartMenuAction.OPEN_SCOREBOARD, this::showScoreboard,
                 StartMenuAction.EXIT, Platform::exit), MenuKeyBindings.defaults());
@@ -91,24 +103,47 @@ public final class AppController {
         view.requestMenuFocus();
     }
 
-    private void showVersusSelection() {
-        var rules = VersusRule.values();
-        var dialog = new ChoiceDialog<>(rules[0], rules);
-        dialog.initOwner(stage); dialog.setTitle("같은 PC 대전"); dialog.setHeaderText("대전 모드를 선택하세요.");
-        styleDialog(dialog.getDialogPane(), "difficulty-dialog");
-        dialog.showAndWait().ifPresent(rule -> {
-            var difficulty = new ChoiceDialog<>(lastSelectedDifficulty, Difficulty.values());
-            difficulty.initOwner(stage); difficulty.setTitle("대전 난이도"); difficulty.setHeaderText("두 플레이어에게 같은 난이도를 적용합니다.");
-            styleDialog(difficulty.getDialogPane(), "difficulty-dialog");
-            difficulty.showAndWait().ifPresent(selected -> {
-                lastSelectedDifficulty = selected;
-                showVersus(VersusConfig.of(rule, selected));
-            });
+    /** P2P 대전 접속 화면. 연결되면 대기실로 넘어간다. */
+    private void showP2pConnect() {
+        showP2pConnect("", false);
+    }
+
+    private void showP2pConnect(String notice, boolean error) {
+        P2pConnectFlow flow = new P2pConnectFlow(P2pConnector.socket(), new RecentHosts(RecentHosts.defaultFile()));
+        flow.setOnConnected(this::showP2pLobby);
+        if (!notice.isEmpty()) flow.showNotice(notice, error);
+        P2pConnectScreen view = new P2pConnectScreen(flow, this::showStartMenu);
+        showScreen(view);
+        view.focusDefault();
+    }
+
+    /** P2P 대기실. 시작하면 P2P 게임 화면으로 넘어간다. */
+    private void showP2pLobby(ConnectionChannel channel, P2pRole role) {
+        P2pGameLauncher launcher = new P2pGameScreenLauncher(this::showScreen, settings.getKeyBindings(), settings.isColorBlindMode());
+        P2pLobbyFlow lobby = new P2pLobbyFlow(channel, role, launcher);
+        P2pLobbyScreen view = new P2pLobbyScreen(lobby);
+        lobby.setOnReturnToLobby(() -> {
+            showScreen(view);
+            view.focusDefault();
         });
+        lobby.setOnLeave(this::showP2pConnect);
+        showScreen(view);
+        view.focusDefault();
+        lobby.start();
+    }
+
+    /** 같은 PC 대전 설정 화면(모드·난이도·2인 키). 시작하면 바로 대전이 열린다. */
+    private void showVersusSelection() {
+        LocalVersusSetupScreen view = new LocalVersusSetupScreen(config -> {
+            lastSelectedDifficulty = config.difficulty();
+            showVersus(config);
+        }, this::showStartMenu, lastSelectedDifficulty);
+        showScreen(view);
+        view.requestMenuFocus();
     }
 
     private void showVersus(VersusConfig config) {
-        var renderer = new VersusBoardRenderer();
+        var renderer = new CanvasBoardRenderer();
         renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
         showScreen(new LocalVersusView(
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
@@ -125,23 +160,12 @@ public final class AppController {
 
     private void showModeSelection() {
         ModeSelectionScreen view = new ModeSelectionScreen(
-                this::chooseDifficulty, this::showScoreboard, this::showStartMenu);
+                (mode, difficulty) -> {
+                    lastSelectedDifficulty = difficulty;
+                    showScreen(createGameView(new GameConfig(mode, difficulty)));
+                }, this::showScoreboard, this::showStartMenu, lastSelectedDifficulty);
         showScreen(view);
         view.requestMenuFocus();
-    }
-
-    private void chooseDifficulty(GameMode mode) {
-        ChoiceDialog<Difficulty> dialog = new ChoiceDialog<>(lastSelectedDifficulty, Difficulty.values());
-        dialog.initOwner(scene.getWindow());
-        dialog.setTitle("게임 난이도 선택");
-        dialog.setHeaderText(mode + " 모드의 난이도를 선택하세요.");
-        dialog.setContentText("난이도");
-        styleDialog(dialog.getDialogPane(), "difficulty-dialog");
-        ((Button) dialog.getDialogPane().lookupButton(ButtonType.OK)).setText("게임 시작");
-        dialog.showAndWait().ifPresent(difficulty -> {
-            lastSelectedDifficulty = difficulty;
-            showScreen(createGameView(new GameConfig(mode, difficulty)));
-        });
     }
 
     private GameView createGameView(GameConfig config) {

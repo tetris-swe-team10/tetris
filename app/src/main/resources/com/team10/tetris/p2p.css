@@ -1,0 +1,171 @@
+/*
+ * P2P 대전 접속·대기실 화면. V12 Wall Siege D1~D4(960x640 시안 좌표를 창 크기에 맞춰 확대·축소).
+ * 색·모양은 모두 여기에만 있고 자바 코드는 styleClass만 붙인다. 표시 글꼴(Black Han Sans)은 fonts.css의 * 규칙이
+ * 파일 지정보다 우선하므로 P2pScreen이 해당 노드에 인라인으로 지정한다.
+ */
+.p2p-screen {
+    -fx-background-color: #120c0a;
+    -fx-background-image: url("wallsiege/bg-dusk-sky.png");
+    -fx-background-size: cover;
+    -fx-background-position: center bottom;
+    -fx-background-repeat: no-repeat;
+}
+.p2p-screen .p2p-wall {
+    -fx-background-image: url("wallsiege/wall-front.png");
+    -fx-background-size: cover;
+    -fx-background-position: center bottom;
+    -fx-background-repeat: no-repeat;
+}
+.p2p-screen .p2p-dim { -fx-background-color: rgba(18, 12, 10, 0.66); }
+
+.p2p-title { -fx-text-fill: #f2e6d0; -fx-font-size: 38px; }
+.p2p-eyebrow { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
+.p2p-description { -fx-text-fill: #b8a890; -fx-font-size: 14px; }
+.p2p-guide { -fx-text-fill: #b8a890; -fx-font-size: 13px; -fx-font-weight: bold; }
+
+.p2p-card {
+    -fx-background-color: rgba(26, 20, 17, 0.92);
+    -fx-border-color: #6a5240;
+    -fx-border-width: 2;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 6, 0, 0, 6);
+}
+.p2p-highlight { -fx-background-color: #8a6a4a; }
+.p2p-divider { -fx-background-color: #6a5240; }
+.p2p-card-overline { -fx-text-fill: #e0b060; -fx-font-size: 13px; -fx-font-weight: bold; }
+.p2p-card-icon { -fx-text-fill: #4c9a5a; -fx-font-size: 40px; -fx-font-weight: bold; }
+.p2p-card-title { -fx-text-fill: #f2e6d0; -fx-font-size: 30px; }
+.p2p-card-description { -fx-text-fill: #b8a890; -fx-font-size: 14px; }
+.p2p-help { -fx-text-fill: #b8a890; -fx-font-size: 12px; }
+.p2p-help-small { -fx-text-fill: #b8a890; -fx-font-size: 11px; }
+
+.p2p-tag {
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
+    -fx-text-fill: #b8a890;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+.p2p-tag.selected { -fx-background-color: #8e2418; -fx-border-color: #e0b060; -fx-text-fill: #f2e6d0; }
+.p2p-slot {
+    -fx-background-color: rgba(0, 0, 0, 0.18);
+    -fx-border-color: rgba(224, 176, 96, 0.9);
+    -fx-border-width: 2;
+    -fx-border-style: dashed;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-text-fill: #e0b060;
+    -fx-font-size: 44px;
+    -fx-font-weight: bold;
+}
+.p2p-slot-small {
+    -fx-background-color: rgba(0, 0, 0, 0.18);
+    -fx-border-color: rgba(224, 176, 96, 0.9);
+    -fx-border-width: 2;
+    -fx-border-style: dashed;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-text-fill: #e0b060;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.p2p-ip { -fx-text-fill: #f2e6d0; -fx-font-size: 64px; }
+.p2p-ip-extra { -fx-text-fill: #b8a890; -fx-font-size: 14px; -fx-font-weight: bold; }
+
+.p2p-input {
+    -fx-background-color: #0e0a08;
+    -fx-border-color: #e0b060;
+    -fx-border-width: 2;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-text-fill: #f2e6d0;
+    -fx-prompt-text-fill: #b8a890;
+    -fx-highlight-fill: #8e2418;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 10;
+}
+
+.p2p-badge {
+    -fx-background-color: #0e0a08;
+    -fx-border-color: #e0b060;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 15;
+    -fx-background-radius: 15;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 12;
+}
+.p2p-badge.ok { -fx-border-color: #5e9044; }
+.p2p-badge.lag { -fx-border-color: #e0b060; }
+.p2p-notice { -fx-text-fill: #b8a890; -fx-font-size: 13px; }
+.p2p-notice.error { -fx-text-fill: #d47a66; -fx-font-weight: bold; -fx-font-size: 12px; }
+.p2p-notice.lag { -fx-text-fill: #e0b060; }
+.p2p-error-box { -fx-background-color: #3a1410; -fx-border-color: #a84636; -fx-border-width: 1; -fx-background-radius: 3; -fx-border-radius: 3; }
+.p2p-lag-box { -fx-background-color: #3a2a10; -fx-border-color: #e0b060; -fx-border-width: 1; -fx-background-radius: 3; -fx-border-radius: 3; }
+
+.p2p-step-title { -fx-text-fill: #f2e6d0; -fx-font-size: 15px; -fx-font-weight: bold; }
+.p2p-step-state { -fx-text-fill: #b8a890; -fx-font-size: 12px; }
+.p2p-step-active { -fx-text-fill: #e0b060; -fx-font-size: 12px; }
+
+.p2p-primary-button, .p2p-secondary-button {
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 2;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 18px;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.p2p-primary-button { -fx-background-color: #8e2418; -fx-border-color: #e0b060; }
+.p2p-primary-button.p2p-wide { -fx-font-size: 22px; }
+.p2p-secondary-button.p2p-wide { -fx-font-size: 22px; }
+.p2p-primary-button:hover, .p2p-primary-button:focused { -fx-background-color: #a52b1c; -fx-border-color: #f2e6d0; }
+.p2p-secondary-button:hover, .p2p-secondary-button:focused { -fx-border-color: #e0b060; }
+.p2p-primary-button:disabled, .p2p-secondary-button:disabled { -fx-opacity: 0.45; }
+
+.p2p-chip {
+    -fx-background-color: #2a211c;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 17;
+    -fx-background-radius: 17;
+    -fx-text-fill: #b8a890;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.p2p-chip:hover, .p2p-chip:focused { -fx-border-color: #e0b060; }
+.p2p-chip.selected { -fx-background-color: #8e2418; -fx-border-color: #e0b060; -fx-text-fill: #f2e6d0; }
+.p2p-chip.recent {
+    -fx-background-color: #120c0a;
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
+    -fx-alignment: center-left;
+    -fx-padding: 0 14;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 16px;
+}
+.p2p-chip.recent.selected { -fx-background-color: #2a1410; }
+
+.p2p-setting-value { -fx-text-fill: #f2e6d0; -fx-font-size: 26px; }
+.p2p-player-row {
+    -fx-background-color: #120c0a;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+.p2p-player-row.ready { -fx-background-color: #2a1410; -fx-border-color: #e0b060; -fx-border-width: 2; }
+.p2p-player-name { -fx-text-fill: #f2e6d0; -fx-font-size: 17px; }
+.p2p-player-ready { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
+.p2p-player-wait { -fx-text-fill: #b8a890; -fx-font-size: 12px; -fx-font-weight: bold; }

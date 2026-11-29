@@ -15,8 +15,8 @@ class VersusKeyBindingsTest {
         assertEquals(PlayerSide.PLAYER2,keys.inputFor(KeyCode.ENTER).orElseThrow().player());
         assertThrows(IllegalArgumentException.class,()->keys.with(input,KeyCode.LEFT));
         assertThrows(IllegalArgumentException.class,()->keys.with(input,KeyCode.ESCAPE));
-        Path file=dir.resolve("keys.properties"); keys.with(input,KeyCode.Q).save(file);
-        assertEquals(KeyCode.Q,VersusKeyBindings.load(file).keyFor(input));
+        Path file=dir.resolve("keys.properties"); keys.with(input,KeyCode.Z).save(file);
+        assertEquals(KeyCode.Z,VersusKeyBindings.load(file).keyFor(input));
         java.nio.file.Files.writeString(file,"broken");
         assertEquals(KeyCode.A,VersusKeyBindings.load(file).keyFor(input));
     }

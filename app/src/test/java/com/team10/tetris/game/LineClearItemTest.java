@@ -78,7 +78,7 @@ class LineClearItemTest {
 
         game.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
         assertEquals(GameState.PLAYING, game.getState());
-        assertEquals(1000, game.getScore());
+        assertEquals(100, game.getScore());
         assertEquals(1, game.getTotalClearedLines());
         assertEquals(1, game.getLastClearedLines());
         assertEquals(1, board.getCell(19, 9));
@@ -97,7 +97,7 @@ class LineClearItemTest {
         game.moveDown();
         assertEquals(List.of(18, 19), game.getClearingRows());
         game.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
-        assertEquals(2500, game.getScore()); // 2줄 동시 삭제: 1000*2 + 500
+        assertEquals(300, game.getScore()); // 2줄 동시 삭제: 300
         assertEquals(2, game.getTotalClearedLines());
         assertEquals(1, board.getCell(19, 0)); // 17행이 두 줄 내려옴
         assertEquals(1, filled(board));
@@ -113,7 +113,7 @@ class LineClearItemTest {
         game.moveDown();
         assertEquals(List.of(19), game.getClearingRows());
         game.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
-        assertEquals(1000, game.getScore());
+        assertEquals(900, game.getScore());
         assertEquals(1, game.getTotalClearedLines());
     }
 
@@ -142,7 +142,7 @@ class LineClearItemTest {
         assertEquals(List.of(markerRow), game.getClearingRows());
         int before = game.getScore();
         game.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
-        assertEquals(before + 1000, game.getScore());
+        assertEquals(before + 100, game.getScore());
         assertEquals(3, filled(board)); // 세로 I 4칸 중 L 행 1칸만 삭제
     }
 

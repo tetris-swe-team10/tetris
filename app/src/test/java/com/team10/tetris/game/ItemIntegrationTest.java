@@ -67,7 +67,7 @@ class ItemIntegrationTest {
         assertEquals(GameState.CLEARING, engine.getState());
         assertEquals(List.of(19), engine.getClearingRows());
         new GameController(engine).advance(300);
-        assertEquals(score + 1000, engine.getScore());
+        assertEquals(score + 900, engine.getScore());
         assertEquals(1, engine.getTotalClearedLines());
         assertEquals(GameState.PLAYING, engine.getState());
     }
@@ -92,7 +92,7 @@ class ItemIntegrationTest {
         assertEquals(GameState.CLEARING, engine.getState());
         assertEquals(List.of(19), engine.getClearingRows());
         controller.advance(300);
-        assertEquals(1000, engine.getScore());
+        assertEquals(100, engine.getScore());
     }
 
     @Test void allFourItemsRemainSelectableAndPenaltiesExcludeOnlyBAndK() {

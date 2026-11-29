@@ -48,6 +48,10 @@ class CanvasBoardRendererTest {
         return image.getPixelReader().getColor((int) (col * cell + cell / 2), (int) (row * cell + cell / 2));
     }
 
+    private static double distance(Color a, Color b) {
+        return Math.abs(a.getRed() - b.getRed()) + Math.abs(a.getGreen() - b.getGreen()) + Math.abs(a.getBlue() - b.getBlue());
+    }
+
     @Test void drawsGarbageGrayAndPaletteCellsFromSnapshotOnly() throws Exception {
         onFx(() -> {
             CanvasBoardRenderer renderer = new CanvasBoardRenderer();
