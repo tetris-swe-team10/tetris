@@ -1,4 +1,6 @@
-# Windows 실행 패키지 빌드와 배포
+# 실행 패키지 빌드와 배포
+
+## Windows
 
 대상은 Windows 11 x64다. JDK 21의 `jpackage`로 아이콘이 들어간 `Tetris.exe`, 의존 라이브러리와 전용 Java 런타임을 함께 묶는다. 설치 프로그램이 아닌 압축 해제형 배포이며 WiX나 관리자 권한을 요구하지 않는다.
 
@@ -16,7 +18,7 @@
 - 실행 이미지: `app/build/native/windows/Tetris/`
 - 실행 파일: `app/build/native/windows/Tetris/Tetris.exe`
 
-Windows 패키지는 Windows x64에서 빌드해야 한다. 이 작업은 macOS 배포 패키지를 만들지 않는다.
+Windows 패키지는 Windows x64에서 빌드해야 한다. macOS·Linux용 ZIP은 아래의 공통 배포 작업으로 만든다.
 
 ## 사용자: 실행
 
@@ -50,3 +52,13 @@ Windows 패키지는 Windows x64에서 빌드해야 한다. 이 작업은 macOS 
 - `Launcher.main()`이 `App.main()`을 호출한다. 비모듈 클래스패스 패키지에서 JavaFX Application을 직접 실행할 때 발생하는 특수 실행 경로를 피한다.
 
 패키징 옵션 기준: [JDK 21 jpackage 문서](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jpackage.html).
+
+
+## macOS와 Linux
+
+해당 OS와 배포 대상 CPU에서 JDK 21로 `bash gradlew :app:packageZip`을 실행한다.
+결과는 `app/build/distributions/Tetris-<OS>-<아키텍처>.zip`에 생성된다.
+
+- macOS에서는 ZIP 전체를 풀고 Finder에서 `Tetris.app`을 연다. 서명·공증되지 않은 팀 빌드를 열 때는 배포 출처를 확인한 뒤 ZIP에 포함된 [macOS 실행 안내](../packaging/README-macOS.txt)를 따른다.
+- Linux에서는 ZIP 전체를 풀고 `Tetris/bin/Tetris`를 실행한다.
+- `python3 packaging/smoke.py app/build/native/macos`로 macOS 앱의 내장 런타임 실행을 확인한다. 다운로드한 ZIP의 Gatekeeper 동작은 배포 대상 Mac에서 별도로 확인한다.

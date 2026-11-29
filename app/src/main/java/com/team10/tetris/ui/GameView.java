@@ -20,6 +20,7 @@ import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.HBox;
@@ -59,6 +60,7 @@ public class GameView extends BorderPane {
     private final Label penaltyLabel = new Label();
     private final Label demoLabel = new Label();
     private final Label itemLabel = new Label();
+    private final ImageView nextItemPictogram = new ImageView();
 
     private final Button resultButton = new Button("결과 보기");
     private final Label difficultyLabel = new Label();
@@ -113,6 +115,7 @@ public class GameView extends BorderPane {
                 Board.WIDTH * CELL_SIZE,
                 Board.HEIGHT * CELL_SIZE);
 
+        boardCanvas.setId("game-board");
         nextCanvas = new Canvas(130, 130);
 
         // V13 진격풍 시안(1180x750) 좌표대로 배치하고 창 크기에 맞춰 통째로 줄이고 늘린다. 스크롤 없음.
@@ -211,6 +214,9 @@ public class GameView extends BorderPane {
 
         itemLabel.setId("next-item-description");
         itemLabel.setWrapText(true);
+        nextItemPictogram.setFitWidth(16);
+        nextItemPictogram.setFitHeight(16);
+        nextItemPictogram.setPreserveRatio(true);
         itemLabel.setPrefWidth(280);
         itemLabel.getStyleClass().add("v13-body");
         itemLabel.relocate(20, 40);
@@ -583,7 +589,10 @@ public class GameView extends BorderPane {
         speedFill.relocate(0.5, GAUGE_INNER - 0.5 - speedFill.getPrefHeight());
         linesLabel.setText(String.format("%02d", snapshot.totalClearedLines()));
         var nextItem = snapshot.nextBlock().item();
-        itemLabel.setText(nextItem == null ? "" : nextItem.symbol() + " " + nextItem.description());
+        itemLabel.setText(nextItem == null ? "" : nextItem.description());
+        var pictogram = nextItem == null ? null : ItemPictogram.image(nextItem.symbol());
+        nextItemPictogram.setImage(pictogram);
+        itemLabel.setGraphic(pictogram == null ? null : nextItemPictogram);
         itemPanel.setVisible(nextItem != null);
         itemLabel.setVisible(nextItem != null);
         itemLabel.setManaged(nextItem != null);
