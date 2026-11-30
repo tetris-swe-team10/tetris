@@ -22,6 +22,7 @@ import javafx.scene.layout.VBox;
 public final class SettingsScreen extends BorderPane {
     private static final PseudoClass WIDE = PseudoClass.getPseudoClass("wide");
     private static final PseudoClass SHORT_WINDOW = PseudoClass.getPseudoClass("short-window");
+    private static final PseudoClass PORTRAIT = PseudoClass.getPseudoClass("portrait");
     public SettingsScreen(
             GameSettings settings,
             Consumer<DisplayMode> onDisplayModeChanged,
@@ -60,7 +61,8 @@ public final class SettingsScreen extends BorderPane {
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox header = new HBox(14, new VBox(0, title, eyebrow), spacer, description);
+        VBox titleBox = new VBox(0, title, eyebrow);
+        HBox header = new HBox(14, titleBox, spacer, description);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setMinHeight(59);
         SettingsPreview preview = new SettingsPreview(settings);
@@ -83,7 +85,9 @@ public final class SettingsScreen extends BorderPane {
         content.setAlignment(Pos.TOP_LEFT);
         content.setMinWidth(0);
         content.setMinHeight(VBox.USE_PREF_SIZE);
-        content.maxWidthProperty().bind(javafx.beans.binding.Bindings.min(1100, widthProperty().multiply(11.0 / 12)));
+        var landscapeWidth = javafx.beans.binding.Bindings.min(1100, widthProperty().multiply(11.0 / 12));
+        var portraitWidth = widthProperty().subtract(48);
+        content.maxWidthProperty().bind(landscapeWidth);
         content.setMaxHeight(VBox.USE_PREF_SIZE);
         heightProperty().addListener((obs, previous, height) ->
                 pseudoClassStateChanged(SHORT_WINDOW, height.doubleValue() < 640));
@@ -108,6 +112,55 @@ public final class SettingsScreen extends BorderPane {
         layout.setAlignment(Pos.TOP_CENTER);
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
         setCenter(new StackPane(wall, shade, layout));
+
+        // 창이 세로(너비 < 높이)면 Final v2 세로 시안(I-P5): 행마다 설명, 미리보기·KEYS 두 칸, 상태 줄과 버튼 한 줄.
+        Label status = (Label) footer.lookup("#settings-save-status");
+        Button saveButton = (Button) footer.lookup("#save-settings");
+        Button resetButton = (Button) footer.lookup("#reset-settings");
+        boolean[] shaped = {false, false}; // {한 번 배치했는가, 지금 세로인가}
+        javafx.beans.value.ChangeListener<Number> reshape = (obs, before, after) -> {
+            boolean portrait = getWidth() > 0 && getWidth() < getHeight();
+            if (shaped[0] && shaped[1] == portrait) return;
+            shaped[0] = true;
+            shaped[1] = portrait;
+            pseudoClassStateChanged(PORTRAIT, portrait);
+            preview.setPortrait(portrait);
+            content.maxWidthProperty().unbind();
+            content.maxWidthProperty().bind(portrait ? portraitWidth : landscapeWidth);
+            header.getChildren().clear();
+            if (portrait) {
+                titleBox.getChildren().setAll(title, eyebrow, description);
+                header.getChildren().add(titleBox);
+                description.setPadding(new Insets(10, 0, 0, 0));
+                footer.getChildren().setAll(backButton, new Region(), resetButton, saveButton);
+                HBox.setHgrow(footer.getChildren().get(1), Priority.ALWAYS);
+                layout.getChildren().remove(status);
+                layout.getChildren().add(layout.getChildren().indexOf(footer), status);
+                VBox.setMargin(status, new Insets(0, 0, 0, 24));
+                status.setAlignment(Pos.CENTER_LEFT);
+                status.setMaxWidth(Double.MAX_VALUE);
+                for (Button button : new Button[] {backButton, resetButton, saveButton}) {
+                    double width = button == saveButton ? 166 : 150;
+                    button.setMinSize(width, 40);
+                    button.setPrefSize(width, 40);
+                    button.setMaxSize(width, 40);
+                }
+            } else {
+                titleBox.getChildren().setAll(title, eyebrow);
+                header.getChildren().addAll(titleBox, spacer, description);
+                description.setPadding(Insets.EMPTY);
+                layout.getChildren().remove(status);
+                footer.getChildren().setAll(backButton, status, resetButton, saveButton);
+                HBox.setHgrow(status, Priority.ALWAYS);
+                for (Button button : new Button[] {backButton, resetButton, saveButton}) {
+                    button.setMinSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
+                    button.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
+                    button.setMaxSize(button == backButton ? 220 : Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
+                }
+            }
+        };
+        widthProperty().addListener(reshape);
+        heightProperty().addListener(reshape);
 
         SettingsNavigation.install(this, layout, scrollPane);
         setFocusTraversable(true);
