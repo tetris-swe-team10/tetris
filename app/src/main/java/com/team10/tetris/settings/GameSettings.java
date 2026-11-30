@@ -57,6 +57,15 @@ public final class GameSettings {
             screenShake = data.screenShake();
         } finally { loading = false; }
     }
+    /** 설정창의 미저장 변경을 파일에 쓰지 않고 되돌린다. */
+    void restore(SettingsData data) { apply(Objects.requireNonNull(data)); }
+
+    void previewColorBlindMode(boolean value) {
+        loading = true;
+        try { colorBlindMode.set(value); }
+        finally { loading = false; }
+    }
+
     public int getDemoItemLines() { return demoItemLines; }
     public void setDemoItemLines(int lines) {
         if (lines < 1 || lines > 100) throw new IllegalArgumentException("Expected 1..100 lines");

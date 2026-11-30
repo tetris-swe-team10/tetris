@@ -200,6 +200,7 @@ class SettingsAdditionsUiTest {
         PauseSettingsPane pane = (PauseSettingsPane)host.getChildren().stream()
                 .filter(node -> node instanceof PauseSettingsPane).findFirst().orElseThrow();
         settings.setDropSpeed("느리게".equals(speedLabel) ? DropSpeed.SLOW : DropSpeed.NORMAL);
+        ((Button)pane.lookup("#save-settings")).fire();
         pane.lookupAll(".button").stream()
                 .filter(node -> node instanceof Button button && button.getText().equals("게임 계속"))
                 .map(node -> (Button)node).findFirst().orElseThrow().fire();

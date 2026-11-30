@@ -501,6 +501,7 @@ public final class P2pGameView extends BorderPane {
     /** 설정 창을 닫고, 창에서 바꾼 조작 키·색맹 모드를 바로 적용한다. */
     void closeMenu() {
         if (menu == null) return;
+        menu.discardChanges();
         menuLayer.getChildren().clear();
         menu = null;
         held.clear();
