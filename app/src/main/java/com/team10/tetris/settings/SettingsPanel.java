@@ -31,6 +31,9 @@ public final class SettingsPanel extends VBox {
     private final Runnable onScoreReset;
     private final Runnable onKeyChangeRequested;
     private final Label persistenceStatus = new Label();
+    /** 세로 화면(Final v2 I-P5)에서만 보이는 행별 설명. */
+    private final java.util.List<Label> descriptions = new java.util.ArrayList<>();
+    private boolean descriptionsShown;
 
     public SettingsPanel(
             GameSettings settings,
@@ -68,7 +71,17 @@ public final class SettingsPanel extends VBox {
         return new SettingsPanel(settings, onDisplayModeChanged, () -> { }, null, true);
     }
 
+    /** 행마다 설명 한 줄을 보이거나 숨긴다(세로 화면에서만 보인다). */
+    public void setDescriptionsShown(boolean shown) {
+        descriptionsShown = shown;
+        for (Label label : descriptions) {
+            label.setVisible(shown);
+            label.setManaged(shown);
+        }
+    }
+
     private void rebuild() {
+        descriptions.clear();
         getChildren().clear();
         if (p2pGame) {
             getChildren().addAll(
@@ -82,6 +95,7 @@ public final class SettingsPanel extends VBox {
                             settings.isColorBlindMode(),
                             settings::setColorBlindMode),
                     persistenceStatus);
+            setDescriptionsShown(descriptionsShown);
             return;
         }
         VBox demoItems = createDemoItemSection();
@@ -111,11 +125,12 @@ public final class SettingsPanel extends VBox {
                         }),
                 demoItems,
                 createScoreSection());
-
+        setDescriptionsShown(descriptionsShown);
     }
 
     private VBox createDemoItemSection() {
-        VBox section = createSection("데모 아이템 지급 간격");
+        VBox section = createSection("데모 아이템 지급 간격",
+                "데모 ON · 아이템 모드에서만 적용됩니다. 변경 후 새로 지우는 줄부터 계산합니다.");
         Label value = new Label(settings.getDemoItemLines() + "줄마다");
         value.getStyleClass().add("settings-section-title");
         Button less = new Button("−");
@@ -138,7 +153,7 @@ public final class SettingsPanel extends VBox {
     }
 
     private VBox createDropSpeedSection() {
-        VBox section = createSection("기본 낙하 속도");
+        VBox section = createSection("기본 낙하 속도", "시작 간격을 선택합니다. 이후 줄 삭제에 따른 가속량은 난이도에 따릅니다.");
 
         ToggleGroup group = new ToggleGroup();
         HBox choices = new HBox(10);
@@ -160,7 +175,7 @@ public final class SettingsPanel extends VBox {
     }
 
     private VBox createDisplayModeSection() {
-        VBox section = createSection("화면 모드");
+        VBox section = createSection("화면 모드", "목록을 열어 애플리케이션 표시 방식을 선택합니다.");
 
         ComboBox<DisplayMode> modes = new ComboBox<>();
         modes.getItems().setAll(DisplayMode.values());
@@ -219,7 +234,8 @@ public final class SettingsPanel extends VBox {
     }
 
     private VBox createControlsSection(Runnable onKeyChangeRequested) {
-        VBox section = createSection("조작 키");
+        VBox section = createSection("조작 키", controlsText(settings.getKeyBindings()));
+        Label controlsDescription = descriptions.get(descriptions.size() - 1);
         Button changeButton = new Button("키 변경");
         changeButton.setMinWidth(Region.USE_PREF_SIZE);
 
@@ -231,6 +247,7 @@ public final class SettingsPanel extends VBox {
                     settings.getKeyBindings());
             dialog.showAndWait().ifPresent(keys -> {
                 settings.setKeyBindings(keys);
+                controlsDescription.setText(controlsText(keys));
                 persistenceStatus.setText("키를 변경했습니다. 재실행 후에도 유지하려면 설정 저장을 눌러 주세요.");
             });
             changeButton.requestFocus();
@@ -242,12 +259,17 @@ public final class SettingsPanel extends VBox {
             String title,
             boolean selected,
             Consumer<Boolean> onChanged) {
-        return createToggleSection(title, null, selected, onChanged);
+        String description = switch (title) {
+            case "화면 흔들림" -> "1인 게임에서 블록이 내려앉거나 줄이 지워질 때 화면을 위아래로 흔듭니다.";
+            case "데모 모드" -> "ON이면 아래 지정한 줄 간격으로 아이템을 지급합니다.";
+            default -> null;
+        };
+        return createToggleSection(title, description, selected, onChanged);
     }
 
     private VBox createToggleSection(String title, String description, boolean selected,
             Consumer<Boolean> onChanged) {
-        VBox text = createSection(title);
+        VBox text = createSection(title, description);
         ToggleGroup group = new ToggleGroup();
         ToggleButton off = new ToggleButton("OFF");
         ToggleButton on = new ToggleButton("ON");
@@ -317,7 +339,7 @@ public final class SettingsPanel extends VBox {
     }
 
     private VBox createScoreSection() {
-        VBox section = createSection("스코어보드");
+        VBox section = createSection("스코어보드", "저장된 게임 기록을 모두 삭제합니다.");
         Button resetButton = new Button("점수 초기화");
         resetButton.getStyleClass().add("danger-button");
         resetButton.setOnAction(event -> onScoreReset.run());
@@ -334,10 +356,31 @@ public final class SettingsPanel extends VBox {
         return row;
     }
 
+    /** 조작 키 행의 설명: 「← → 이동 · ↑ 회전 · ↓ 내리기 · SPACE 바로 내리기」처럼 지금 설정된 키를 보여 준다. */
+    private static String controlsText(com.team10.tetris.input.GameKeyBindings keys) {
+        return com.team10.tetris.ui.KeyText.of(keys.keyFor(com.team10.tetris.game.GameCommand.LEFT)) + " "
+                + com.team10.tetris.ui.KeyText.of(keys.keyFor(com.team10.tetris.game.GameCommand.RIGHT)) + " 이동 · "
+                + com.team10.tetris.ui.KeyText.of(keys.keyFor(com.team10.tetris.game.GameCommand.ROTATE)) + " 회전 · "
+                + com.team10.tetris.ui.KeyText.of(keys.keyFor(com.team10.tetris.game.GameCommand.DOWN)) + " 내리기 · SPACE 바로 내리기";
+    }
+
     private VBox createSection(String title) {
+        return createSection(title, null);
+    }
+
+    private VBox createSection(String title, String description) {
         Label titleLabel = new Label(title);
         titleLabel.getStyleClass().add("settings-section-title");
         VBox section = new VBox(titleLabel);
+        if (description != null) {
+            Label descriptionLabel = new Label(description);
+            descriptionLabel.getStyleClass().addAll("settings-description", "settings-row-description");
+            descriptionLabel.setWrapText(true);
+            descriptionLabel.setVisible(descriptionsShown);
+            descriptionLabel.setManaged(descriptionsShown);
+            descriptions.add(descriptionLabel);
+            section.getChildren().add(descriptionLabel);
+        }
         section.setMinWidth(0);
         return section;
     }

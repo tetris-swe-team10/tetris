@@ -15,20 +15,40 @@ import javafx.scene.layout.VBox;
 
 /** Block and keyboard reference alongside the settings list. */
 final class SettingsPreview extends VBox {
+    private final VBox blocksColumn;
+    private final VBox keysColumn;
+    private final Separator separator = new Separator();
+    private final Label note = label("키를 바꾼 뒤 「설정 저장」을 눌러야 재실행 후에도 유지됩니다.", "settings-description");
+
     SettingsPreview(GameSettings settings) {
         super(8);
         getStyleClass().addAll("settings-panel", "settings-preview");
         setMinWidth(USE_PREF_SIZE);
         setPrefWidth(224);
-        getChildren().addAll(
+        blocksColumn = new VBox(8,
                 label("PREVIEW", "settings-eyebrow"),
                 label("블록 미리보기", "settings-section-title"),
-                blocks(settings),
-                new Separator(),
+                blocks(settings));
+        keysColumn = new VBox(8,
                 label("KEYS", "settings-eyebrow"),
                 key("↑ ↓", "항목 이동"), key("← →", "옵션 이동"),
                 key("Enter", "선택 · 확정"), key("ESC", "뒤로"));
+        note.setWrapText(true);
+        note.setMaxWidth(190);
+        setPortrait(false);
+    }
 
+    /** 세로 화면(Final v2 I-P5)이면 블록 미리보기와 KEYS를 왼쪽·오른쪽 두 칸으로 나란히 놓는다. */
+    void setPortrait(boolean portrait) {
+        getChildren().clear();
+        keysColumn.getChildren().remove(note);
+        if (portrait) {
+            keysColumn.getChildren().add(note);
+            HBox columns = new HBox(60, blocksColumn, keysColumn);
+            getChildren().add(columns);
+        } else {
+            getChildren().addAll(blocksColumn, separator, keysColumn);
+        }
     }
 
     private static VBox blocks(GameSettings settings) {
