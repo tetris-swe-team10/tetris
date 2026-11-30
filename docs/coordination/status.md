@@ -1,5 +1,11 @@
 # 팀 작업 현황과 인수인계
 
+## 2026-12-01 · A/Codex 악마의 아이 편집본 교체
+
+- 사용자 제공 `cut_225sec.mp3`를 기존 `audio/game-akuma-no-ko.mp3`에 추가 변환 없이 복사했다(8,988,480 bytes, SHA-256 `8538C4F8DB4EF4301EB263D5ADD9EDC38655BBCF586571FD1CACF4DD8B932715`). 세 곡 선택 순서·0초 시작·같은 곡 반복은 그대로다.
+- FFmpeg 전체 디코딩 성공(약 224.71초). Windows MenuMusicTest 3개와 GameMusicPlaybackTest 1개 통과. 명령: `.\gradlew.bat :app:test --tests '*MenuMusicTest' :app:uiTest --tests '*GameMusicPlaybackTest' -I app/build/bgm-replacement-check.init.gradle --no-configuration-cache --console=plain`. init script는 출력 경로만 분리하며 커밋하지 않는다.
+- 사용자 커밋·푸시·PR 요청에 따라 A-codex의 기존 demo-main 대상 PR #314에 별도 커밋으로 반영한다. 기존 미커밋 `voice-eren.wav`는 수정하거나 포함하지 않는다. 전체 회귀·완곡 청취·자연 종료 반복·새 배포 ZIP은 미검증이다. 상세 출처·크기는 menu-music.md와 media-credits.md에 갱신했다.
+
 ## 2026-12-01 · A/Codex 점검 6건 및 main 통합
 
 - 사용자 전달 점검 1~6을 A-codex에서 수정했다. 프로필 읽기 실패 후 저장 차단, 설정 읽기 실패의 IOException 전달, 다인 입장 대기 5초·방 코드 20회 잠금, 네 화면의 공통 착지/삭제 연출, 순위 파일 한 번 읽기를 적용했다.
