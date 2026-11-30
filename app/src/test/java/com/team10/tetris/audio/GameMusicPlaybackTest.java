@@ -53,7 +53,7 @@ class GameMusicPlaybackTest {
                 "New games should start near 1:51");
     }
 
-    @Test void menuStartsAt111GamesAlternateAndRepeatFromZero() throws Exception {
+    @Test void menuStartsAt111GamesCycleThreeTracksAndRepeatFromZero() throws Exception {
         try { Platform.startup(() -> Platform.setImplicitExit(false)); }
         catch (IllegalStateException alreadyStarted) { }
         BlockingQueue<String> started = new LinkedBlockingQueue<>();
@@ -99,6 +99,14 @@ class GameMusicPlaybackTest {
             fx(() -> { second.getOnEndOfMedia().run(); return null; });
             assertEquals("game1", started.poll(15, TimeUnit.SECONDS));
             assertTrue(fx(() -> second.getCurrentTime().toMillis()) < 5_000);
+            fx(() -> { music.updateForScreen(new GameView(new GameEngine(GameConfig.DEFAULT))); return null; });
+            assertEquals("game2", started.poll(15, TimeUnit.SECONDS));
+            MediaPlayer third = fx(() -> gamePlayers.get(2));
+            assertTrue(fx(() -> third.getCurrentTime().toMillis()) < 5_000);
+            fx(() -> { third.getOnEndOfMedia().run(); return null; });
+            assertEquals("game2", started.poll(15, TimeUnit.SECONDS));
+            assertEquals(3, fx(() -> gamePlayers.size()));
+            assertTrue(fx(() -> third.getCurrentTime().toMillis()) < 5_000);
             fx(() -> { music.updateForScreen(new GameView(new GameEngine(GameConfig.DEFAULT))); return null; });
             assertEquals("game0", started.poll(15, TimeUnit.SECONDS));
             assertTrue(fx(() -> first.getCurrentTime().toMillis()) < 5_000);

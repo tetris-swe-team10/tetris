@@ -15,7 +15,8 @@ public final class MenuMusic implements AutoCloseable {
     public static final String RESOURCE = "/com/team10/tetris/audio/menu-background.mp3";
     static final List<String> GAME_RESOURCES = List.of(
             "/com/team10/tetris/audio/game-my-war.mp3",
-            "/com/team10/tetris/audio/game-attack-on-titan.mp3");
+            "/com/team10/tetris/audio/game-attack-on-titan.mp3",
+            "/com/team10/tetris/audio/game-akuma-no-ko.mp3");
     private final MusicPlaylist menu;
     private final MusicPlaylist gameplay;
     private Parent activeGame;
