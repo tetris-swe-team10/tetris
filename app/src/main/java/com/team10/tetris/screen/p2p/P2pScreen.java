@@ -106,8 +106,7 @@ abstract class P2pScreen extends BorderPane {
         if (typingChat) {
             Node input = owner.getScene() == getScene() ? owner : layer.lookup(".chat-input");
             if (input instanceof TextField field) {
-                field.requestFocus();
-                field.end();
+                focusText(field);
                 return;
             }
         }
@@ -118,12 +117,23 @@ abstract class P2pScreen extends BorderPane {
     public void focusDefault() {
         Node preferred = preferredFocus();
         if (preferred != null && !preferred.isDisabled()) {
-            preferred.requestFocus();
-            if (preferred instanceof TextField field) field.end();
+            if (preferred instanceof TextField field) focusText(field);
+            else preferred.requestFocus();
             return;
         }
         navigation.stream().filter(button -> !button.isDisabled()).findFirst()
                 .ifPresentOrElse(Button::requestFocus, this::requestFocus);
+    }
+
+    /**
+     * 입력칸에 포커스를 주고 커서를 끝에 둔다. JavaFX는 포커스가 옮겨 가는 순간에만 한글 입력기(IME)를 켤지 정하는데,
+     * 입력기 연결은 입력칸 스킨이 만들어질 때 생긴다. 스킨 전에 포커스를 주면 입력기가 꺼진 채 남아 자음·모음이 따로 들어가므로
+     * 먼저 CSS를 적용해 스킨을 만든다.
+     */
+    private static void focusText(TextField field) {
+        if (field.getSkin() == null && field.getScene() != null) field.applyCss();
+        field.requestFocus();
+        field.end();
     }
 
     // ---- 화면 조각 (시안 좌표) ----
