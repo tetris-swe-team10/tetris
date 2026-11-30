@@ -22,6 +22,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.util.concurrent.CountDownLatch;
@@ -97,31 +99,57 @@ class GameFlowTest {
         });
     }
 
-    @Test void startMenuLeadsToModeScreenWhereDifficultyIsChosenBeforeStarting() throws Exception {
-        onFx(() -> {
-            Stage stage = new Stage();
-            try {
+    @ParameterizedTest
+    @EnumSource(value = GameMode.class, names = {"NORMAL", "ITEM"})
+    void startMenuLeadsToModeScreenAndPlaysWallBeforeGameStarts(GameMode mode) throws Exception {
+        var stageRef = new AtomicReference<Stage>();
+        var gameReady = new CountDownLatch(1);
+        try {
+            onFx(() -> {
+                Stage stage = new Stage();
+                stageRef.set(stage);
                 new AppController(stage, new GameSettings(new SettingsManager(temp.resolve("settings.properties"))),
                         new ScoreboardManager(temp.resolve("scores.tsv"))).start();
-                stage.getScene().getRoot().applyCss();
-                assertInstanceOf(StartScreen.class, stage.getScene().getRoot());
-                button(stage.getScene().getRoot(), "게임 시작").fire();
-                ModeSelectionScreen modes = assertInstanceOf(ModeSelectionScreen.class, stage.getScene().getRoot());
-                capture(stage.getScene(), "mode-selection");
+                Scene scene = stage.getScene();
+                scene.getRoot().applyCss();
+                assertInstanceOf(StartScreen.class, scene.getRoot());
+                button(scene.getRoot(), "게임 시작").fire();
+                ModeSelectionScreen modes = assertInstanceOf(ModeSelectionScreen.class, scene.getRoot());
+                capture(scene, "mode-selection");
                 modes.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
                 assertEquals(Difficulty.HARD, modes.selectedDifficulty());
-                button(stage.getScene().getRoot(), "아이템 모드 시작").fire();
-                GameView view = assertInstanceOf(GameView.class, stage.getScene().getRoot());
-                assertEquals(GameMode.ITEM, view.getEngine().getConfig().mode());
+                scene.rootProperty().addListener((observable, previous, current) -> {
+                    if (current instanceof GameView) gameReady.countDown();
+                });
+                String start = mode == GameMode.NORMAL ? "일반 모드 시작" : "아이템 모드 시작";
+                Button startButton = button(modes, start);
+                startButton.fire();
+                Parent entrance = scene.getRoot();
+                assertNotNull(entrance.lookup("#solo-block-wall-transition"));
+                startButton.fire();
+                assertSame(entrance, scene.getRoot(), "시작을 연속해 눌러도 전환은 하나만 실행");
+            });
+            assertTrue(gameReady.await(5, TimeUnit.SECONDS), "벽이 걷히면 게임 화면으로 전환");
+            onFx(() -> {
+                Scene scene = stageRef.get().getScene();
+                GameView view = assertInstanceOf(GameView.class, scene.getRoot());
+                assertEquals(mode, view.getEngine().getConfig().mode());
                 assertEquals(Difficulty.HARD, view.getEngine().getConfig().difficulty());
                 assertEquals(0, view.getScore());
                 assertTrue(view.lookupAll(".combo-box").isEmpty(), "No in-game difficulty editing");
                 view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
                 assertEquals(1, view.getScore());
-                capture(stage.getScene(), "game-hard");
-                stage.getScene().setRoot(new javafx.scene.layout.Pane()); // stop Timeline
-            } finally { stage.close(); }
-        });
+                capture(scene, "game-hard-" + mode);
+            });
+        } finally {
+            onFx(() -> {
+                Stage stage = stageRef.get();
+                if (stage != null) {
+                    stage.getScene().setRoot(new javafx.scene.layout.Pane());
+                    stage.close();
+                }
+            });
+        }
     }
 
     @Test void normalModeUsesTheSelectedOrientationAndApproachesAsDropSpeedRises() throws Exception {

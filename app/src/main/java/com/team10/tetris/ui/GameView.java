@@ -37,6 +37,7 @@ public class GameView extends BorderPane {
     private final Button settingsButton;
     private Pane modalLayer, characterLayer;
     private final GameLoop gameLoop;
+    private boolean entrancePlaying;
     private final ScreenShake shake = new ScreenShake();
     private final GlowPulse glow = new GlowPulse();
     private final CharacterCutIn characterCutIn;
@@ -68,6 +69,11 @@ public class GameView extends BorderPane {
     };
     private Runnable onGameOver = () -> {
     };
+
+    /** 벽 뒤에서 첫 프레임을 그리되 화면이 드러날 때까지 낙하 타이머를 시작하지 않는다. */
+    public void deferStart() { entrancePlaying = true; }
+
+    public void finishEntrance() { entrancePlaying = false; }
 
     public GameView() {
         this(new GameEngine(GameConfig.DEFAULT));
@@ -175,12 +181,12 @@ public class GameView extends BorderPane {
                     } else {
                         gameLoop.resetClock();
 
-                        if (!engine.isGameOver() && !settingsOpen) {
+                        if (!engine.isGameOver() && !settingsOpen && !entrancePlaying) {
                             gameLoop.start();
                         }
 
                         Platform.runLater(() -> {
-                            if (getScene() != null && !settingsOpen) requestFocus();
+                            if (getScene() != null && !settingsOpen && !entrancePlaying) requestFocus();
                         });
                     }
                 });
