@@ -94,13 +94,13 @@ class ShopScreenUiTest {
             assertEquals("500점", shop.pointsLabel().getText());
             assertEquals("장착", shop.actionButton().getText());
             assertEquals("crimson-dusk", SkinCatalog.all().get(1).id());
-            assertEquals("default", settings.getProfile().equippedSkin(), "사면 바로 끼우지는 않는다");
+            assertEquals("default", settings.getProfile().equippedBackground(), "사면 바로 끼우지는 않는다");
             press(scene, KeyCode.ENTER);
-            assertEquals("crimson-dusk", settings.getProfile().equippedSkin());
+            assertEquals("crimson-dusk", settings.getProfile().equippedBackground());
             assertEquals("장착 중", shop.actionButton().getText());
 
             assertEquals("crimson-dusk", new GameSettings(new SettingsManager(temp.resolve("settings.properties")))
-                    .getProfile().equippedSkin(), "다음 실행에도 유지");
+                    .getProfile().equippedBackground(), "다음 실행에도 유지");
             press(scene, KeyCode.ESCAPE);
             assertEquals(1, back.get());
         });

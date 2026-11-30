@@ -48,7 +48,8 @@ public final class ShopRules {
         Skin skin = SkinCatalog.find(skinId).orElse(null);
         if (skin == null) return new Outcome(Result.UNKNOWN_SKIN, profile);
         if (!profile.ownedSkins().contains(skin.id())) return new Outcome(Result.NOT_OWNED, profile);
-        if (profile.equippedSkin().equals(skin.id())) return new Outcome(Result.ALREADY_EQUIPPED, profile);
-        return new Outcome(Result.EQUIPPED, profile.withEquipped(skin.id()));
+        if (SkinCatalog.isEquipped(profile, skin)) return new Outcome(Result.ALREADY_EQUIPPED, profile);
+        return new Outcome(Result.EQUIPPED, skin.characterImage() == null
+                ? profile.withEquippedBackground(skin.id()) : profile.withEquippedCharacter(skin.id()));
     }
 }

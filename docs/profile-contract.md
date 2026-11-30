@@ -7,10 +7,11 @@
 | id | 설치별 임의 UUID. 하드웨어 식별자를 읽지 않는다 |
 | nickname | 제어 문자 제거·공백 정리 후 1~12자. P2P 표시 이름 |
 | ownedSkins | 보유 스킨 ID. default 포함 |
-| equippedSkin | 보유한 스킨 중 장착한 하나 |
+| equippedBackground | 장착한 배경 ID |
+| equippedCharacter | 장착한 캐릭터 ID |
 | points | 게임 종료 시 적립하고 로컬 상점에서 쓰는 점수 |
 | serverToken | 과거 저장 파일과 호환하기 위한 미사용 필드. 인증·전송 기능은 없으며 로그에 표시하지 않는다 |
 
-`ProfileStore.load()` / `save(GuestProfile)`와 `LocalProfileStore`를 사용한다. 설정 파일과 같은 폴더의 `profile.properties`에 저장하며 올바른 ID·보유 내역을 보존한다. 앱은 `GameSettings`의 프로필 캐시를 사용하고 상점은 저장 성공 후에만 구매·장착을 반영한다. 설정 초기화로 프로필을 초기화하지 않는다.
+`ProfileStore.load()` / `save(GuestProfile)`와 `LocalProfileStore`를 사용한다. 설정 파일과 같은 폴더의 `profile.properties`에 저장하며 올바른 ID·보유 내역을 보존한다. 앱은 `GameSettings`의 프로필 캐시를 사용하고 상점은 저장 성공 후에만 구매·장착을 반영한다. 설정 초기화로 프로필을 초기화하지 않는다. 기존 `equippedSkin`은 상품 종류에 해당하는 장착 항목으로 옮긴다.
 
 검증은 GuestProfileTest, ProfileStoreAdapterTest, CharacterShopTest, 상점 UI 테스트를 참고한다. 재설치·PC 변경 시 자동 복구 기능은 없다.

@@ -240,7 +240,7 @@ public final class AppController {
         MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
                 settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume)
                 .withScreenShake(settings::isScreenShake).withAttackVolume(settings::getAttackVolume)
-                .withCharacterSkin(() -> com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()))
+                .withCharacterSkin(() -> com.team10.tetris.shop.SkinCatalog.characterOf(settings.getProfile()))
                 .withSettingsWindow(settings, this::applyDisplayMode);
         MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
         launcher.withDemoMode(settings::isDemoMode);
@@ -422,7 +422,7 @@ public final class AppController {
 
     private void showGameOver(int score, int clearedLines, GameConfig config, GameSnapshot finalBoard, long playTimeMs) {
         GameOverView view = new GameOverView(scoreboardManager, settings.getDisplayMode(),
-                com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
+                com.team10.tetris.shop.SkinCatalog.backgroundOf(settings.getProfile()));
         view.setOnRestart(() -> showScreen(createGameView(config)));
         view.setOnMainMenu(this::showStartMenu);
         view.setOnQuit(Platform::exit);

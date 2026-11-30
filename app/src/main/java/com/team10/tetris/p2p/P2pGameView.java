@@ -218,7 +218,7 @@ public final class P2pGameView extends BorderPane {
         battleDesign = new BattleDesign(stage);
         stage.layer(nodes.toArray(Node[]::new)).setPickOnBounds(false);
         character.setVolumeSupplier(() -> effectVolume.getAsInt());
-        if (settings != null) setCharacterSkin(com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
+        if (settings != null) setCharacterSkin(com.team10.tetris.shop.SkinCatalog.characterOf(settings.getProfile()));
         stage.clippedLayer(character).setMouseTransparent(true);
         stage.fullBleed(overlayDim);
         stage.layer(overlay).setPickOnBounds(false);
