@@ -234,6 +234,24 @@ class MultiPortraitUiTest {
                     new MatchStart(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.HARD), players));
             match.install();
             MultiGameView view = new MultiGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+            class TestClip implements com.team10.tetris.ui.FinishClip {
+                private final javafx.scene.layout.Region layer = new javafx.scene.layout.Region();
+                private Runnable done;
+                private int plays;
+                TestClip() { layer.setVisible(false); }
+                public javafx.scene.layout.Region view() { return layer; }
+                public boolean playing() { return done != null; }
+                public void play(Runnable callback) { plays++; layer.setVisible(true); done = callback; }
+                public void skip() {
+                    var callback = done;
+                    done = null;
+                    layer.setVisible(false);
+                    if (callback != null) callback.run();
+                }
+            }
+            var clip = new TestClip();
+            view.setFinishClip(clip);
+            view.setAttackVolume(() -> 0);
             Stage stage = new Stage();
             Scene scene = new Scene(view, 640, 900);
             stage.setScene(scene);
@@ -248,6 +266,12 @@ class MultiPortraitUiTest {
                 channel.receiveFromPeer(new PlayerBoard(3, 0, other.snapshot()));
                 channel.receiveFromPeer(new AttackRouted(1, 2, 3));
                 channel.receiveFromPeer(new AttackRouted(3, 1, 2));
+                var effect = view.lookupAll("*").stream().filter(com.team10.tetris.ui.AttackFx.class::isInstance)
+                        .map(com.team10.tetris.ui.AttackFx.class::cast).findFirst().orElseThrow();
+                int running = effect.running();
+                assertTrue(running > 0);
+                view.redraw();
+                assertEquals(running, effect.running(), "같은 공격은 다시 재생되지 않는다");
                 channel.receiveFromPeer(new PlayerOut(4, 4, false));
                 view.redraw();
                 settle(scene);
@@ -259,6 +283,13 @@ class MultiPortraitUiTest {
 
                 channel.receiveFromPeer(new MatchEnd(List.of(new Standing(2, "MINJI", 1, 900),
                         new Standing(1, "SEOUL", 2, 700), new Standing(3, "HAN", 3, 300), new Standing(4, "DOHA", 4, 100))));
+                view.redraw();
+                assertEquals(1, clip.plays);
+                assertTrue(clip.playing());
+                assertTrue(view.lookupAll(".p2p-result-title").isEmpty());
+                view.fireEvent(new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "",
+                        javafx.scene.input.KeyCode.ENTER, false, false, false, false));
+                assertFalse(clip.playing());
                 settle(scene);
                 Node title = view.lookupAll(".p2p-result-title").stream().findFirst().orElseThrow();
                 var panel = d(view, title.getParent().localToScene(title.getParent().getLayoutBounds()));

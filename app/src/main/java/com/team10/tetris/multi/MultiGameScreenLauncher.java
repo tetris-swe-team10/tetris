@@ -26,6 +26,8 @@ public final class MultiGameScreenLauncher implements MultiGameLauncher {
         demoMode = Objects.requireNonNull(enabled);
         return this;
     }
+    private java.util.function.BooleanSupplier screenShake = () -> true;
+    private java.util.function.IntSupplier attackVolume = () -> 100;
     private java.util.function.IntSupplier effectVolume = () -> 100;
     private com.team10.tetris.chat.ChatFeed chat;
     private java.util.function.Supplier<com.team10.tetris.shop.Skin> skin = () -> com.team10.tetris.shop.SkinCatalog.DEFAULT;
@@ -39,6 +41,16 @@ public final class MultiGameScreenLauncher implements MultiGameLauncher {
     /** 착지음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. */
     public MultiGameScreenLauncher withEffectVolume(java.util.function.IntSupplier effectVolume) {
         this.effectVolume = Objects.requireNonNull(effectVolume);
+        return this;
+    }
+
+    public MultiGameScreenLauncher withScreenShake(java.util.function.BooleanSupplier enabled) {
+        screenShake = Objects.requireNonNull(enabled);
+        return this;
+    }
+
+    public MultiGameScreenLauncher withAttackVolume(java.util.function.IntSupplier volume) {
+        attackVolume = Objects.requireNonNull(volume);
         return this;
     }
 
@@ -62,6 +74,9 @@ public final class MultiGameScreenLauncher implements MultiGameLauncher {
         MultiGameView view = new MultiGameView(match, renderer, keys, exit::returnToLobby, exit::leave, chat);
         view.setDemoMode(demoMode);
         view.setEffectVolume(effectVolume);
+        view.setScreenShake(screenShake);
+        view.setAttackVolume(attackVolume);
+        view.setFinishClip(com.team10.tetris.ui.MediaFinishClip.loadIfPresent());
         view.setCharacterSkin(skin.get());
         showScreen.accept(view);
         view.requestFocus();

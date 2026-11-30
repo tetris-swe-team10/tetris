@@ -323,7 +323,6 @@ public final class StartScreen extends BorderPane {
         Runnable handler = actionHandlers.get(action);
 
         button.getStyleClass().add("menu-button");
-        if (action == StartMenuAction.AI_VERSUS) button.getStyleClass().add("menu-button-sub"); // 도전 과제: 시안(J1)처럼 작고 어둡게
         // fonts.css의 * 규칙이 CSS 파일의 글꼴 지정보다 우선하므로 기존 화면처럼 인라인으로 지정한다.
         button.setStyle("-fx-font-family: '" + AppFonts.DISPLAY_FAMILY + "';");
         button.setMaxWidth(Double.MAX_VALUE);
