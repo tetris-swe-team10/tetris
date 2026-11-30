@@ -7,15 +7,15 @@ import javafx.scene.image.ImageView;
 /** 게임 루프 시간으로만 움직여 일시정지·화면 이탈 시 함께 멈춘다. */
 final class CharacterCutIn extends ImageView {
     static final int SLIDE_MS = 350, HOLD_MS = 2000;
-    /** 크기는 CONTROLS 창과 같다: 가로 320, 세로 화면은 그 창을 0.7125배로 줄인 228. */
-    private static final double SIZE = 320, LEFT = 16, TOP = 430;
-    private static final double PORTRAIT_SIZE = 228, PORTRAIT_X = 388, PORTRAIT_Y = 613, PORTRAIT_WIDTH = 640;
+    private static final String DEFAULT_IMAGE = "/com/team10/tetris/images/levi.png";
+    private static final double SIZE = 320, LEFT = 16, TOP = 320;
+    private static final double PORTRAIT_SIZE = 194, PORTRAIT_X = 426, PORTRAIT_Y = 650, PORTRAIT_WIDTH = 640;
     private int elapsed;
     /** 세로 화면에서는 오른쪽에서 나오고 그림을 좌우로 뒤집어 안쪽(왼쪽)을 보게 한다. */
     private boolean portrait;
 
     CharacterCutIn() {
-        this("/com/team10/tetris/images/levi.png");
+        this(DEFAULT_IMAGE);
     }
     CharacterCutIn(String resource) {
         useImage(resource);
@@ -32,11 +32,12 @@ final class CharacterCutIn extends ImageView {
 
     void useImage(String resource) {
         setVisible(false);
-        setImage(resource == null ? null : new Image(Objects.requireNonNull(CharacterCutIn.class.getResource(resource)).toExternalForm(), SIZE, SIZE, true, true));
+        String path = resource == null ? DEFAULT_IMAGE : resource;
+        setImage(new Image(Objects.requireNonNull(CharacterCutIn.class.getResource(path)).toExternalForm(),
+                SIZE, SIZE, true, true));
     }
 
     void play() {
-        if (getImage() == null) return;
         elapsed = 0;
         setTranslateX(offscreen());
         setVisible(true);

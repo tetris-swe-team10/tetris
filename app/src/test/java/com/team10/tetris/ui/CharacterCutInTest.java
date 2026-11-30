@@ -82,7 +82,7 @@ class CharacterCutInTest {
         });
     }
 
-    @Test void onlyASingleNormalModeClearOfAtLeastFourLinesTriggers() throws Exception {
+    @Test void aSingleFourLineClearTriggersInBothSoloModes() throws Exception {
         fx(() -> {
             GameEngine engine = new GameEngine(GameConfig.DEFAULT);
             GameView view = new GameView(engine);
@@ -119,9 +119,13 @@ class CharacterCutInTest {
 
             GameEngine items = new GameEngine(new GameConfig(GameMode.ITEM, Difficulty.NORMAL));
             GameView itemView = new GameView(items);
+            itemView.setSkin(com.team10.tetris.shop.SkinCatalog.DEFAULT);
+            CharacterCutIn itemEffect = (CharacterCutIn) itemView.lookup("#four-line-character");
+            assertNotNull(itemEffect);
+            assertNotNull(itemEffect.getImage());
             clear(items, itemView, 4);
             assertEquals(4, items.getTotalClearedLines());
-            assertNull(itemView.lookup("#four-line-character"));
+            assertTrue(itemEffect.isVisible());
         });
     }
 }

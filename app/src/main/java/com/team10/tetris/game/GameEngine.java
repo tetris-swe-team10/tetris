@@ -22,7 +22,7 @@ import java.util.TreeSet;
 public class GameEngine {
     public static final int INITIAL_DROP_INTERVAL_MS = 1000;
     public static final int LINE_CLEAR_DURATION_MS = 300;
-    private static final int MIN_DROP_INTERVAL_MS = 200;
+    public static final int MIN_DROP_INTERVAL_MS = 200;
     private static final int LINES_PER_SPEED_UP = 5;
     private static final int LINES_PER_ITEM = 10;
     private final PenaltyController penalties = new PenaltyController();
@@ -44,6 +44,9 @@ public class GameEngine {
     private int itemProgress;
     private boolean demoMode;
     private GameItem demoRequestedItem;
+
+    public int getItemLineInterval() { return itemLineInterval; }
+    public int getLinesUntilNextItem() { return pendingItems > 0 ? 0 : itemLineInterval - itemProgress; }
 
     public boolean isItemDemoEnabled() { return demoMode && config.mode() == GameMode.ITEM; }
     public String demoRequestedSymbol() { return demoRequestedItem == null ? "" : demoRequestedItem.symbol(); }

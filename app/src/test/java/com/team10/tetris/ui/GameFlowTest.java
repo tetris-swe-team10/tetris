@@ -3,6 +3,7 @@ package com.team10.tetris.ui;
 import com.team10.tetris.controller.AppController;
 import com.team10.tetris.game.*;
 import com.team10.tetris.score.ScoreboardManager;
+import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.SettingsManager;
 import com.team10.tetris.screen.StartScreen;
@@ -123,6 +124,85 @@ class GameFlowTest {
         });
     }
 
+    @Test void normalModeUsesTheSelectedOrientationAndApproachesAsDropSpeedRises() throws Exception {
+        onFx(() -> {
+            var settings = new GameSettings(new SettingsManager(temp.resolve("solo-portrait.properties")));
+            settings.setDisplayMode(DisplayMode.PORTRAIT);
+            var engine = new GameEngine(GameConfig.DEFAULT);
+            var view = new GameView(engine, settings);
+            var scene = new Scene(view, 640, 900);
+            view.applyCss();
+            view.layout();
+            assertEquals(364, view.getBoardCanvas().getWidth());
+            var giant = (javafx.scene.image.ImageView) view.lookup("#approaching-giant");
+            assertNotNull(giant);
+            double distantWidth = giant.getImage().getWidth();
+            var gauge = view.lookupAll(".solo-speed-segment");
+            assertEquals(5, gauge.size());
+            assertEquals(1, gauge.stream().filter(GameFlowTest::filled).count());
+
+            engine.setBaseDropIntervalMs(200);
+            view.updateGame(1000);
+            assertTrue(giant.getImage().getWidth() > distantWidth);
+            assertEquals(5, gauge.stream().filter(GameFlowTest::filled).count());
+            var clock = (Label) view.lookup("#play-time");
+            assertEquals("00:01", clock.getText());
+            capture(scene, "solo-normal-portrait-stage-5");
+
+            Button pause = (Button) view.lookup("#solo-pause");
+            assertEquals(AppFonts.FAMILY, pause.getFont().getFamily());
+            pause.fire();
+            view.applyCss();
+            assertEquals(AppFonts.DISPLAY_FAMILY, ((Label) view.lookup(".solo-pause-title")).getFont().getFamily());
+            assertTrue(((Label) view.lookup("#solo-key-guide")).getText().contains("보관"));
+            assertTrue(engine.isPaused());
+            view.updateGame(1000);
+            assertEquals("00:01", clock.getText());
+            assertNotNull(view.lookup(".v13-modal-card"));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
+
+            settings.setDisplayMode(DisplayMode.WINDOWED);
+            view.returnFromSettings();
+            assertEquals(280, view.getBoardCanvas().getWidth());
+            assertEquals(340, view.getBoardCanvas().getLayoutX());
+            settings.setDisplayMode(DisplayMode.FULL_SCREEN);
+            view.returnFromSettings();
+            assertEquals(280, view.getBoardCanvas().getWidth());
+            assertTrue(view.getBoardCanvas().getLayoutX() > 340);
+            scene.setRoot(new javafx.scene.layout.Pane());
+        });
+    }
+
+    @Test void portraitItemModeSharesTheBoardAndAllFiveGiantStages() throws Exception {
+        onFx(() -> {
+            var settings = new GameSettings(new SettingsManager(temp.resolve("item-portrait.properties")));
+            settings.setDisplayMode(DisplayMode.PORTRAIT);
+            var engine = new GameEngine(new GameConfig(GameMode.ITEM, Difficulty.NORMAL));
+            var view = new GameView(engine, settings);
+            var scene = new Scene(view, 640, 900);
+            view.applyCss(); view.layout();
+            assertEquals(364, view.getBoardCanvas().getWidth());
+            assertNotNull(view.lookup("#solo-item-progress"));
+            var giant = (javafx.scene.image.ImageView) view.lookup("#approaching-giant");
+            var gauge = view.lookupAll(".solo-speed-segment");
+            double previousWidth = 0;
+            int stage = 0;
+            for (int interval : new int[] {1000, 840, 680, 520, 360}) {
+                engine.setBaseDropIntervalMs(interval);
+                view.redraw();
+                assertEquals(++stage, gauge.stream().filter(GameFlowTest::filled).count());
+                assertTrue(giant.getImage().getWidth() > previousWidth);
+                previousWidth = giant.getImage().getWidth();
+            }
+            capture(scene, "solo-item-portrait-stage-5");
+            scene.setRoot(new javafx.scene.layout.Pane());
+        });
+    }
+
+    private static boolean filled(Node node) {
+        return node.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("filled"));
+    }
+
     @Test void clearRowsAreVisibleAndResultSavesTheSameHardScore() throws Exception {
         onFx(() -> {
             Board board = new Board();
@@ -185,6 +265,23 @@ class GameFlowTest {
         });
     }
 
+    @Test void lineItemHighlightsTheClearingRowInGold() throws Exception {
+        onFx(() -> {
+            var config = new GameConfig(GameMode.ITEM, Difficulty.NORMAL);
+            var engine = new GameEngine(config);
+            var piece = new Tetromino(TetrominoType.I, 19, 3);
+            piece.attachItem(new com.team10.tetris.game.item.LineClearItem(), 0, 1);
+            engine.setCurrentBlock(piece);
+            var view = new GameView(engine);
+            engine.moveDown();
+            assertEquals(GameState.CLEARING, engine.getState());
+            assertNull(engine.snapshot().currentBlock());
+            view.redraw();
+            int color = boardPixel(view.getBoardCanvas(), 19, 0);
+            assertTrue(((color >> 8) & 255) > (color & 255) + 40, "줄 삭제 발동은 황금색");
+        });
+    }
+
     @Test void smallBombIsAnnouncedInNextAndWorksInBothPalettes() throws Exception {
         onFx(() -> {
             GameEngine engine = new GameEngine(new Board(), null,
@@ -209,7 +306,7 @@ class GameFlowTest {
             try {
                 view.redraw();
                 assertEquals(10, engine.getTotalClearedLines());
-                assertTrue(((Label) view.lookup("#next-item-description")).getText().contains("E 작은 폭탄"));
+                assertTrue(((Label) view.lookup("#next-item-description")).getText().contains("주변 3×3 삭제"));
                 capture(scene, "small-bomb-next");
                 view.setColorBlindMode(true);
                 capture(scene, "small-bomb-next-colorblind");
@@ -237,7 +334,9 @@ class GameFlowTest {
                 assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("BOOM!")));
                 capture(scene, "small-bomb-flash-on");
                 var canvas = view.getBoardCanvas();
+                assertNull(engine.snapshot().currentBlock());
                 int bright = boardPixel(canvas, 18, 4);
+                assertTrue(((bright >> 16) & 255) > ((bright >> 8) & 255) + 30, "폭탄 발동은 주황색");
                 int outside = boardPixel(canvas, 17, 4);
                 GameController animation = new GameController(engine);
                 animation.pause(); view.redraw();
