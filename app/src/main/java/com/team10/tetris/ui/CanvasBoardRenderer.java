@@ -42,7 +42,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         this(false);
     }
 
-    CanvasBoardRenderer(boolean checkerboard) {
+    public CanvasBoardRenderer(boolean checkerboard) {
         this.checkerboard = checkerboard;
     }
 
@@ -178,56 +178,48 @@ public final class CanvasBoardRenderer implements BoardRenderer {
 
     @Override
     public void drawNext(Canvas canvas, GameSnapshot snapshot) {
-        GraphicsContext gc = canvas.getGraphicsContext2D();
-        gc.setImageSmoothing(false);
-
-        clearPreview(canvas, gc);
-
-        PieceSnapshot nextBlock = snapshot.nextBlock();
-        if (nextBlock == null) return;
-        var shape = nextBlock.shape();
-
-        int previewCellSize = previewCellSize(canvas);
-
-        int startX = ((int) canvas.getWidth() - shape.get(0).size() * previewCellSize) / 2;
-        int startY = ((int) canvas.getHeight() - shape.size() * previewCellSize) / 2;
-
-        for (int row = 0; row < shape.size(); row++) {
-            for (int col = 0; col < shape.get(row).size(); col++) {
-                if (shape.get(row).get(col) == 1) {
-                    drawSwatch(gc, startX + col * previewCellSize, startY + row * previewCellSize,
-                            previewCellSize - 2, palette, nextBlock.type());
-                }
-            }
-        }
-        drawItemMarkers(gc, nextBlock, startX, startY, previewCellSize);
+        drawPreview(canvas, snapshot.nextBlock(), false);
     }
 
     @Override
     public void drawHold(Canvas canvas, GameSnapshot snapshot) {
+        drawPreview(canvas, snapshot.holdBlock(), snapshot.holdUsed());
+    }
+
+    private void drawPreview(Canvas canvas, PieceSnapshot piece, boolean dimmed) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.setImageSmoothing(false);
-
         clearPreview(canvas, gc);
+        if (piece == null) return;
+        var shape = piece.shape();
 
-        PieceSnapshot hold = snapshot.holdBlock();
-        if (hold == null) return;
-        var shape = hold.shape();
-        int cellSize = previewCellSize(canvas);
-        int startX = ((int) canvas.getWidth() - shape.get(0).size() * cellSize) / 2;
-        int startY = ((int) canvas.getHeight() - shape.size() * cellSize) / 2;
-
-        gc.save();
-        if (snapshot.holdUsed()) gc.setGlobalAlpha(0.35);
+        int top = shape.size(), bottom = -1, left = Integer.MAX_VALUE, right = -1;
         for (int row = 0; row < shape.size(); row++) {
             for (int col = 0; col < shape.get(row).size(); col++) {
+                if (shape.get(row).get(col) == 0) continue;
+                top = Math.min(top, row);
+                bottom = Math.max(bottom, row);
+                left = Math.min(left, col);
+                right = Math.max(right, col);
+            }
+        }
+        if (bottom < 0) return;
+        int columns = right - left + 1, rows = bottom - top + 1;
+        double fit = Math.min(canvas.getWidth() / columns, canvas.getHeight() / rows);
+        int cell = (int) Math.min(fit, checkerboard ? 22 : Math.min(canvas.getWidth(), canvas.getHeight()) / PREVIEW_CELLS);
+        if (cell <= 2) return;
+        int x = ((int) canvas.getWidth() - columns * cell) / 2 - left * cell;
+        int y = ((int) canvas.getHeight() - rows * cell) / 2 - top * cell;
+        gc.save();
+        if (dimmed) gc.setGlobalAlpha(0.35);
+        for (int row = top; row <= bottom; row++) {
+            for (int col = left; col < shape.get(row).size() && col <= right; col++) {
                 if (shape.get(row).get(col) == 1) {
-                    drawSwatch(gc, startX + col * cellSize, startY + row * cellSize,
-                            cellSize - 2, palette, hold.type());
+                    drawSwatch(gc, x + col * cell, y + row * cell, cell - 2, palette, piece.type());
                 }
             }
         }
-        drawItemMarkers(gc, hold, startX, startY, cellSize);
+        drawItemMarkers(gc, piece, x, y, cell);
         gc.restore();
     }
 
@@ -240,10 +232,6 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         }
     }
 
-    private int previewCellSize(Canvas canvas) {
-        return checkerboard ? 22 : (int) (Math.min(canvas.getWidth(), canvas.getHeight()) / PREVIEW_CELLS);
-    }
-
     /** 대기 줄을 캔버스 아래쪽에 붙여 그린다. 마지막 줄(가장 아래에 들어갈 줄)이 맨 아래에 온다. */
     @Override
     public void drawPendingAttack(Canvas canvas, AttackLines pending) {
@@ -251,10 +239,18 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         gc.setImageSmoothing(false);
         gc.setFill(PANEL_BACKGROUND);
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
-        if (pending == null || pending.isEmpty()) return;
-
         double cell = canvas.getWidth() / Board.WIDTH;
         double bottom = canvas.getHeight();
+        if (checkerboard && cell > 0) {
+            gc.setStroke(Color.web("#36271e"));
+            double top = Math.max(0, bottom - cell * AttackLines.MAX_PENDING_LINES);
+            for (int col = 0; col <= Board.WIDTH; col++) gc.strokeLine(col * cell, top, col * cell, bottom);
+            for (int row = 0; row <= AttackLines.MAX_PENDING_LINES; row++) {
+                double y = bottom - row * cell;
+                if (y >= 0) gc.strokeLine(0, y, canvas.getWidth(), y);
+            }
+        }
+        if (pending == null || pending.isEmpty()) return;
         for (int r = 0; r < pending.size(); r++) {
             double y = bottom - (pending.size() - r) * cell;
             for (int c = 0; c < Board.WIDTH; c++) {

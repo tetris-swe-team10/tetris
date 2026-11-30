@@ -8,14 +8,12 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 import com.team10.tetris.game.Difficulty;
-import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.versus.PlayerSide;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.input.VersusKeyBindings;
 import com.team10.tetris.ui.AppFonts;
 import com.team10.tetris.ui.DesignStage;
-import com.team10.tetris.ui.KeyText;
 import com.team10.tetris.ui.LocalVersusView;
 import com.team10.tetris.ui.VersusKeyDialog;
 
@@ -38,13 +36,10 @@ import javafx.scene.shape.Circle;
 public final class LocalVersusSetupScreen extends BorderPane {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
-    private static final GameCommand[] KEY_ORDER = {GameCommand.LEFT, GameCommand.RIGHT, GameCommand.ROTATE,
-            GameCommand.DOWN, GameCommand.HARD_DROP, GameCommand.HOLD};
     private final Consumer<VersusConfig> onStart;
     private final Map<VersusRule, Pane> modeCards = new EnumMap<>(VersusRule.class);
     private final Map<VersusRule, Label> modeChips = new EnumMap<>(VersusRule.class);
     private final Map<Difficulty, Button> difficultyChips = new EnumMap<>(Difficulty.class);
-    private final Pane keyPanel = new Pane();
     private final Button start = new Button();
     private final DesignStage stage = new DesignStage();
     private final java.util.Map<Pane, Decor> decorOf = new java.util.IdentityHashMap<>();
@@ -96,12 +91,10 @@ public final class LocalVersusSetupScreen extends BorderPane {
         }
         nodes.add(difficultyPanel);
 
-        keyPanel.getStyleClass().add("setup-panel");
-        nodes.add(keyPanel);
-
         configure = button("2인 키 설정", "setup-secondary", 412, 44, 18);
+        configure.setId("versus-configure-keys");
         configure.setOnAction(event -> VersusKeyDialog.show(getScene().getWindow(), keys, LocalVersusView.KEY_FILE)
-                .ifPresent(changed -> { keys = changed; drawKeys(); }));
+                .ifPresent(changed -> keys = changed));
         start.getStyleClass().add("setup-start");
         start.setStyle(DISPLAY_FONT);
         start.setOnAction(event -> onStart.accept(VersusConfig.of(rule, difficulty)));
@@ -119,7 +112,6 @@ public final class LocalVersusSetupScreen extends BorderPane {
         stage.fullBleed(dim);
         stage.layer(nodes.toArray(new Node[0]));
         setCenter(stage);
-        drawKeys();
         applyLayout(false);
         // 창 모양이 바뀌면(가로↔세로) 배치도 바꾼다.
         javafx.beans.value.ChangeListener<Number> reshape = (observable, before, after) ->
@@ -134,7 +126,11 @@ public final class LocalVersusSetupScreen extends BorderPane {
             else if (key == KeyCode.RIGHT || key == KeyCode.D) moveRule(1);
             else if (key == KeyCode.UP || key == KeyCode.W) moveDifficulty(-1);
             else if (key == KeyCode.DOWN || key == KeyCode.S) moveDifficulty(1);
-            else if (key == KeyCode.ENTER || key == KeyCode.SPACE) start.fire();
+            else if (key == KeyCode.ENTER || key == KeyCode.SPACE) {
+                if (getScene() != null && getScene().getFocusOwner() instanceof Button focused && focused != start) {
+                    focused.fire();
+                } else start.fire();
+            }
             else if (key == KeyCode.ESCAPE) onBack.run();
             else return;
             update();
@@ -222,41 +218,6 @@ public final class LocalVersusSetupScreen extends BorderPane {
         return decor;
     }
 
-    private void drawKeys() {
-        double width = portrait ? 592 : 420;
-        size(keyPanel, width, 212);
-        keyPanel.getChildren().clear();
-        decorOf.put(keyPanel, decorate(keyPanel, width, 212));
-        double left = portrait ? 18 : 16;
-        Label title = at(new Label("2인 키"), left, portrait ? 14 : 12);
-        title.getStyleClass().add("setup-panel-title");
-        keyPanel.getChildren().add(title);
-        for (PlayerSide side : PlayerSide.values()) {
-            double y = (portrait ? 42 : 40) + 72 * side.ordinal();
-            Label name = at(display(new Label("PLAYER " + (side.ordinal() + 1)), "setup-player"), left, y + 2);
-            keyPanel.getChildren().add(name);
-            double x = portrait ? 130 : 100;
-            for (int index = 0; index < KEY_ORDER.length; index++) {
-                GameCommand command = KEY_ORDER[index];
-                String text = KeyText.of(keys.keyFor(new VersusKeyBindings.Input(side, command)));
-                double capWidth = text.length() > 1 && !isArrow(text) ? 56 : 30;
-                Label cap = new Label(text);
-                cap.getStyleClass().add("setup-key");
-                size(cap, capWidth, 28);
-                cap.setAlignment(Pos.CENTER);
-                at(cap, x, y);
-                Label caption = new Label(caption(command));
-                caption.getStyleClass().add("setup-key-caption");
-                at(caption, x, y + 32);
-                keyPanel.getChildren().addAll(cap, caption);
-                x = portrait ? 130 + 76 * (index + 1) : x + capWidth + 18;
-            }
-        }
-        Label hint = at(new Label("ESC 양쪽 일시정지 · 1인 키 설정과 별도로 저장"), left, portrait ? 176 : 174);
-        hint.getStyleClass().add("setup-key-hint");
-        keyPanel.getChildren().add(hint);
-    }
-
     // ---- 배치: 가로(V12 A3, 960x640)와 세로(I-P8, 640x900) ----
 
     private void applyLayout(boolean wantPortrait) {
@@ -265,7 +226,6 @@ public final class LocalVersusSetupScreen extends BorderPane {
         portrait = wantPortrait;
         stage.setDesignSize(wantPortrait ? 640 : DesignStage.WIDTH, wantPortrait ? 900 : DesignStage.HEIGHT);
         if (wantPortrait) layoutPortrait(); else layoutLandscape();
-        drawKeys();
         update();
     }
 
@@ -294,7 +254,6 @@ public final class LocalVersusSetupScreen extends BorderPane {
             size(chip, 104, 32);
             at(chip, 16 + 112 * value.ordinal(), 42);
         }
-        at(keyPanel, 484, 304);
         size(configure, 412, 44);
         at(configure, 56, 412);
         size(start, 412, 48);
@@ -329,28 +288,12 @@ public final class LocalVersusSetupScreen extends BorderPane {
             size(chip, 180, 32);
             at(chip, 18 + 188 * value.ordinal(), 44);
         }
-        at(keyPanel, 24, 540);
         size(configure, 288, 48);
-        at(configure, 24, 768);
+        at(configure, 24, 548);
         size(start, 288, 48);
-        at(start, 328, 768);
+        at(start, 328, 548);
         at(note, 24, 852);
         at(back, 436, 838);
-    }
-
-    private static String caption(GameCommand command) {
-        return switch (command) {
-            case LEFT -> "←";
-            case RIGHT -> "→";
-            case ROTATE -> "회전";
-            case DOWN -> "내리기";
-            case HARD_DROP -> "바로";
-            case HOLD -> "보관";
-        };
-    }
-
-    private static boolean isArrow(String text) {
-        return "←→↑↓".contains(text);
     }
 
     private void update() {

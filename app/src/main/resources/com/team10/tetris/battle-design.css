@@ -1,0 +1,19 @@
+.battle-card {
+    -fx-background-color: #1a1411;
+    -fx-background-radius: 9;
+    -fx-border-color: #4b382b;
+    -fx-border-radius: 9;
+}
+.battle-board-frame {
+    -fx-background-color: #100d0b;
+    -fx-border-color: #75583f;
+    -fx-border-width: 2;
+}
+.battle-caption { -fx-text-fill: #e0b060; -fx-font-size: 11px; -fx-font-weight: bold; }
+.battle-score { -fx-text-fill: #f2e6d0; -fx-font-size: 29px; }
+.battle-detail { -fx-text-fill: #d7c2a4; -fx-font-size: 11px; }
+.battle-item { -fx-text-fill: #f2e6d0; -fx-font-size: 11px; }
+.solo-base { -fx-background-color: linear-gradient(to bottom, #1a1411, #0f0b09); }
+.solo-backdrop-dim { -fx-background-color: rgba(0, 0, 0, 0.22); }
+
+.battle-preview-accent { -fx-background-color: #e0b060; }

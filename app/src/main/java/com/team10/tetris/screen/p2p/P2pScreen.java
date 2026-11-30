@@ -284,7 +284,7 @@ abstract class P2pScreen extends BorderPane {
     }
 
     private void fireFocused() {
-        if (getScene() != null && getScene().getFocusOwner() instanceof Button button && navigation.contains(button)) {
+        if (getScene() != null && getScene().getFocusOwner() instanceof javafx.scene.control.ButtonBase button && !button.isDisabled()) {
             button.fire();
         }
     }

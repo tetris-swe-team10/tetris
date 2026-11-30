@@ -56,7 +56,7 @@ class LocalVersusSetupScreenTest {
         } catch (java.io.IOException error) { throw new AssertionError(error); }
     }
 
-    @Test void fitsEverySizeWithoutScrollAndShowsBothPlayersKeys() throws Exception {
+    @Test void fitsEverySizeWithoutScrollAndKeepsKeySettingsAvailable() throws Exception {
         fx(() -> {
             var root = new LocalVersusSetupScreen(config -> { }, () -> { }, Difficulty.NORMAL);
             for (int[] size : new int[][] {{960, 720}, {640, 900}, {1920, 1080}, {640, 480}}) {
@@ -73,9 +73,8 @@ class LocalVersusSetupScreenTest {
             }
             Scene scene = new Scene(root, 960, 720);
             root.applyCss(); root.layout();
-            var keyTexts = root.lookupAll(".setup-key").stream().map(n -> ((Label) n).getText()).toList();
-            assertEquals(12, keyTexts.size(), "두 사람 × 6개 키");
-            assertTrue(keyTexts.containsAll(java.util.List.of("A", "D", "W", "S", "Space", "Q", "←", "→", "↑", "↓", "Enter", "/")), keyTexts.toString());
+            assertTrue(root.lookupAll(".setup-key").isEmpty());
+            assertNotNull(root.lookup("#versus-configure-keys"));
             scene.setRoot(new StackPane());
         });
     }
@@ -120,12 +119,8 @@ class LocalVersusSetupScreenTest {
             assertTrue(second.getMinY() >= first.getMaxY() && third.getMinY() >= second.getMaxY(),
                     "세로 창에서는 모드 카드가 위아래로 쌓인다");
             assertTrue(first.getWidth() > 500, "카드가 화면 너비를 쓴다: " + first);
-            var keys = root.lookupAll(".setup-key");
-            assertEquals(12, keys.size(), "2인 키 12개(HOLD 포함)가 모두 보인다");
-            for (Node key : keys) {
-                var bounds = key.localToScene(key.getBoundsInLocal());
-                assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= 641, "키가 화면 안에 있다: " + bounds);
-            }
+            assertTrue(root.lookupAll(".setup-key").isEmpty());
+            assertTrue(root.lookup("#versus-configure-keys").isVisible());
             scene.setRoot(new StackPane());
             Scene wide = new Scene(root, 960, 640);
             root.applyCss(); root.layout(); root.applyCss(); root.layout();

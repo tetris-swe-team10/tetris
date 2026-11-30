@@ -88,10 +88,16 @@ public final class P2pLobbyScreen extends P2pScreen {
                 : "서버가 고른 방식으로 대전합니다. 준비를 누르면 서버도 준비됐을 때 시작됩니다."));
         nodes.add(settingsPanel(server));
         nodes.add(playersPanel(server));
-        if (chat != null) nodes.add(at(chat, 56, 502));
-        String chatGuide = chat == null ? "" : "  ·  T 채팅";
-        String guideText = (server ? "← → 방식·난이도 변경  ·  Enter 준비  ·  Esc 나가기" : "Enter 준비  ·  Esc 나가기") + chatGuide;
-        nodes.add(chat == null ? guide(guideText) : at(label(guideText, "p2p-guide"), 56, 612));
+        if (chat != null) {
+            chat.hideKeyHints();
+            double scale = portrait() ? 592 / chat.getPrefWidth() : 1;
+            chat.setScaleX(scale);
+            chat.setScaleY(scale);
+            double x = portrait() ? 24 : 56;
+            double y = portrait() ? 820 : 502;
+            nodes.add(at(chat, x - chat.getPrefWidth() * (1 - scale) / 2,
+                    y - chat.getPrefHeight() * (1 - scale) / 2));
+        }
         return nodes;
     }
 
