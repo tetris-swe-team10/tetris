@@ -195,7 +195,8 @@ public final class ChatPanel extends Pane {
 
     /** 글자를 입력 중인가. 그동안 게임·대기실 단축키는 동작하지 않아야 한다. */
     public boolean isTyping() {
-        return input.isFocused();
+        // 창이 비활성이어도(예: macOS 테스트) 입력칸이 포커스 대상이면 입력 중으로 본다.
+        return input.isFocused() || (input.getScene() != null && input.getScene().getFocusOwner() == input);
     }
 
     /** 입력칸 내용을 보낸다. 보내면 비우고, 게임용은 입력칸도 닫는다. */
