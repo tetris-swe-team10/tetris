@@ -302,6 +302,11 @@ public class GameView extends BorderPane {
             }
             boolean modifierDown = event.isAltDown() || event.isControlDown() || event.isMetaDown() || event.isShiftDown();
             var bindings = gameSettings == null ? GameKeyBindings.defaults() : gameSettings.getKeyBindings();
+            if (session.requestDemo(GameKeyInput.demoShortcut(event.getCode(), modifierDown))) {
+                redraw();
+                event.consume();
+                return;
+            }
             var action = GameKeyInput.resolve(event.getCode(), modifierDown, bindings, engine.isItemDemoEnabled());
             if (action.isEmpty()) return;
             switch (action.get()) {

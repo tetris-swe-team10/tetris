@@ -46,6 +46,10 @@ public final class SoloGameSession {
         engine.requestDemoItem(item.number());
     }
 
+    public boolean requestDemo(int shortcut) {
+        return (shortcut == 6 || shortcut == 7) && engine.requestDemoClear(shortcut == 6 ? 1 : 4);
+    }
+
     public void advance(int elapsedMs) {
         controller.advance(elapsedMs);
     }

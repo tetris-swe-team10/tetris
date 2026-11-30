@@ -50,4 +50,14 @@ public final class GameKeyInput {
             default -> 0;
         };
     }
+    /** 데모 ON에서만 호출한다. 6=1줄, 7=4줄, 8=종료 10초 전. */
+    public static int demoShortcut(KeyCode key, boolean modifierDown) {
+        if (modifierDown) return 0;
+        return switch (key) {
+            case DIGIT6, NUMPAD6 -> 6;
+            case DIGIT7, NUMPAD7 -> 7;
+            case DIGIT8, NUMPAD8 -> 8;
+            default -> 0;
+        };
+    }
 }
