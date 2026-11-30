@@ -557,8 +557,15 @@ public class GameOverView extends BorderPane {
         if (portrait) row.relocate(rank <= 5 ? 12 : 298, 100 + 37 * ((rank - 1) % 5));
         else row.relocate(10, 105 + 46 * (rank - 1));
         double[] x = portrait ? new double[] {6, 45, 148, 218} : new double[] {10, 52, 174, 254};
+        Label name = cell(record.playerName(), x[1], "#f2e6d0", 15, height);
+        double nameEnd = highlighted ? (portrait ? 105 : 122) : x[2];
+        double nameWidth = nameEnd - x[1] - 4;
+        name.setPrefWidth(nameWidth);
+        name.setMaxWidth(nameWidth);
+        name.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
+        name.setTooltip(new javafx.scene.control.Tooltip(record.playerName()));
         row.getChildren().addAll(cell(String.valueOf(rank), x[0], rank <= 3 ? "#e0b060" : "#f2e6d0", 20, height),
-                cell(record.playerName(), x[1], "#f2e6d0", 15, height),
+                name,
                 cell(String.format("%06d", record.score()), x[2], "#f2e6d0", portrait ? 14 : 17, height),
                 cell(String.valueOf(record.clearedLines()), x[3], "#b8a890", 14, height));
         if (highlighted) {

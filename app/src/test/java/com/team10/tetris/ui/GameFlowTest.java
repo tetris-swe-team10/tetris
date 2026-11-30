@@ -402,10 +402,17 @@ class GameFlowTest {
             long records = labels(result).stream().filter(text -> text.matches("P[0-9]")).count();
             assertEquals(7, records, "두 열에 모든 기록을 표시한다");
             capture(scene, "game-over-640x900");
-            name.setText("ME");
+            name.setText("가나다라마바사아자차");
             button(result, "저장").fire();
             assertTrue(name.isDisabled());
-            assertEquals(1, result.lookupAll(".v13-row-new").size());
+            var row = (Parent) result.lookup(".v13-row-new");
+            assertNotNull(row);
+            result.applyCss(); result.layout();
+            Label savedName = (Label) row.lookupAll(".label").stream()
+                    .filter(n -> n instanceof Label label && label.getText().equals("가나다라마바사아자차"))
+                    .findFirst().orElseThrow();
+            assertEquals("가나다라마바사아자차", savedName.getTooltip().getText());
+            assertTrue(savedName.getBoundsInParent().getMaxX() < 105, "이름은 NEW 배지 앞에서 끝난다");
             capture(scene, "game-over-saved-640x900");
             scene.setRoot(new javafx.scene.layout.Pane());
         });
