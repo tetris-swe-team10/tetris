@@ -317,13 +317,17 @@ class GameFlowTest {
             try {
                 view.redraw();
                 assertEquals(10, engine.getTotalClearedLines());
+                assertEquals("작은 폭탄", ((Label) view.lookup("#next-item-name")).getText());
                 assertTrue(((Label) view.lookup("#next-item-description")).getText().contains("주변 3×3 삭제"));
                 capture(scene, "small-bomb-next");
                 view.setColorBlindMode(true);
                 capture(scene, "small-bomb-next-colorblind");
+                assertEquals("작은 폭탄", ((Label) view.lookup("#next-item-name")).getText());
+                assertTrue(((Label) view.lookup("#next-item-description")).getText().contains("주변 3×3 삭제"));
                 var predicted = engine.snapshot().nextBlock().item();
                 view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.SPACE, false, false, false, false));
                 assertEquals(predicted, engine.snapshot().currentBlock().item());
+                assertEquals("", ((Label) view.lookup("#next-item-name")).getText());
                 assertEquals("", ((Label) view.lookup("#next-item-description")).getText());
                 capture(scene, "small-bomb-active-colorblind");
 

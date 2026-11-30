@@ -30,6 +30,7 @@ final class SoloItemHud {
         meter.getStyleClass().add("solo-item-meter");
         card.getStyleClass().add("solo-preview-card");
         description.setId("next-item-description");
+        name.setId("next-item-name");
         description.setWrapText(true);
         icon.setFitWidth(36);
         icon.setFitHeight(36);
