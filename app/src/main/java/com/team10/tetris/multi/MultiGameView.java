@@ -59,6 +59,7 @@ public final class MultiGameView extends BorderPane {
     private final Runnable onBackToLobby;
     private final Runnable onLeave;
     private final Canvas myBoard = new Canvas(240, 480);
+    private final com.team10.tetris.ui.CharacterCutIn character = new com.team10.tetris.ui.CharacterCutIn(null);
     private final Canvas next = new Canvas(84, 84);
     private final Canvas hold = new Canvas(84, 84);
     private final Region gaugeFill = new Region();
@@ -226,6 +227,8 @@ public final class MultiGameView extends BorderPane {
         stage.fullBleed(wall);
         stage.fullBleed(dim);
         stage.layer(nodes.toArray(new Node[0]));
+        character.setVolumeSupplier(() -> effectVolume.getAsInt());
+        stage.layer(character).setMouseTransparent(true);
         stage.fullBleed(overlayDim);
         // 맨 위 층이 빈 곳에서 마우스를 가로채면 아래 채팅 버튼(끄기·이모티콘·보내기)을 누를 수 없다.
         stage.layer(overlay).setPickOnBounds(false);
@@ -257,6 +260,7 @@ public final class MultiGameView extends BorderPane {
             repeatAfterMs.clear();
             if (scene == null) {
                 timer.stop();
+                character.dismiss();
             } else {
                 timer.start();
                 requestFocus();
@@ -298,6 +302,7 @@ public final class MultiGameView extends BorderPane {
         }
         orientationApplied = true;
         portrait = wantPortrait;
+        character.layoutForBattle(portrait);
         double width = portrait ? 640 : 960, height = portrait ? 900 : 640;
         designStage.setDesignSize(width, height);
         overlay.setPrefSize(width, height);
@@ -585,6 +590,7 @@ public final class MultiGameView extends BorderPane {
 
     /** 한 프레임: 경과 시간 진행과 누르고 있는 키 반복. */
     void advanceFrame(int elapsedMs) {
+        character.advance(elapsedMs);
         match.advance(elapsedMs);
         if (!match.finished()) {
             for (KeyCode code : List.copyOf(held)) {
@@ -606,6 +612,8 @@ public final class MultiGameView extends BorderPane {
     /** 현재 상태로 다시 그린다. */
     public void redraw() {
         GameSnapshot mine = match.mySnapshot();
+        if (!match.iAmOut() && !match.finished()) character.observeCleared(mine.totalClearedLines());
+        else character.dismiss();
         landingSound.observe(match.myLandingCount());
         renderer.drawBoard(myBoard, mine);
         renderer.drawNext(next, mine);
@@ -632,6 +640,8 @@ public final class MultiGameView extends BorderPane {
             else showStandings(match.standings().orElseThrow());
         }
     }
+
+    public void setCharacterSkin(com.team10.tetris.shop.Skin skin) { character.useImage(skin.characterImage()); }
 
     private void drawOpponents(List<AttackEvent> attacks) {
         for (Opponent opponent : opponents) {

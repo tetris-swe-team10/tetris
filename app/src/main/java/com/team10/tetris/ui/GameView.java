@@ -133,7 +133,9 @@ public class GameView extends BorderPane {
         AppFonts.apply(this);
         this.engine = engine;
         controller = new GameController(engine);
-        characterCutIn = engine.getConfig().mode() == GameMode.NORMAL ? new CharacterCutIn(null) : null;
+        characterCutIn = new CharacterCutIn(null);
+        if (characterCutIn != null) characterCutIn.setVolumeSupplier(
+                () -> gameSettings == null ? 100 : gameSettings.getEffectVolume());
 
         boardCanvas = new Canvas(
                 Board.WIDTH * CELL_SIZE,
@@ -384,6 +386,10 @@ public class GameView extends BorderPane {
                 (observable, oldScene, newScene) -> {
                     if (newScene == null) {
                         gameLoop.stop();
+                        if (characterCutIn != null) {
+                            if (settingsOpen) characterCutIn.setPlaybackPaused(true);
+                            else characterCutIn.stopVoice();
+                        }
                     } else {
                         gameLoop.resetClock();
 
@@ -693,7 +699,7 @@ public class GameView extends BorderPane {
         if (seenCleared >= 0 && cleared > seenCleared) {
             if (cleared - seenCleared >= 4) glow.startTetris(); else glow.start();
         }
-        if (characterCutIn != null && seenCleared >= 0 && cleared - seenCleared >= 4) characterCutIn.play();
+        if (characterCutIn != null) characterCutIn.observeCleared(cleared);
         landingSound.observe(landings);
         seenLandings = landings;
         seenCleared = cleared;
@@ -706,7 +712,11 @@ public class GameView extends BorderPane {
 
     public void redraw() {
         snapshot = controller.snapshot();
+        if (characterCutIn != null) {
+            characterCutIn.setPlaybackPaused(engine.isPaused() || settingsOpen);
+        }
         detectEffects();
+        if (characterCutIn != null && engine.isGameOver()) characterCutIn.stopVoice();
         clearBanner.update(engine.getClearBannerSeq(), engine.getClearBanner());
         renderer.drawBoard(boardCanvas, snapshot);
         renderer.drawNext(nextCanvas, snapshot);

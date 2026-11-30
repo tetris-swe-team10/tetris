@@ -32,9 +32,10 @@ class CharacterCutInTest {
         task.get(20, TimeUnit.SECONDS);
     }
 
-    @Test void slidesInHoldsForTwoSecondsAndSlidesOut() throws Exception {
+    @Test void slidesInHoldsForVoicePlusOneSecondAndSlidesOut() throws Exception {
         fx(() -> {
             CharacterCutIn effect = new CharacterCutIn();
+            effect.setVolumeSupplier(() -> 0);
             assertFalse(effect.getImage().isError());
             assertFalse(effect.isVisible());
             assertTrue(effect.isMouseTransparent());
@@ -44,7 +45,8 @@ class CharacterCutInTest {
             assertTrue(effect.getTranslateX() < 0 && effect.getTranslateX() > -336);
             effect.advance(175);
             assertEquals(0, effect.getTranslateX(), 1e-9);
-            effect.advance(1999);
+            assertEquals(2824, effect.holdDurationMs());
+            effect.advance(effect.holdDurationMs() - 1);
             assertTrue(effect.isVisible());
             assertEquals(0, effect.getTranslateX(), 1e-9);
             effect.advance(1);
@@ -62,6 +64,7 @@ class CharacterCutInTest {
     @Test void inPortraitItSlidesInFromTheRightAndIsMirrored() throws Exception {
         fx(() -> {
             CharacterCutIn effect = new CharacterCutIn();
+            effect.setVolumeSupplier(() -> 0);
             assertEquals(1, effect.getScaleX(), "가로 화면은 원래 방향");
             effect.layoutFor(true);
             assertEquals(-1, effect.getScaleX(), "세로 화면은 좌우 반전");
@@ -72,7 +75,7 @@ class CharacterCutInTest {
             effect.advance(175);
             assertEquals(0, effect.getTranslateX(), 1e-9);
             assertTrue(effect.getLayoutX() + effect.getFitWidth() <= 640, "세로 화면 안에 다 들어온다");
-            effect.advance(2000);
+            effect.advance(effect.holdDurationMs());
             effect.advance(175);
             assertTrue(effect.getTranslateX() > 0, "나갈 때도 오른쪽으로");
             effect.advance(175);
@@ -82,13 +85,14 @@ class CharacterCutInTest {
         });
     }
 
-    @Test void onlyASingleNormalModeClearOfAtLeastFourLinesTriggers() throws Exception {
+    @Test void aSingleClearOfAtLeastFourLinesTriggersInNormalAndItemModes() throws Exception {
         fx(() -> {
             GameEngine engine = new GameEngine(GameConfig.DEFAULT);
             GameView view = new GameView(engine);
             view.setSkin(com.team10.tetris.shop.SkinCatalog.find("levi").orElseThrow());
             CharacterCutIn effect = (CharacterCutIn) view.lookup("#four-line-character");
             assertNotNull(effect);
+            effect.setVolumeSupplier(() -> 0);
             clear(engine, view, 2);
             clear(engine, view, 2);
             assertEquals(4, engine.getTotalClearedLines());
@@ -111,7 +115,7 @@ class CharacterCutInTest {
                 javax.imageio.ImageIO.write(png, "png", out.toFile());
             } catch (java.io.IOException failure) { throw new AssertionError(failure); }
             scene.setRoot(new javafx.scene.layout.Pane());
-            effect.advance(2350);
+            effect.advance(effect.holdDurationMs() + CharacterCutIn.SLIDE_MS);
             view.redraw();
             assertFalse(effect.isVisible(), "The same clear must not trigger twice");
             clear(engine, view, 4);
@@ -119,9 +123,80 @@ class CharacterCutInTest {
 
             GameEngine items = new GameEngine(new GameConfig(GameMode.ITEM, Difficulty.NORMAL));
             GameView itemView = new GameView(items);
+            itemView.setSkin(com.team10.tetris.shop.SkinCatalog.find("eren").orElseThrow());
+            CharacterCutIn itemEffect = (CharacterCutIn) itemView.lookup("#four-line-character");
+            itemEffect.setVolumeSupplier(() -> 0);
+            clear(items, itemView, 2);
+            clear(items, itemView, 2);
+            assertFalse(itemEffect.isVisible());
             clear(items, itemView, 4);
-            assertEquals(4, items.getTotalClearedLines());
-            assertNull(itemView.lookup("#four-line-character"));
+            assertEquals(8, items.getTotalClearedLines());
+            assertTrue(itemEffect.isVisible());
+            assertTrue(itemEffect.getImage().getUrl().endsWith("eren.png"));
+        });
+    }
+
+    @Test void everyCharacterUsesItsOwnDialogueLengthAndRetriggerRestarts() throws Exception {
+        fx(() -> {
+            for (var skin : com.team10.tetris.shop.SkinCatalog.all()) {
+                if (skin.characterImage() == null) continue;
+                CharacterCutIn effect = new CharacterCutIn(skin.characterImage());
+                effect.setVolumeSupplier(() -> 0);
+                var voice = com.team10.tetris.audio.CharacterVoice.forImage(skin.characterImage());
+                assertNotNull(voice, skin.name());
+                assertEquals(voice.durationMs() + 1000, effect.holdDurationMs());
+                effect.play();
+                effect.advance(CharacterCutIn.SLIDE_MS + effect.holdDurationMs() - 1);
+                assertEquals(0, effect.getTranslateX(), 1e-9);
+                effect.play();
+                assertTrue(effect.isVisible());
+                assertNotEquals(0, effect.getTranslateX());
+                effect.advance(2 * CharacterCutIn.SLIDE_MS + effect.holdDurationMs());
+                assertFalse(effect.isVisible());
+            }
+        });
+    }
+
+    @Test void multiModeTriggersOnlyForMySingleFourLineClearAndStopsWhenLeaving() throws Exception {
+        fx(() -> {
+            var config = com.team10.tetris.game.versus.VersusConfig.of(
+                    com.team10.tetris.game.versus.VersusRule.NORMAL, Difficulty.NORMAL);
+            var players = java.util.List.of(
+                    new com.team10.tetris.multi.MultiProtocol.PlayerInfo(0, "ME", true, true, true),
+                    new com.team10.tetris.multi.MultiProtocol.PlayerInfo(1, "P1", false, true, true),
+                    new com.team10.tetris.multi.MultiProtocol.PlayerInfo(2, "P2", false, true, true));
+            var channel = new com.team10.tetris.net.FakeConnectionChannel();
+            GameEngine engine = com.team10.tetris.p2p.P2pMatch.engineFor(config);
+            var match = new com.team10.tetris.multi.MultiMatch(channel, 0,
+                    new com.team10.tetris.multi.MultiProtocol.MatchStart(config, players), engine);
+            match.install();
+            var view = new com.team10.tetris.multi.MultiGameView(match, new CanvasBoardRenderer(),
+                    com.team10.tetris.input.GameKeyBindings.defaults(), () -> {}, () -> {});
+            view.setEffectVolume(() -> 0);
+            view.setCharacterSkin(com.team10.tetris.shop.SkinCatalog.find("hange").orElseThrow());
+            var scene = new javafx.scene.Scene(view, 640, 900);
+            view.applyCss(); view.layout(); view.applyCss(); view.layout();
+            CharacterCutIn effect = (CharacterCutIn)view.lookup("#four-line-character");
+            for (int rows : new int[] {2, 2, 4}) {
+                Board board = engine.getBoard();
+                for (int r = 0; r < Board.HEIGHT; r++)
+                    for (int c = 0; c < Board.WIDTH; c++) board.setCell(r, c, 0);
+                for (int r = Board.HEIGHT - rows; r < Board.HEIGHT; r++)
+                    for (int c = 1; c < Board.WIDTH; c++) board.setCell(r, c, 1);
+                var piece = new Tetromino(TetrominoType.I, 0, 0);
+                piece.rotateClockwise(); engine.setCurrentBlock(piece);
+                engine.hardDrop(); engine.advanceClear(300); view.redraw();
+                assertEquals(rows == 4, effect.isVisible());
+            }
+            assertTrue(effect.getImage().getUrl().endsWith("hange.png"));
+            effect.advance(350);
+            view.redraw();
+            assertEquals(0, effect.getTranslateX(), 1e-9);
+            var bounds = effect.localToScene(effect.getBoundsInLocal());
+            assertTrue(bounds.getMaxY() <= 900);
+            assertTrue(bounds.getMinY() >= 730, "내 보드 아래에 표시한다");
+            scene.setRoot(new javafx.scene.layout.Pane());
+            assertFalse(effect.isVisible());
         });
     }
 }

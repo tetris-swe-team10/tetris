@@ -55,12 +55,13 @@ class CharacterShopUiTest {
                 var engine = new GameEngine(GameConfig.DEFAULT); var game = new GameView(engine, settings);
                 scene.setRoot(game); game.applyCss(); game.layout();
                 var effect = (CharacterCutIn) game.lookup("#four-line-character");
+                effect.setVolumeSupplier(() -> 0);
                 assertNotNull(effect.getImage()); assertFalse(effect.getImage().isError());
                 assertTrue(effect.getImage().getUrl().endsWith("/" + id + ".png"));
                 clear(engine, game, 4); assertTrue(effect.isVisible()); effect.advance(350);
                 assertEquals(0, effect.getTranslateX(), 1e-9);
                 capture(scene, "character-" + id + ".png");
-                effect.advance(2350); assertFalse(effect.isVisible());
+                effect.advance(effect.holdDurationMs() + CharacterCutIn.SLIDE_MS); assertFalse(effect.isVisible());
                 scene.setRoot(shop);
             }
             assertEquals(0, settings.getProfile().points());

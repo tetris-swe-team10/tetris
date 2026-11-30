@@ -15,6 +15,7 @@
 | 대전 종료 영상 | `clips/versus-finish.mp4` (약 2MB) | 사용자 제공 ([finish-clip.md](finish-clip.md)) | **미확인** — 출처 기록 없음 |
 | 블록 착지 효과음 | `audio/block-land.mp3` | 사용자 제공 `block.mp3`, SHA-256 `ACE413E3…FA95` ([landing-sound.md](landing-sound.md)) | 사용자가 확인한 것으로 봄 |
 | 공격 효과음 | `audio/attack.wav` | 이 프로젝트에서 직접 합성(PR #137 브랜치) | 해당 없음(직접 제작) |
+| 캐릭터 대사 5종 | `audio/voice-levi.mp3`, `voice-erwin.mp3`, `voice-mikasa.mp3`, `voice-hange.mp3`, `voice-eren.mp3` | 사용자 제공 「리바이/엘빈/미카사/한지/에렌 대사.mp3」를 편집 없이 복사(2026-11-30), [연결·길이](screen-effects.md) | **미확인** — 원출처 URL·이용 허락 미제공 |
 | 글꼴 | `fonts/*` | [fonts.md](fonts.md), `fonts/README.md`(출처·해시), `OFL-*.txt` | SIL Open Font License 1.1 |
 
 ## 지금의 사용 범위
