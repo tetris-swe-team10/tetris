@@ -1,5 +1,13 @@
 # 팀 작업 현황과 인수인계
 
+## 2026-12-01 · A/Codex 세 번째 게임 BGM (#308)
+
+- 사용자 제공 「悪魔の子(Akuma no Ko)」 MP3를 편집 없이 game-akuma-no-ko.mp3로 추가했다(9,171,074 bytes). A-codex, 기준 demo-main f3adb74. main에는 추가하지 않는다.
+- 새 판마다 My War → ətˈæk 0N tάɪtn → Akuma no Ko → My War 순서로 선택한다. 한 판에서는 선택된 곡만 0초부터 반복하고, 게임 중 설정 화면에서도 이어 재생한다.
+- Windows 선별 테스트 4개 통과: MenuMusicTest 3, GameMusicPlaybackTest 1. 세 곡 리소스, 실제 세 번째 곡 시작·반복, 네 번째 판 첫 곡 복귀, 메뉴 111초 시작과 설정 전환 유지 확인. 완곡 청취·실제 완곡 종료·배포 ZIP·전체 회귀는 미실행이다.
+- 검증 명령: `.\gradlew.bat :app:test --tests '*MenuMusicTest' :app:uiTest --tests '*GameMusicPlaybackTest' --offline`. 실제 실행은 init script로 출력 경로만 app/build/bgm-third-check 아래에 분리했다.
+- 사용량으로 중단된 테스트를 사용자 충전 후 재실행했다. 사용자 요청으로 코드·테스트·출처 문서를 함께 커밋·푸시하고 demo-main 대상 PR로 게시한다. 동료 리뷰·병합 전이며, 세 곡 목록·출처는 menu-music.md와 media-credits.md에 기록했다.
+
 ## 2026-12-01 · A/Codex 재경기 종료 영상 초기화 (로컬)
 
 - 사용자 재현: 첫 P2P 영상은 정상 재생됐으나 재경기 종료 영상이 곧바로 닫힘. 키를 누르지 않은 상태였다. 기준 demo-main `c12b890`, 작업 A-codex.

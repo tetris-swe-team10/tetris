@@ -15,6 +15,17 @@ import com.team10.tetris.ui.ScoreboardView;
 import javafx.scene.layout.StackPane;
 
 class MenuMusicTest {
+    @Test void allThreeGameplayTracksArePackaged() throws Exception {
+        assertEquals(3, MenuMusic.GAME_RESOURCES.size());
+        assertEquals(3, MenuMusic.GAME_RESOURCES.stream().distinct().count());
+        for (String resource : MenuMusic.GAME_RESOURCES) {
+            try (var input = MenuMusic.class.getResourceAsStream(resource)) {
+                assertNotNull(input, resource);
+                assertTrue(input.read() >= 0, resource);
+            }
+        }
+    }
+
     @Test void recognizesGameViewsAndStandaloneMenuTypes() {
         for (Class<?> type : new Class<?>[]{GameView.class, LocalVersusView.class, P2pGameView.class, MultiGameView.class})
             assertTrue(MenuMusic.isGameplayScreen(type), type.getSimpleName());
