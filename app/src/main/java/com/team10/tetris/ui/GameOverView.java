@@ -2,6 +2,7 @@ package com.team10.tetris.ui;
 
 import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameSnapshot;
+import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.score.GameRecord;
 import com.team10.tetris.score.ScoreboardManager;
 
@@ -21,47 +22,47 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 
-/**
- * 게임 종료 화면(V13 2-1·2-2). 1180×750 시안 좌표대로 배치한다.
- * 왼쪽에 끝난 보드, 가운데에 결과·이름 입력·버튼, 오른쪽에 순위표가 있다.
- * 결과 확인 → (순위에 들면) 이름 입력 → 순위 강조 표시 순서로 내용이 바뀐다.
- * 창이 세로(너비 &lt; 높이)이면 Final v2 세로 시안(I-P6, 640×900)대로 결과·이름·버튼·순위표(위쪽 5개)를 위아래로 쌓는다.
- */
+/** Final v2 U result, record entry and leaderboard for both solo modes. */
 public class GameOverView extends BorderPane {
 
     private static final int MAX_NAME_LENGTH = 10;
 
     private final ScoreboardManager manager;
 
-    private final Label headlineLabel = new Label("수고했어요!");
     private final Label descriptionLabel = new Label("이번 판의 기록을 확인해 보세요.");
     private final Label scoreLabel = new Label();
     private final Label linesLabel = new Label();
     private final Label bestLabel = new Label();
+    private final Label rankLabel = new Label("-");
+    private final Label timeLabel = new Label("00:00");
+    private final Pane timeCard;
     private final Label modeChip = new Label();
     private final Label difficultyChip = new Label();
     private final Label tableCaption = new Label();
     private final Pane scoreboard;
     private final Pane rows = new Pane();
-    private final DesignStage stage = new DesignStage(1180, 750);
-    private final Button quitButton = new Button("게임 종료");
-    private Runnable onQuit = () -> {};
+    private final DesignStage stage = new DesignStage();
+    private final GiantApproach backdrop = new GiantApproach();
+    private final DisplayMode displayMode;
     private Region frame;
     private Pane topped, finalCard, linesCard, bestCard;
     private Label eyebrow, title, maxLabel, finalCap, linesCap, bestCap, nameCap, scoreCap;
+    private GameSnapshot finalBoard;
     private final List<Label> heads = new java.util.ArrayList<>();
+    private final List<Label> secondHeads = new java.util.ArrayList<>();
     private boolean portrait, laidOut, saved;
     private int lastHighlight = ScoreboardManager.UNRANKED;
     private final Canvas boardCanvas = new Canvas(320, 640);
-    private final CanvasBoardRenderer renderer = new CanvasBoardRenderer();
+    private final CanvasBoardRenderer renderer = new CanvasBoardRenderer(true);
 
     private final Pane nameEntry;
     private final TextField nameField = new TextField();
     private final Button saveButton = new Button("저장");
     private final Button restartButton = new Button("다시 시작");
     private final Button menuButton = new Button("시작 화면으로");
-    private final List<Button> actionButtons = List.of(restartButton, menuButton);
-    private final Label hint = new Label();
+    private final Button quitButton = new Button("게임 종료");
+    private final List<Button> actionButtons = List.of(restartButton, menuButton, quitButton);
+    private Runnable onQuit = () -> {};
     private int focusedActionIndex;
 
     private Runnable onRestart = () -> {};
@@ -71,25 +72,25 @@ public class GameOverView extends BorderPane {
     private int clearedLines;
     private GameConfig config = GameConfig.DEFAULT;
     private boolean entryOpen;
-    private boolean ranked;
 
     public GameOverView(ScoreboardManager manager) {
+        this(manager, null, null);
+    }
+
+    public GameOverView(ScoreboardManager manager, DisplayMode displayMode, com.team10.tetris.shop.Skin skin) {
+        this.displayMode = displayMode;
         AppFonts.apply(this);
         this.manager = manager;
         getStyleClass().add("game-screen");
         getStylesheets().add(java.util.Objects.requireNonNull(
                 GameOverView.class.getResource("/com/team10/tetris/game-screen.css")).toExternalForm());
 
-        Region sky = new Region();
-        sky.getStyleClass().add("game-sky");
-        sky.setEffect(new javafx.scene.effect.GaussianBlur(5));
-        sky.setCache(true);
-        Region wall = new Region();
-        wall.getStyleClass().add("game-wall");
-        wall.setEffect(new javafx.scene.effect.GaussianBlur(5));
-        wall.setCache(true);
-        Region dim = new Region();
-        dim.getStyleClass().add("game-dim");
+        Region artwork = new Region();
+        if (skin != null) com.team10.tetris.shop.SkinArtwork.apply(artwork, skin);
+        artwork.setOpacity(.55);
+        backdrop.install(stage, artwork);
+        backdrop.update(1);
+        stage.getStyleClass().add("solo-result");
 
         // 끝난 보드와 「블록이 성벽을 넘었습니다」 띠
         frame = new Region();
@@ -118,9 +119,7 @@ public class GameOverView extends BorderPane {
         eyebrow = GameView.text("GAME OVER  /  결과", "v13-cap", 440, 46);
         eyebrow.getStyleClass().add("fs-12");
         title = GameView.text("게임 종료", "v13-modal-title", 432, 52);
-        title.getStyleClass().add("fs-104");
-        headlineLabel.getStyleClass().add("v13-head");
-        headlineLabel.relocate(440, 176);
+        title.getStyleClass().add("solo-result-title");
         descriptionLabel.getStyleClass().add("v13-dim");
         descriptionLabel.relocate(440, 212);
 
@@ -139,15 +138,24 @@ public class GameOverView extends BorderPane {
         finalCap = GameView.text("FINAL SCORE", "v13-cap", 20, 16);
         finalCard = GameView.panel(440, 246, 320, 150, finalCap, scoreLabel, modeChip, difficultyChip);
 
-        linesLabel.getStyleClass().add("v13-num-mid");
-        linesLabel.relocate(18, 30);
-        linesCap = GameView.text("지운 줄", "v13-sub", 18, 14);
+        linesLabel.getStyleClass().addAll("v13-num-mid", "fs-20");
+        linesLabel.relocate(12, 33);
+        linesCap = GameView.text("지운 줄", "v13-sub", 12, 12);
         linesCard = GameView.panel(440, 412, 152, 96, linesCap, linesLabel);
         bestLabel.getStyleClass().add("v13-num-mid");
         bestLabel.getStyleClass().add("fs-30");
         bestLabel.relocate(18, 38);
-        bestCap = GameView.text("최고 점수", "v13-sub", 18, 14);
-        bestCard = GameView.panel(608, 412, 152, 96, bestCap, bestLabel);
+        bestCap = GameView.text("예상 순위", "v13-sub", 16, 12);
+        rankLabel.getStyleClass().add("v13-head");
+        rankLabel.relocate(16, 36);
+        bestLabel.getStyleClass().setAll("v13-dim");
+        bestLabel.setAlignment(Pos.CENTER_RIGHT);
+        bestCard = GameView.panel(608, 412, 152, 96, bestCap, rankLabel, bestLabel);
+        timeLabel.setId("result-play-time");
+        timeLabel.getStyleClass().addAll("v13-num-mid", "fs-20");
+        timeLabel.relocate(12, 33);
+        timeCard = GameView.panel(0, 0, 100, 76,
+                GameView.text("플레이 타임", "v13-sub", 12, 12), timeLabel);
 
         nameField.getStyleClass().add("v13-input");
         nameField.setStyle("-fx-font-family: '" + AppFonts.NUMERIC_FAMILY + "';");
@@ -161,7 +169,7 @@ public class GameOverView extends BorderPane {
         saveButton.setFocusTraversable(false);
         saveButton.setPrefSize(78, 44);
         saveButton.relocate(222, 36);
-        saveButton.disableProperty().bind(nameField.textProperty().isEmpty());
+        saveButton.disableProperty().bind(nameField.textProperty().isEmpty().or(nameField.disableProperty()));
         saveButton.setOnAction(event -> saveRecord());
         nameField.setOnAction(event -> { if (!saveButton.isDisabled()) saveRecord(); });
         maxLabel = GameView.text("최대 " + MAX_NAME_LENGTH + "자", "v13-dim", 0, 14);
@@ -177,6 +185,7 @@ public class GameOverView extends BorderPane {
         }
         restartButton.setOnAction(event -> onRestart.run());
         menuButton.setOnAction(event -> onMainMenu.run());
+        quitButton.setOnAction(event -> onQuit.run());
         for (int index = 0; index < actionButtons.size(); index++) {
             int buttonIndex = index;
             actionButtons.get(index).focusedProperty().addListener((observable, oldValue, focused) -> {
@@ -184,50 +193,45 @@ public class GameOverView extends BorderPane {
                 updateActionButtons();
             });
         }
-        hint.getStyleClass().addAll("v13-modal-hint", "fs-11");
-        hint.setPrefWidth(320);
-        hint.setAlignment(Pos.CENTER);
-        hint.setWrapText(true);
-
         scoreCap = GameView.text("SCOREBOARD", "v13-cap", 20, 16);
         for (String head : new String[] {"순위", "이름", "점수", "줄"}) heads.add(GameView.text(head, "v13-sub", 20, 74));
         scoreboard = GameView.panel(780, 40, 340, 664, scoreCap, tableCaption,
                 heads.get(0), heads.get(1), heads.get(2), heads.get(3), rows);
+        for (Label head : heads) {
+            Label other = GameView.text(head.getText(), "v13-sub", 0, 0);
+            secondHeads.add(other);
+            scoreboard.getChildren().add(other);
+        }
         tableCaption.getStyleClass().add("v13-dim");
         tableCaption.relocate(20, 40);
 
-        quitButton.getStyleClass().add("v13-modal-button");
-        quitButton.setFocusTraversable(true);
-        quitButton.setOnAction(event -> onQuit.run());
-        stage.fullBleed(sky);
-        stage.fullBleed(wall);
-        stage.fullBleed(dim);
-        stage.layer(frame, boardCanvas, topped, eyebrow, title, headlineLabel, descriptionLabel, finalCard, linesCard,
-                bestCard, nameEntry, restartButton, menuButton, quitButton, hint, scoreboard);
+        stage.layer(frame, boardCanvas, topped, eyebrow, title, descriptionLabel, finalCard, linesCard,
+                timeCard, bestCard, nameEntry, restartButton, menuButton, quitButton, scoreboard);
         GameView.applyV13Fonts(stage);
         setCenter(stage);
         installKeyboardNavigation();
-        applyLayout(false);
+        applyLayout(displayMode == DisplayMode.PORTRAIT);
         // 창 모양이 바뀌면(가로↔세로) 배치도 바꾼다.
         javafx.beans.value.ChangeListener<Number> reshape = (observable, before, after) ->
                 applyLayout(getWidth() > 0 && getWidth() < getHeight());
-        widthProperty().addListener(reshape);
-        heightProperty().addListener(reshape);
+        if (displayMode == null) {
+            widthProperty().addListener(reshape);
+            heightProperty().addListener(reshape);
+        }
     }
 
     // ---------------------------------------------------------------
-    // 가로(V13 1180×750)와 세로(Final v2 I-P6, 640×900) 배치
+    // Final v2 U 가로·전체 화면·세로 배치
     // ---------------------------------------------------------------
 
     private void applyLayout(boolean wantPortrait) {
         if (laidOut && portrait == wantPortrait) return;
         laidOut = true;
         portrait = wantPortrait;
-        stage.setDesignSize(wantPortrait ? 640 : 1180, wantPortrait ? 900 : 750);
-        frame.setVisible(!wantPortrait);
-        boardCanvas.setVisible(!wantPortrait);
-        topped.setVisible(!wantPortrait);
-        title.setVisible(!wantPortrait);
+        boolean fullscreen = displayMode == DisplayMode.FULL_SCREEN;
+        double width = SoloHud.width(portrait, fullscreen), height = SoloHud.height(portrait);
+        stage.setDesignSize(width, height);
+        backdrop.fit(width, height, portrait, fullscreen ? SoloHud.FULLSCREEN_WIDTH - 960 : 0);
         if (wantPortrait) layoutPortrait(); else layoutLandscape();
         showScoreboard(lastHighlight);
         layoutActions(entryOpen);
@@ -247,73 +251,95 @@ public class GameOverView extends BorderPane {
         for (int i = 0; i < 4; i++) panel.getChildren().get(1 + i).relocate(rivets[i][0], rivets[i][1]);
     }
 
+    private double centerOffset() {
+        return displayMode == DisplayMode.FULL_SCREEN ? (SoloHud.FULLSCREEN_WIDTH - 960) / 2 : 0;
+    }
+
     private void layoutLandscape() {
-        eyebrow.relocate(440, 46);
-        headlineLabel.relocate(440, 176);
-        headlineLabel.getStyleClass().remove("fs-40");
-        descriptionLabel.relocate(440, 212);
-        fit(finalCard, 440, 246, 320, 150);
-        finalCap.relocate(20, 16);
-        scoreLabel.relocate(20, 32);
-        modeChip.relocate(20, 108);
-        difficultyChip.relocate(116, 108);
-        fit(linesCard, 440, 412, 152, 96);
-        linesCap.relocate(18, 14);
-        linesLabel.relocate(18, 30);
-        linesLabel.getStyleClass().remove("fs-30");
-        fit(bestCard, 608, 412, 152, 96);
-        bestCap.relocate(18, 14);
-        bestLabel.relocate(18, 38);
-        fit(nameEntry, 440, 524, 320, 100);
-        nameCap.relocate(20, 14);
-        maxLabel.relocate(0, 14);
-        maxLabel.setPrefWidth(300);
-        nameField.setPrefSize(190, 44);
-        nameField.relocate(20, 36);
-        saveButton.setPrefSize(78, 44);
-        saveButton.relocate(222, 36);
-        fit(scoreboard, 780, 40, 340, 664);
-        scoreCap.relocate(20, 16);
-        tableCaption.relocate(20, 40);
-        double[] headX = {20, 74, 196, 292};
-        for (int i = 0; i < heads.size(); i++) heads.get(i).relocate(headX[i], 74);
+        double offset = centerOffset(), x = 274 + offset;
+        layoutBoard(40 + offset, 30, 216, 208);
+        layoutHeader(x, 30, 310);
+        layoutScore(x, 150, 300);
+        layoutStat(linesCard, 40 + offset, 460, 104);
+        layoutStat(timeCard, 152 + offset, 460, 104);
+        layoutRank(x, 312, 300);
+        layoutName(x, 400, 300);
+        fit(scoreboard, 598 + offset, 30, 322, 580);
+        layoutTableHeads();
     }
 
     private void layoutPortrait() {
-        eyebrow.relocate(40, 28);
-        headlineLabel.relocate(40, 44);
-        if (!headlineLabel.getStyleClass().contains("fs-40")) headlineLabel.getStyleClass().add("fs-40");
-        descriptionLabel.relocate(40, 112);
-        fit(finalCard, 40, 146, 560, 150);
-        finalCap.relocate(20, 16);
-        scoreLabel.relocate(18, 32);
-        modeChip.relocate(20, 106);
-        difficultyChip.relocate(122, 106);
-        fit(linesCard, 40, 306, 274, 76);
-        linesCap.relocate(16, 12);
-        linesLabel.relocate(16, 32);
-        if (!linesLabel.getStyleClass().contains("fs-30")) linesLabel.getStyleClass().add("fs-30");
-        fit(bestCard, 326, 306, 274, 76);
-        bestCap.relocate(16, 12);
-        bestLabel.relocate(16, 32);
-        fit(nameEntry, 40, 392, 560, 96);
-        nameCap.relocate(16, 12);
-        maxLabel.relocate(440, 14);
-        maxLabel.setPrefWidth(104);
-        nameField.setPrefSize(414, 40);
-        nameField.relocate(16, 40);
-        saveButton.setPrefSize(98, 40);
-        saveButton.relocate(446, 40);
-        fit(scoreboard, 40, 556, 560, 334);
-        scoreCap.relocate(20, 16);
-        tableCaption.relocate(20, 36);
-        double[] headX = {20, 80, 250, 350};
-        for (int i = 0; i < heads.size(); i++) heads.get(i).relocate(headX[i], 80);
+        layoutBoard(24, 140, 179, 171);
+        layoutHeader(24, 20, 592);
+        layoutScore(215, 140, 401);
+        layoutRank(215, 302, 200);
+        layoutStat(linesCard, 423, 302, 92);
+        layoutStat(timeCard, 523, 302, 92);
+        layoutName(215, 390, 401);
+        fit(scoreboard, 24, 576, 592, 304);
+        layoutTableHeads();
     }
 
-    // ---------------------------------------------------------------
-    // 외부 연결 지점
-    // ---------------------------------------------------------------
+    private void layoutBoard(double x, double y, double width, double interiorWidth) {
+        double border = (width - interiorWidth) / 2;
+        SoloHud.fixedSize(frame, width, interiorWidth * 2 + border * 2);
+        frame.relocate(x, y);
+        boardCanvas.setWidth(interiorWidth);
+        boardCanvas.setHeight(interiorWidth * 2);
+        boardCanvas.relocate(x + border, y + border);
+        SoloHud.fixedSize(topped, width, 58);
+        topped.relocate(x, y + (interiorWidth * 2 + 2 * border - 58) / 2);
+        for (Node child : topped.getChildren()) ((Label) child).setPrefWidth(width);
+        drawFinalBoard();
+    }
+
+    private void drawFinalBoard() {
+        if (finalBoard != null) renderer.drawBoard(boardCanvas, finalBoard);
+        else boardCanvas.getGraphicsContext2D().clearRect(0, 0, boardCanvas.getWidth(), boardCanvas.getHeight());
+    }
+
+    private void layoutHeader(double x, double y, double width) {
+        eyebrow.relocate(x, y);
+        title.relocate(x, y + 16);
+        descriptionLabel.relocate(x, y + 91);
+        descriptionLabel.setPrefWidth(width);
+        descriptionLabel.setWrapText(true);
+    }
+
+    private void layoutScore(double x, double y, double width) {
+        fit(finalCard, x, y, width, 150);
+    }
+
+    private void layoutStat(Pane card, double x, double y, double width) {
+        fit(card, x, y, width, 76);
+    }
+
+    private void layoutRank(double x, double y, double width) {
+        fit(bestCard, x, y, width, 76);
+        bestLabel.setPrefWidth(width - 66);
+        bestLabel.relocate(54, 36);
+    }
+
+    private void layoutName(double x, double y, double width) {
+        fit(nameEntry, x, y, width, 96);
+        maxLabel.setPrefWidth(width - 16);
+        nameField.setPrefSize(width - 100, 40);
+        nameField.relocate(16, 40);
+        saveButton.setPrefSize(62, 40);
+        saveButton.relocate(width - 78, 40);
+    }
+
+    private void layoutTableHeads() {
+        title.setVisible(true);
+        scoreCap.relocate(20, 16);
+        tableCaption.relocate(20, 40);
+        double[] offsets = portrait ? new double[] {16, 54, 159, 227} : new double[] {20, 60, 183, 263};
+        for (int i = 0; i < heads.size(); i++) heads.get(i).relocate(offsets[i], 77);
+        for (int i = 0; i < secondHeads.size(); i++) {
+            secondHeads.get(i).setVisible(portrait);
+            secondHeads.get(i).relocate(286 + offsets[i], 77);
+        }
+    }
 
     public void setOnRestart(Runnable callback) {
         onRestart = callback != null ? callback : () -> {};
@@ -323,12 +349,8 @@ public class GameOverView extends BorderPane {
         onMainMenu = callback != null ? callback : () -> {};
     }
 
-    /** 세로 화면의 「게임 종료」 버튼이 하는 일(프로그램 끝내기). */
-    public void setOnQuit(Runnable callback) {
-        onQuit = callback != null ? callback : () -> {};
-    }
+    public void setOnQuit(Runnable callback) { onQuit = callback != null ? callback : () -> {}; }
 
-    /** 세로 배치(I-P6)인지. 테스트용. */
     boolean portrait() { return portrait; }
 
     /**
@@ -345,31 +367,45 @@ public class GameOverView extends BorderPane {
 
     /** {@code finalBoard}는 끝난 보드 그림이다. 없으면 빈 보드를 보여 준다. */
     public void showResult(int score, int clearedLines, GameConfig config, GameSnapshot finalBoard) {
+        showResult(score, clearedLines, config, finalBoard, 0);
+    }
+
+    public void showResult(int score, int clearedLines, GameConfig config, GameSnapshot finalBoard, long playTimeMs) {
         this.config = config;
+        this.finalBoard = finalBoard;
+        long seconds = playTimeMs / 1000;
+        timeLabel.setText(String.format("%02d:%02d", seconds / 60, seconds % 60));
         saved = false;
         nameField.setDisable(false);
+        nameField.clear();
         saveButton.setText("저장");
         maxLabel.setText("최대 " + MAX_NAME_LENGTH + "자");
         this.score = Math.max(0, score);
         this.clearedLines = Math.max(0, clearedLines);
-        ranked = false;
-        updateHeadlineColor();
-
-        headlineLabel.setText("수고했어요!");
+        bestCap.setText("예상 순위");
+        rankLabel.setText("-");
         descriptionLabel.setText("이번 판의 기록을 확인해 보세요.");
         modeChip.setText(config.mode() + " 모드");
         difficultyChip.setText(config.difficulty().toString().toUpperCase());
         modeChip.setPrefWidth(88);
         difficultyChip.setPrefWidth(84);
-        tableCaption.setText(config.mode() + " 모드 · " + config.difficulty().toString().toUpperCase() + " · 상위 10");
+        tableCaption.setText(config.mode() + " 모드 · " + config.difficulty().toString().toUpperCase());
         scoreLabel.setText(String.format("%06d", this.score));
         linesLabel.setText(String.format("%02d", this.clearedLines));
-        if (finalBoard != null) renderer.drawBoard(boardCanvas, finalBoard);
+        drawFinalBoard();
+        topped.setVisible(finalBoard != null);
+        backdrop.update(finalBoard == null ? 1 : GiantApproach.stageFor(finalBoard.dropIntervalMs()));
 
         boolean canRegister;
         try {
             canRegister = manager.isHighScore(this.score, config.mode(), config.difficulty());
-            bestLabel.setText(String.format("%06d", manager.getHighScore(config.mode(), config.difficulty())));
+            int best = manager.getHighScore(config.mode(), config.difficulty());
+            bestLabel.setText(best == 0 ? "" : String.format("최고 %06d", best));
+            if (canRegister) {
+                long ahead = manager.getTopRecords(config.mode(), config.difficulty(), ScoreboardManager.MAX_RECORDS)
+                        .stream().filter(record -> record.score() > this.score).count();
+                rankLabel.setText((ahead + 1) + "위");
+            }
         } catch (IOException exception) {
             // 순위를 판단할 수 없으므로 저장 기회를 남기고, 저장 시 다시 읽어 순위를 확인한다
             canRegister = this.score > 0;
@@ -380,42 +416,26 @@ public class GameOverView extends BorderPane {
         showScoreboard(ScoreboardManager.UNRANKED);
         layoutActions(canRegister);
         if (canRegister) {
-            nameField.clear();
             Platform.runLater(nameField::requestFocus);
         } else {
             focusActionButton(0);
         }
     }
 
-    private void updateHeadlineColor() {
-        headlineLabel.setStyle("-fx-font-family: '" + AppFonts.HEADING_FAMILY + "';"
-                + (ranked ? " -fx-text-fill: #e0b060;" : ""));
-    }
-
-    // ---------------------------------------------------------------
-    // 배치와 키보드
-    // ---------------------------------------------------------------
-
-    /** 이름 입력이 있으면 버튼이 아래로 내려가 작아지고, 없으면 크게 가운데 아래에 놓인다. */
     private void layoutActions(boolean withEntry) {
         entryOpen = withEntry;
-        nameEntry.setVisible(withEntry || (portrait && saved)); // 세로 시안은 저장한 뒤에도 「✓ 저장 완료」 칸을 남긴다
+        nameEntry.setVisible(withEntry || saved);
         quitButton.setVisible(portrait);
-        hint.setVisible(!portrait);
+        if (focusedActionIndex == 2 && !portrait) focusedActionIndex = 0;
         if (portrait) {
-            place(restartButton, 40, 500, 176, 42);
-            place(menuButton, 232, 500, 176, 42);
-            place(quitButton, 424, 500, 176, 42);
-        } else if (withEntry) {
-            place(restartButton, 440, 640, 152, 48);
-            place(menuButton, 608, 640, 152, 48);
-            hint.setText("저장하면 ‘이번 기록이 스코어보드에 등록되었습니다.’ 안내가 나와요");
-            hint.relocate(440, 700);
+            place(restartButton, 24, 502, 190, 42);
+            place(menuButton, 225, 502, 190, 42);
+            place(quitButton, 426, 502, 190, 42);
         } else {
-            place(restartButton, 440, 552, 320, 56);
-            place(menuButton, 440, 622, 320, 56);
-            hint.setText("Enter 다시 시작 · ESC 시작 화면");
-            hint.relocate(440, 690);
+            double x = 274 + centerOffset();
+            double y = withEntry || saved ? 508 : 405;
+            place(restartButton, x, y, 144, 42);
+            place(menuButton, x + 152, y, 148, 42);
         }
         updateActionButtons();
     }
@@ -456,7 +476,7 @@ public class GameOverView extends BorderPane {
     }
 
     private void focusActionButton(int index) {
-        focusedActionIndex = Math.floorMod(index, actionButtons.size());
+        focusedActionIndex = Math.floorMod(index, portrait ? actionButtons.size() : 2);
         updateActionButtons();
         Platform.runLater(actionButtons.get(focusedActionIndex)::requestFocus);
     }
@@ -468,7 +488,11 @@ public class GameOverView extends BorderPane {
             boolean selected = !entryOpen && index == focusedActionIndex;
             button.getStyleClass().remove("v13-modal-selected");
             if (selected) button.getStyleClass().add("v13-modal-selected");
-            String name = index == 0 ? "다시 시작" : "시작 화면으로";
+            String name = switch (index) {
+                case 0 -> "다시 시작";
+                case 1 -> "시작 화면으로";
+                default -> "게임 종료";
+            };
             button.setText(selected ? "▶ " + name : name);
         }
     }
@@ -496,10 +520,9 @@ public class GameOverView extends BorderPane {
         maxLabel.setText("✓ 저장 완료");
         layoutActions(false);
         if (rank != ScoreboardManager.UNRANKED) {
-            ranked = true;
-            updateHeadlineColor();
-            headlineLabel.setText(rank + "위에 올랐어요!");
-            descriptionLabel.setText("이번 기록이 스코어보드에 등록되었습니다.");
+            bestCap.setText("내 순위");
+            rankLabel.setText(rank + "위");
+            descriptionLabel.setText(rank + "위에 올랐어요! 스코어보드에 등록되었습니다.");
         }
         showScoreboard(rank);
         focusActionButton(0);
@@ -519,8 +542,7 @@ public class GameOverView extends BorderPane {
             rows.getChildren().add(GameView.text("아직 게임 기록이 없습니다.", "v13-dim", 20, 100));
             return;
         }
-        int shown = portrait ? Math.min(5, records.size()) : records.size();
-        for (int index = 0; index < shown; index++) {
+        for (int index = 0; index < records.size(); index++) {
             rows.getChildren().add(row(index + 1, records.get(index), index + 1 == highlightRank));
         }
     }
@@ -528,22 +550,30 @@ public class GameOverView extends BorderPane {
     private Node row(int rank, GameRecord record, boolean highlighted) {
         Pane row = new Pane();
         row.getStyleClass().add(highlighted ? "v13-row-new" : rank % 2 == 1 ? "v13-row-dark" : "v13-row");
-        double width = portrait ? 398 : 316, height = portrait ? 42 : 48;
+        double width = portrait ? 270 : 302, height = portrait ? 34 : 45;
         row.setPrefSize(width, height);
         row.setMinSize(width, height);
         row.setMaxSize(width, height);
-        if (portrait) row.relocate(16, 108 + 45 * (rank - 1)); else row.relocate(12, 96 + 54 * (rank - 1));
-        double[] x = portrait ? new double[] {8, 64, 234, 334} : new double[] {12, 62, 184, 280};
+        if (portrait) row.relocate(rank <= 5 ? 12 : 298, 100 + 37 * ((rank - 1) % 5));
+        else row.relocate(10, 105 + 46 * (rank - 1));
+        double[] x = portrait ? new double[] {6, 45, 148, 218} : new double[] {10, 52, 174, 254};
+        Label name = cell(record.playerName(), x[1], "#f2e6d0", 15, height);
+        double nameEnd = highlighted ? (portrait ? 105 : 122) : x[2];
+        double nameWidth = nameEnd - x[1] - 4;
+        name.setPrefWidth(nameWidth);
+        name.setMaxWidth(nameWidth);
+        name.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
+        name.setTooltip(new javafx.scene.control.Tooltip(record.playerName()));
         row.getChildren().addAll(cell(String.valueOf(rank), x[0], rank <= 3 ? "#e0b060" : "#f2e6d0", 20, height),
-                cell(record.playerName(), x[1], "#f2e6d0", 15, height),
-                cell(String.format("%06d", record.score()), x[2], "#f2e6d0", 17, height),
+                name,
+                cell(String.format("%06d", record.score()), x[2], "#f2e6d0", portrait ? 14 : 17, height),
                 cell(String.valueOf(record.clearedLines()), x[3], "#b8a890", 14, height));
         if (highlighted) {
             Label chip = new Label("NEW");
             chip.getStyleClass().addAll("v13-chip", "v13-chip-on");
-            chip.setPrefSize(44, 22);
+            chip.setPrefSize(portrait ? 35 : 44, 22);
             chip.setAlignment(Pos.CENTER);
-            chip.relocate(portrait ? 150 : 130, portrait ? 10 : 13);
+            chip.relocate(portrait ? 105 : 122, portrait ? 6 : 11);
             row.getChildren().add(chip);
         }
         GameView.applyV13Fonts(row);
