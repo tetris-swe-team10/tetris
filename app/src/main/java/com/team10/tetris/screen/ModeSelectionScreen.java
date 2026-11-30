@@ -72,6 +72,7 @@ public final class ModeSelectionScreen extends BorderPane {
         Button back = footerButton("시작 화면으로", 252, onBack);
         Label hint = new Label("← → 카드 이동  ·  ↑ ↓ 난이도  ·  Enter 시작  ·  Esc 뒤로");
         hint.getStyleClass().add("mode-hint");
+        hint.setVisible(false); // 키 안내 줄은 시작 화면에만 둔다
         hint.setPrefWidth(404);
         hint.setAlignment(Pos.TOP_RIGHT);
         at(hint, 500, 568);
