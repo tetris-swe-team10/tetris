@@ -129,7 +129,11 @@ class V13GameViewTest {
             GameView view = new GameView(engine);
             Scene scene = new Scene(view, 1180, 750);
             view.applyCss(); view.layout();
-            ((javafx.scene.control.Button) view.lookupAll(".v13-button").iterator().next()).fire();
+            view.lookupAll(".v13-button").stream()
+                    .filter(javafx.scene.control.Button.class::isInstance)
+                    .map(javafx.scene.control.Button.class::cast)
+                    .filter(button -> "결과 보기".equals(button.getText()))
+                    .findFirst().orElseThrow().fire();
             view.applyCss(); view.layout();
             assertNotNull(view.lookup(".v13-modal-card"));
             assertEquals(GameState.PAUSED, engine.getState());
@@ -156,7 +160,11 @@ class V13GameViewTest {
             assertTrue(score.getX() < 100 && score.getY() < 100, "점수는 왼쪽 위(20, 38)에 놓인다: " + score);
             capture(scene, "v13-game-portrait");
             // 가운데 창도 세로 크기 가운데에 놓인다
-            ((javafx.scene.control.Button) view.lookupAll(".v13-button").iterator().next()).fire();
+            view.lookupAll(".v13-button").stream()
+                    .filter(javafx.scene.control.Button.class::isInstance)
+                    .map(javafx.scene.control.Button.class::cast)
+                    .filter(button -> "결과 보기".equals(button.getText()))
+                    .findFirst().orElseThrow().fire();
             view.applyCss(); view.layout();
             var card = view.lookup(".v13-modal-card").localToScene(0, 0);
             assertEquals(120, card.getX(), 2);

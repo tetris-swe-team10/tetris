@@ -19,9 +19,10 @@ final class SoloItemHud {
     private final Label demo = text("", "v13-dim", 0, 0);
     private final VBox progress = new VBox(5, countdown, meter, demo);
     private final ImageView icon = new ImageView();
-    private final Label name = text("", "v13-head", 62, 26);
-    private final Label description = text("", "v13-dim", 62, 49);
-    private final Pane card = new Pane(text("다음 블록", "v13-sub", 62, 10), name, description, icon);
+    private final Label name = text("", "v13-head", 0, 0);
+    private final Label description = text("", "v13-dim", 0, 0);
+    private final VBox details = new VBox(5, text("다음 블록", "v13-sub", 0, 0), name, description);
+    private final Pane card = new Pane(icon, details);
     private final Label penalty = text("", "v13-penalty", 0, 0);
 
     SoloItemHud() {
@@ -32,6 +33,7 @@ final class SoloItemHud {
         description.setId("next-item-description");
         name.setId("next-item-name");
         description.setWrapText(true);
+        details.relocate(62, 10);
         icon.setFitWidth(36);
         icon.setFitHeight(36);
         icon.setPreserveRatio(true);
@@ -47,7 +49,9 @@ final class SoloItemHud {
         double width = portrait ? 194 : 260;
         fixedSize(card, width, portrait ? 120 : 98);
         meter.setPrefWidth(portrait ? 194 : 240);
-        description.setPrefWidth(width - 72);
+        details.setPrefWidth(width - 72);
+        details.setMaxWidth(width - 72);
+        description.setMaxWidth(width - 72);
     }
 
     void update(GameEngine engine, GameSnapshot snapshot) {
