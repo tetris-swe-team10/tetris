@@ -128,7 +128,7 @@ public final class ShopScreen extends BorderPane {
         setFocusTraversable(true);
         addEventFilter(KeyEvent.KEY_PRESSED, this::onKey);
 
-        selected = Math.max(0, skins.indexOf(SkinCatalog.of(settings.getProfile())));
+        selected = Math.max(0, skins.indexOf(SkinCatalog.backgroundOf(settings.getProfile())));
         tabs.relocate(310, 83);
         position(false);
         refresh();
@@ -250,7 +250,7 @@ public final class ShopScreen extends BorderPane {
     private void act() {
         Skin skin = skins.get(selected);
         GuestProfile profile = settings.getProfile();
-        if (profile.equippedSkin().equals(skin.id())) return;
+        if (SkinCatalog.isEquipped(profile, skin)) return;
         Outcome outcome = profile.ownedSkins().contains(skin.id()) ? ShopRules.equip(profile, skin.id())
                 : ShopRules.buy(profile, skin.id());
         if (outcome.changed()) {
@@ -313,7 +313,7 @@ public final class ShopScreen extends BorderPane {
         name.setText(skin.name());
         description.setText(skin.description());
         status.setText(status(profile, skin));
-        boolean equipped = profile.equippedSkin().equals(skin.id());
+        boolean equipped = SkinCatalog.isEquipped(profile, skin);
         boolean owned = profile.ownedSkins().contains(skin.id());
         boolean shortOfPoints = !owned && profile.points() < skin.price();
         action.setText(equipped ? "장착 중" : owned ? "장착" : shortOfPoints ? "구매 불가" : "구매");
@@ -322,7 +322,7 @@ public final class ShopScreen extends BorderPane {
     }
 
     private static String status(GuestProfile profile, Skin skin) {
-        if (profile.equippedSkin().equals(skin.id())) return "✓ 장착 중";
+        if (SkinCatalog.isEquipped(profile, skin)) return "✓ 장착 중";
         if (profile.ownedSkins().contains(skin.id())) return "보유 중";
         return points(skin.price());
     }

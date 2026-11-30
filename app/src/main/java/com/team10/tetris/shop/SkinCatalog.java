@@ -38,8 +38,15 @@ public final class SkinCatalog {
         return ALL.stream().filter(skin -> skin.id().equals(id)).findFirst();
     }
 
-    /** 장착한 스킨. 목록에 없으면 기본 스킨. */
-    public static Skin of(GuestProfile profile) {
-        return find(profile.equippedSkin()).orElse(DEFAULT);
+    public static Skin backgroundOf(GuestProfile profile) {
+        return find(profile.equippedBackground()).filter(skin -> skin.characterImage() == null).orElse(DEFAULT);
+    }
+
+    public static Skin characterOf(GuestProfile profile) {
+        return find(profile.equippedCharacter()).filter(skin -> skin.characterImage() != null).orElse(DEFAULT);
+    }
+
+    public static boolean isEquipped(GuestProfile profile, Skin skin) {
+        return skin.equals(skin.characterImage() == null ? backgroundOf(profile) : characterOf(profile));
     }
 }

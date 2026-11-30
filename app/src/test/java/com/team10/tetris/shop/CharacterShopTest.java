@@ -31,7 +31,7 @@ class CharacterShopTest {
             var bought = ShopRules.buy(fresh, skin.id());
             assertEquals(ShopRules.Result.BOUGHT, bought.result());
             assertEquals(0, bought.profile().points());
-            assertEquals("default", bought.profile().equippedSkin(), "Buying does not equip automatically");
+            assertEquals("default", bought.profile().equippedCharacter(), "Buying does not equip automatically");
             assertEquals(ShopRules.Result.ALREADY_OWNED, ShopRules.buy(bought.profile(), skin.id()).result());
             var equipped = ShopRules.equip(bought.profile(), skin.id()).profile();
             var file = dir.resolve(skin.id() + ".properties");
@@ -41,11 +41,11 @@ class CharacterShopTest {
     }
 
     @Test void existingAnniePurchaseAndEquipmentBecomeErwinWithoutChargingAgain() throws Exception {
-        var profile = GuestProfile.create().withPoints(10000).withPurchase("annie", 5000).withEquipped("annie");
+        var profile = GuestProfile.create().withPoints(10000).withPurchase("annie", 5000).withEquippedCharacter("annie");
         var store = new LocalProfileStore(dir.resolve("legacy-character.properties"));
         store.save(profile);
         var restored = store.load();
-        assertEquals("엘빈", SkinCatalog.of(restored).name());
+        assertEquals("엘빈", SkinCatalog.characterOf(restored).name());
         assertEquals(5000, restored.points());
         assertEquals(ShopRules.Result.ALREADY_OWNED, ShopRules.buy(restored, "annie").result());
         assertEquals(ShopRules.Result.ALREADY_EQUIPPED, ShopRules.equip(restored, "annie").result());

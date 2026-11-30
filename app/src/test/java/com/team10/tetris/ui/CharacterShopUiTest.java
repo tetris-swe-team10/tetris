@@ -39,9 +39,13 @@ class CharacterShopUiTest {
     @Test void purchaseEquipAndFourLineClearUseEachCharactersEntireImage() throws Exception {
         fx(() -> {
             var settings = new GameSettings(new SettingsManager(dir.resolve("settings.properties")));
-            settings.updateProfile(p -> p.withPoints(25000));
+            settings.updateProfile(p -> p.withPoints(27500));
             var shop = new ShopScreen(settings, () -> {});
             var scene = new Scene(shop, 1180, 750); shop.applyCss(); shop.layout();
+            ((Button) shop.lookup("#shop-item-forest")).fire();
+            var equipBackground = (Button) shop.lookup("#shop-action");
+            equipBackground.fire();
+            equipBackground.fire();
             ((Button) shop.lookup("#shop-characters")).fire();
             capture(scene, "character-shop.png");
             for (String id : List.of("levi", "annie", "mikasa", "hange", "eren")) {
@@ -51,9 +55,12 @@ class CharacterShopUiTest {
                 assertTrue(bounds.getMaxX() <= 1180 && bounds.getMaxY() <= 750, "Card must stay inside the screen");
                 ((Button) card).fire();
                 var action = (Button) shop.lookup("#shop-action"); action.fire(); action.fire();
-                assertEquals(id, settings.getProfile().equippedSkin());
+                assertEquals(id, settings.getProfile().equippedCharacter());
+                assertEquals("forest", settings.getProfile().equippedBackground());
                 var engine = new GameEngine(GameConfig.DEFAULT); var game = new GameView(engine, settings);
                 scene.setRoot(game); game.applyCss(); game.layout();
+                var background = (javafx.scene.layout.Region) game.lookup("#equipped-skin-background");
+                assertTrue(background.getBackground().getImages().getFirst().getImage().getUrl().endsWith("/forest.png"));
                 var effect = (CharacterCutIn) game.lookup("#four-line-character");
                 effect.setVolumeSupplier(() -> 0);
                 assertNotNull(effect.getImage()); assertFalse(effect.getImage().isError());
@@ -65,7 +72,9 @@ class CharacterShopUiTest {
                 scene.setRoot(shop);
             }
             assertEquals(0, settings.getProfile().points());
-            assertEquals("eren", new GameSettings(new SettingsManager(dir.resolve("settings.properties"))).getProfile().equippedSkin());
+            var restored = new GameSettings(new SettingsManager(dir.resolve("settings.properties"))).getProfile();
+            assertEquals("eren", restored.equippedCharacter());
+            assertEquals("forest", restored.equippedBackground());
             scene.setRoot(new Pane());
         });
     }

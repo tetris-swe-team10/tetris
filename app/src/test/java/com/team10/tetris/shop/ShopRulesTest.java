@@ -25,6 +25,18 @@ class ShopRulesTest {
     }
 
     @Test
+    void equippingOneCategoryPreservesTheOther() {
+        var owned = rich(20_000).withPurchase("forest", 2500).withPurchase("levi", 5000);
+        var background = ShopRules.equip(owned, "forest").profile();
+        var both = ShopRules.equip(background, "levi").profile();
+        assertEquals("forest", both.equippedBackground());
+        assertEquals("levi", both.equippedCharacter());
+        var resetBackground = ShopRules.equip(both, "default").profile();
+        assertEquals("default", resetBackground.equippedBackground());
+        assertEquals("levi", resetBackground.equippedCharacter());
+    }
+
+    @Test
     void catalogHasADefaultSkinThatCostsNothingAndUniqueIds() {
         assertEquals(0, SkinCatalog.DEFAULT.price());
         assertFalse(SkinCatalog.DEFAULT.hasCustomBackground(), "기본 스킨은 별도 배경 원화를 쓰지 않는다");
@@ -36,7 +48,7 @@ class ShopRulesTest {
         var resources = SkinCatalog.all().stream().filter(Skin::hasCustomBackground).map(Skin::backgroundResource).toList();
         assertEquals(4, resources.stream().distinct().count());
         resources.forEach(path -> assertNotNull(SkinCatalog.class.getResource(path), path));
-        assertEquals(SkinCatalog.DEFAULT, SkinCatalog.of(rich(0).withEquipped("default")));
+        assertEquals(SkinCatalog.DEFAULT, SkinCatalog.backgroundOf(rich(0).withEquippedBackground("default")));
     }
 
     @Test
@@ -60,7 +72,7 @@ class ShopRulesTest {
         assertEquals(Result.BOUGHT, outcome.result());
         assertEquals(7, outcome.profile().points());
         assertTrue(outcome.profile().ownedSkins().contains(skin.id()));
-        assertEquals("default", outcome.profile().equippedSkin(), "사기만 하고 끼우지는 않는다");
+        assertEquals("default", outcome.profile().equippedBackground(), "사기만 하고 끼우지는 않는다");
 
         var again = ShopRules.buy(outcome.profile(), skin.id());
         assertEquals(Result.ALREADY_OWNED, again.result());
@@ -85,7 +97,7 @@ class ShopRulesTest {
         assertEquals(Result.NOT_OWNED, ShopRules.equip(owner, "forest").result());
         var equipped = ShopRules.equip(owner, "midnight");
         assertEquals(Result.EQUIPPED, equipped.result());
-        assertEquals("midnight", equipped.profile().equippedSkin());
+        assertEquals("midnight", equipped.profile().equippedBackground());
         assertEquals(Result.ALREADY_EQUIPPED, ShopRules.equip(equipped.profile(), "midnight").result());
         assertEquals(Result.EQUIPPED, ShopRules.equip(equipped.profile(), "default").result(), "기본 스킨으로 되돌릴 수 있다");
         assertEquals(Result.UNKNOWN_SKIN, ShopRules.equip(owner, "ghost").result());
@@ -102,7 +114,7 @@ class ShopRulesTest {
 
         GameSettings next = new GameSettings(new SettingsManager(settingsFile));
         assertEquals(500, next.getProfile().points());
-        assertEquals("forest", next.getProfile().equippedSkin());
+        assertEquals("forest", next.getProfile().equippedBackground());
         assertTrue(next.getProfile().ownedSkins().contains("forest"));
         next.resetDefaults();
         assertEquals(500, new GameSettings(new SettingsManager(settingsFile)).getProfile().points(), "설정 초기화는 점수을 지우지 않는다");

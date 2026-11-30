@@ -41,7 +41,7 @@ class GuestProfileTest {
         assertNotEquals(a.id(), b.id(), "설치마다 다른 임의 ID");
         assertEquals(Nickname.defaultFor(a.id()), a.nickname());
         assertEquals(Set.of(GuestProfile.DEFAULT_SKIN), a.ownedSkins());
-        assertEquals(GuestProfile.DEFAULT_SKIN, a.equippedSkin());
+        assertEquals(GuestProfile.DEFAULT_SKIN, a.equippedBackground());
         assertNull(a.serverToken());
     }
 
@@ -49,11 +49,11 @@ class GuestProfileTest {
     void invalidProfilesAreRejected() {
         String id = GuestProfile.create().id();
         Set<String> owned = Set.of("default", "levi");
-        assertThrows(IllegalArgumentException.class, () -> new GuestProfile("not-a-uuid", "이름", owned, "default", null));
-        assertThrows(IllegalArgumentException.class, () -> new GuestProfile(id, "  ", owned, "default", null));
-        assertThrows(IllegalArgumentException.class, () -> new GuestProfile(id, "이름", Set.of("levi"), "levi", null), "기본 스킨은 항상 보유");
-        assertThrows(IllegalArgumentException.class, () -> new GuestProfile(id, "이름", Set.of("default"), "levi", null), "장착은 보유 중에서");
-        assertNull(new GuestProfile(id, "이름", owned, "levi", "  ").serverToken(), "빈 토큰은 없는 것");
+        assertThrows(IllegalArgumentException.class, () -> new GuestProfile("not-a-uuid", "이름", owned, "default", "default", null, 0));
+        assertThrows(IllegalArgumentException.class, () -> new GuestProfile(id, "  ", owned, "default", "default", null, 0));
+        assertThrows(IllegalArgumentException.class, () -> new GuestProfile(id, "이름", Set.of("levi"), "default", "levi", null, 0), "기본 스킨은 항상 보유");
+        assertThrows(IllegalArgumentException.class, () -> new GuestProfile(id, "이름", Set.of("default"), "default", "levi", null, 0), "장착은 보유 중에서");
+        assertNull(new GuestProfile(id, "이름", owned, "default", "levi", "  ", 0).serverToken(), "빈 토큰은 없는 것");
     }
 
     @Test
@@ -77,9 +77,23 @@ class GuestProfileTest {
     @Test
     void saveAndLoadRoundTripsEveryField() throws Exception {
         LocalProfileStore store = new LocalProfileStore(file());
-        GuestProfile profile = new GuestProfile(GuestProfile.create().id(), "리바이", Set.of("default", "levi", "armin"), "levi", "tok-1");
+        GuestProfile profile = new GuestProfile(GuestProfile.create().id(), "리바이", Set.of("default", "forest", "levi", "armin"), "forest", "levi", "tok-1", 17);
         store.save(profile);
         assertEquals(profile, new LocalProfileStore(file()).load());
+    }
+
+    @Test
+    void migratesLegacyEquipmentIntoTheMatchingCategory() throws Exception {
+        String id = GuestProfile.create().id();
+        for (String oldEquipment : Set.of("forest", "levi")) {
+            Files.writeString(file(), "id=" + id + "\nnickname=이름\nownedSkins=default,forest,levi\n"
+                    + "equippedSkin=" + oldEquipment + "\npoints=42\n", StandardCharsets.UTF_8);
+            GuestProfile loaded = new LocalProfileStore(file()).load();
+            assertEquals("forest".equals(oldEquipment) ? "forest" : "default", loaded.equippedBackground());
+            assertEquals("levi".equals(oldEquipment) ? "levi" : "default", loaded.equippedCharacter());
+            assertEquals(42, loaded.points());
+            assertEquals(loaded, new LocalProfileStore(file()).load());
+        }
     }
 
     @Test
@@ -90,7 +104,7 @@ class GuestProfileTest {
         assertEquals(id, loaded.id(), "올바른 ID는 유지");
         assertEquals(Nickname.defaultFor(id), loaded.nickname(), "틀린 닉네임만 기본 이름으로");
         assertEquals(Set.of("default", "levi", "armin"), loaded.ownedSkins());
-        assertEquals("default", loaded.equippedSkin(), "보유하지 않은 장착 스킨은 기본으로");
+        assertEquals("default", loaded.equippedCharacter(), "보유하지 않은 장착 스킨은 기본으로");
         assertEquals(loaded, new LocalProfileStore(file()).load(), "고친 내용을 파일에도 반영");
     }
 
