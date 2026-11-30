@@ -37,7 +37,7 @@ import com.team10.tetris.net.ForfeitMessage;
  *       시간제한은 서버 시간이 끝나면 점수를 비교한다(같으면 무승부). 결과는 {@link MatchResultMessage}로 알린다.</li>
  *   <li>P2P 대전 중에는 일시정지가 없다. 화면이 ESC 창을 띄워도 두 엔진은 계속 진행한다. 연결이 끊기면 결과는 "연결 끊김"이다.</li>
  *   <li>{@link #forfeit}로 기권하면 상대 승리로 바로 끝난다. 서버가 기권하면 결과를 보내고,
- *       클라이언트가 기권하면 {@link ForfeitMessage}를 보낸다(기권한 쪽은 결과를 기다리지 않고 바로 나간다).</li>
+ *       클라이언트가 기권하면 {@link ForfeitMessage}를 보낸다(기권한 쪽은 결과를 기다리지 않고 바로 결과 화면을 본다).</li>
  * </ul>
  * 결과에서 승자 {@code PLAYER1}은 서버, {@code PLAYER2}는 클라이언트다.
  * 모든 메서드와 채널 콜백은 한 스레드(FX 스레드)에서 호출한다고 가정한다.
