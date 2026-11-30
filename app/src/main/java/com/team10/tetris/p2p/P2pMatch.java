@@ -123,8 +123,12 @@ public final class P2pMatch {
     public void configureDemo(boolean enabled) { engine.configureDemoItems(enabled, engine.getItemLineInterval()); }
 
     public boolean requestDemo(int number) {
-        if (!engine.isDemoEnabled() || result != null || timeExpired) return false;
-        if (number == 6 || number == 7) return engine.requestDemoClear(number == 6 ? 1 : 4);
+        if (!engine.isDemoEnabled() || result != null || timeExpired || engine.isGameOver()) return false;
+        if (number == 6 || number == 7) {
+            if (!engine.requestDemoClear(number == 6 ? 1 : 4)) return false;
+            afterLocalChange();
+            return true;
+        }
         if (number != 8 || role != P2pRole.SERVER || config.rule() != VersusRule.TIME_LIMIT || remainingMs <= 10_000) return false;
         remainingMs = 10_000;
         channel.send(new com.team10.tetris.net.DemoTimeSkip());
@@ -280,6 +284,10 @@ public final class P2pMatch {
     /** 서버만: 어느 쪽이든 막히면 유예 시간을 시작하고, 유예 중 양쪽 다 막히면 바로 무승부. */
     private void onTopOut() {
         if (result != null) return;
+        if (timeExpired) {
+            decideTopOut();
+            return;
+        }
         if (engine.isGameOver() && peerToppedOut) {
             decideTopOut();
         } else if (topOutDecisionInMs < 0) {
@@ -304,7 +312,7 @@ public final class P2pMatch {
 
     private void onMessage(NetMessage message) {
         if (message instanceof com.team10.tetris.net.DemoTimeSkip) {
-            if (role == P2pRole.CLIENT && result == null && !timeExpired && config.rule() == VersusRule.TIME_LIMIT)
+            if (role == P2pRole.CLIENT && engine.isDemoEnabled() && result == null && !timeExpired && config.rule() == VersusRule.TIME_LIMIT)
                 remainingMs = Math.min(remainingMs, 10_000);
         } else if (message instanceof BoardStateMessage board) {
             if (board.sequence() > opponentSequence) {
@@ -313,7 +321,8 @@ public final class P2pMatch {
             }
         } else if (message instanceof FinalScoreMessage finalScore) {
             if (role == P2pRole.SERVER && config.rule() == VersusRule.TIME_LIMIT && peerFinalScore == null) {
-                peerFinalScore = finalScore.score();
+                // 최종 보드를 먼저 보내는 전송 순서에 맞춰, 수신한 보드가 있으면 그 점수를 우선한다.
+                peerFinalScore = opponent != null ? opponent.score() : finalScore.score();
                 if (result == null && timeExpired && topOutDecisionInMs < 0) decideTimeUp();
             }
         } else if (message instanceof AttackMessage attack) {

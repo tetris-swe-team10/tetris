@@ -177,6 +177,11 @@ public final class P2pLobbyFlow {
         return channel.state() == ConnectionState.LAGGING;
     }
 
+    /** 연결된 상대의 IP 주소. 모르면 빈 문자열. 엉뚱한 PC가 먼저 접속했는지 알아보게 대기실에 보여 준다. */
+    public String peerAddress() {
+        return channel.remoteAddress();
+    }
+
     /** 마지막으로 잰 왕복 지연(ms). 측정 전이면 -1. */
     public long latencyMs() {
         return channel.latencyMs();

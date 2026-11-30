@@ -293,7 +293,7 @@ public class GameEngine {
         currentBlock.moveDown();
         if (board.canPlace(currentBlock)) {
             lastMoveRotation = false;
-            score += scoring.dropPoints(1, dropIntervalMs);
+            score += scoring.dropPoints(1, dropIntervalMs, baseDropIntervalMs);
             return true;
         }
         currentBlock.move(-1, 0);
@@ -304,7 +304,7 @@ public class GameEngine {
     private boolean fallWeight(WeightPiece weight) {
         weight.moveDown();
         if (board.canPlace(weight)) {
-            score += scoring.dropPoints(1, dropIntervalMs);
+            score += scoring.dropPoints(1, dropIntervalMs, baseDropIntervalMs);
             return true;
         }
         weight.move(-1, 0);

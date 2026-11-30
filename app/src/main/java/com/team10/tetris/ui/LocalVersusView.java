@@ -410,12 +410,12 @@ public final class LocalVersusView extends BorderPane {
         return new javafx.geometry.Rectangle2D(board.getLayoutX(),board.getLayoutY(),board.getWidth(),board.getHeight());
     }
 
-    /** 시연용: 4줄 이상 지우는 블록이 내려앉으면 그 보드만 크게 흔들고, 4줄 이상 사라지면 그 보드 안에서만 빛낸다. */
+    /** 착지·줄 삭제 규칙은 다른 게임 화면과 공유하고 해당 보드에만 적용한다. */
     private void tetrisEffects(PlayerSide side,GameSnapshot s) {
         int i=side.ordinal(), landings=match.landingCount(side), cleared=s.totalClearedLines();
-        if(seenLandings[i]>=0 && landings!=seenLandings[i] && s.clearingRows().size()>=4)
-            shake[i].start(ScreenShake.TETRIS_PX,ScreenShake.TETRIS_MS);
-        if(seenCleared[i]>=0 && cleared-seenCleared[i]>=4) glow[i].startTetris();
+        if(seenLandings[i]>=0 && landings!=seenLandings[i])
+            shake[i].startForLanding(s.clearingRows().size());
+        if(seenCleared[i]>=0 && cleared>seenCleared[i]) glow[i].startForCleared(cleared-seenCleared[i]);
         seenLandings[i]=landings; seenCleared[i]=cleared;
         boards[i].setTranslateY(screenShake.getAsBoolean()?shake[i].offsetY():0);
         boards[i].setEffect(glow[i].active()?new javafx.scene.effect.Glow(glow[i].level()):null);

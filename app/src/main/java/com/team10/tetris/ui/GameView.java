@@ -454,12 +454,10 @@ public class GameView extends BorderPane {
     private void detectEffects() {
         int landings = engine.getLandingCount(), cleared = engine.getTotalClearedLines();
         if (seenLandings >= 0 && landings != seenLandings) {
-            if (snapshot.clearingRows().isEmpty()) shake.start(ScreenShake.LAND_PX, ScreenShake.LAND_MS);
-            else if (snapshot.clearingRows().size() >= 4) shake.start(ScreenShake.TETRIS_PX, ScreenShake.TETRIS_MS);
-            else shake.start(ScreenShake.CLEAR_PX, ScreenShake.CLEAR_MS);
+            shake.startForLanding(snapshot.clearingRows().size());
         }
         if (seenCleared >= 0 && cleared > seenCleared) {
-            if (cleared - seenCleared >= 4) glow.startTetris(); else glow.start();
+            glow.startForCleared(cleared - seenCleared);
         }
         characterCutIn.observeCleared(cleared);
         landingSound.observe(landings);

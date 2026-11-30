@@ -28,6 +28,97 @@ class MultiRoomTest {
 
     private static final long HOST_KEY = 42;
 
+    @Test void idleConnectionClosesAfterFiveSecondsButAcceptedPlayerStays() {
+        var idle = connect();
+        var accepted = join("손님", false);
+        room.advance(MultiRoom.JOIN_TIMEOUT_MS - 1);
+        assertNotEquals(ConnectionState.DISCONNECTED, idle.channel.state());
+        room.advance(1);
+        assertEquals(ConnectionState.DISCONNECTED, idle.channel.state());
+        assertNotEquals(ConnectionState.DISCONNECTED, accepted.channel.state());
+        assertEquals(1, room.players().size());
+    }
+
+    @Test void twentyWrongCodesLockTheSameAddressButNotTheHost() {
+        var secured = new MultiRoom(HOST_KEY, "123456");
+        for (int i = 0; i < MultiRoom.MAX_WRONG_CODES; i++) {
+            var link = new LinkedFakeChannels();
+            secured.attach(link.server());
+            var player = new Player(link.client());
+            player.send(new Join("손님", 0, "000000"));
+            assertEquals(1, player.all(Rejected.class).size());
+            secured.advance(MultiRoom.REJECT_CLOSE_DELAY_MS);
+            assertEquals(ConnectionState.DISCONNECTED, player.channel.state());
+        }
+        var guestLink = new LinkedFakeChannels();
+        secured.attach(guestLink.server());
+        var guest = new Player(guestLink.client());
+        guest.send(new Join("손님", 0, "123456"));
+        assertTrue(guest.all(Welcome.class).isEmpty());
+        assertTrue(guest.last(Rejected.class).reason().contains("잠겼"));
+        var hostLink = new LinkedFakeChannels();
+        secured.attach(hostLink.server());
+        var host = new Player(hostLink.client());
+        host.send(new Join("방장", HOST_KEY, ""));
+        assertEquals(1, host.all(Welcome.class).size());
+        secured.advance(MultiRoom.JOIN_TIMEOUT_MS);
+        assertNotEquals(ConnectionState.DISCONNECTED, host.channel.state());
+        secured.close();
+    }
+
+    @Test void codeLockForOneAddressDoesNotBlockAnotherAddress() {
+        var secured = new MultiRoom(HOST_KEY, "123456");
+        for (int i = 0; i < MultiRoom.MAX_WRONG_CODES; i++) {
+            var bad = new com.team10.tetris.net.FakeConnectionChannel();
+            bad.setRemoteAddress("192.168.0.10");
+            secured.attach(bad);
+            bad.receiveFromPeer(new Join("손님", 0, "000000"));
+            secured.advance(MultiRoom.REJECT_CLOSE_DELAY_MS);
+        }
+        var blocked = new com.team10.tetris.net.FakeConnectionChannel();
+        blocked.setRemoteAddress("192.168.0.10");
+        secured.attach(blocked);
+        blocked.receiveFromPeer(new Join("손님", 0, "123456"));
+        assertTrue(blocked.sentMessages().stream().anyMatch(Rejected.class::isInstance));
+        var allowed = new com.team10.tetris.net.FakeConnectionChannel();
+        allowed.setRemoteAddress("192.168.0.11");
+        secured.attach(allowed);
+        allowed.receiveFromPeer(new Join("다른 손님", 0, "123456"));
+        assertTrue(allowed.sentMessages().stream().anyMatch(Welcome.class::isInstance));
+        secured.close();
+    }
+
+    @Test void correctCodeStillWorksAfterNineteenFailuresAndRetriesOnRejectedChannelDoNotCount() {
+        var secured = new MultiRoom(HOST_KEY, "123456");
+        for (int i = 0; i < MultiRoom.MAX_WRONG_CODES - 1; i++) {
+            var link = new LinkedFakeChannels();
+            secured.attach(link.server());
+            var player = new Player(link.client());
+            player.send(new Join("손님", 0, "000000"));
+            player.send(new Join("손님", 0, "000000"));
+            assertEquals(1, player.all(Rejected.class).size(), "거절된 연결의 재요청은 무시");
+            secured.advance(MultiRoom.REJECT_CLOSE_DELAY_MS);
+        }
+        var link = new LinkedFakeChannels();
+        secured.attach(link.server());
+        var guest = new Player(link.client());
+        guest.send(new Join("손님", 0, "123456"));
+        assertEquals(1, guest.all(Welcome.class).size(), "20회 미만이면 올바른 코드로 입장 가능");
+        secured.close();
+    }
+
+    @Test void disconnectBeforeJoinAndRoomCloseCleanUpWaitingConnections() {
+        var left = connect();
+        left.channel.close();
+        var waiting = connect();
+        room.advance(MultiRoom.JOIN_TIMEOUT_MS);
+        assertEquals(ConnectionState.DISCONNECTED, waiting.channel.state());
+        var another = connect();
+        room.close();
+        assertEquals(ConnectionState.DISCONNECTED, another.channel.state());
+        assertDoesNotThrow(() -> room.advance(MultiRoom.JOIN_TIMEOUT_MS));
+    }
+
     @Test void onlyHostCanSkipTimedRoomAndDeadlineStillCollectsFinalScores() {
         var players = readyRoom(2);
         players.get(0).send(new SelectConfig(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.NORMAL)));

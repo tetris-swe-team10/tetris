@@ -214,6 +214,7 @@ public final class P2pLobbyScreen extends P2pScreen {
                 flow.peerInLobby() && flow.peerReady(), 140));
         latencyLabel = pill(latencyText(flow.latencyMs()), flow.lagging() ? "lag" : "ok");
         panel.getChildren().add(at(latencyLabel, 22, 222));
+        panel.getChildren().add(at(wrap(label("상대 IP: " + flow.peerAddress(), "p2p-help-small"), 200), 158, 224));
         if (flow.lagging()) {
             Region box = place(new Region(), 22, 256, 340, 60);
             box.getStyleClass().add("p2p-lag-box");
@@ -237,6 +238,7 @@ public final class P2pLobbyScreen extends P2pScreen {
                 flow.peerInLobby() && flow.peerReady(), 304));
         latencyLabel = pill(latencyText(flow.latencyMs()), flow.lagging() ? "lag" : "ok");
         panel.getChildren().add(at(latencyLabel, 24, 140));
+        panel.getChildren().add(at(wrap(label("상대 IP: " + flow.peerAddress(), "p2p-help-small"), 544), 24, 184));
         if (flow.lagging()) {
             Region box = place(new Region(), 158, 132, 410, 42);
             box.getStyleClass().add("p2p-lag-box");

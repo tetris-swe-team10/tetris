@@ -16,6 +16,12 @@ public final class ScreenShake {
     private double amplitude;
     private int durationMs, elapsedMs;
 
+    public void startForLanding(int clearingRows) {
+        if (clearingRows >= 4) start(TETRIS_PX, TETRIS_MS);
+        else if (clearingRows > 0) start(CLEAR_PX, CLEAR_MS);
+        else start(LAND_PX, LAND_MS);
+    }
+
     /** 더 약한 흔들림은 진행 중인 강한 흔들림을 덮지 않는다. */
     public void start(double amplitudePx, int durationMs) {
         if (active() && amplitudePx < remainingAmplitude()) return;

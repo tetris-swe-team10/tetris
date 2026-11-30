@@ -57,6 +57,8 @@ public final class MultiRoom {
     public static final int TICK_MS = 100;
     /** 거절 메시지가 도착할 시간을 준 뒤 연결을 닫는다(바로 닫으면 보내기 전에 끊긴다). */
     static final int REJECT_CLOSE_DELAY_MS = 1_000;
+    static final int JOIN_TIMEOUT_MS = 5_000;
+    static final int MAX_WRONG_CODES = 20;
 
     private final long hostKey;
     private final String roomCode;
@@ -66,6 +68,7 @@ public final class MultiRoom {
     private final Map<ConnectionChannel, Seat> seatsByChannel = new HashMap<>();
     private final Map<Integer, Seat> seats = new LinkedHashMap<>();
     private int nextId = 1;
+    private final Map<String, Integer> wrongCodesByAddress = new HashMap<>();
     private VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
     private Match match;
     private long nextRoundId;
@@ -95,6 +98,7 @@ public final class MultiRoom {
             return;
         }
         waitingJoin.add(channel);
+        closingRejected.put(channel, JOIN_TIMEOUT_MS);
         channel.setOnMessage(message -> onMessage(channel, message));
         channel.setOnStateChanged(state -> {
             if (state == ConnectionState.DISCONNECTED) onDisconnected(channel);
@@ -146,6 +150,7 @@ public final class MultiRoom {
         channels.addAll(closingRejected.keySet());
         waitingJoin.clear();
         closingRejected.clear();
+        wrongCodesByAddress.clear();
         seatsByChannel.clear();
         seats.clear();
         match = null;
@@ -252,12 +257,19 @@ public final class MultiRoom {
             return;
         }
         boolean host = join.hostKey() == hostKey && seats.values().stream().noneMatch(seat -> seat.host);
+        String address = channel.remoteAddress();
+        if (!host && wrongCodesByAddress.getOrDefault(address, 0) >= MAX_WRONG_CODES) {
+            reject(channel, "이 주소의 방 코드 오류가 누적되어 입장이 잠겼습니다. 방장에게 새 방을 요청하세요.");
+            return;
+        }
         if (!host && roomCode != null && !MessageDigest.isEqual(roomCode.getBytes(StandardCharsets.UTF_8),
                 join.roomCode().strip().getBytes(StandardCharsets.UTF_8))) {
+            wrongCodesByAddress.merge(address, 1, Integer::sum);
             reject(channel, "방 코드가 맞지 않습니다. 방장 화면의 방 코드를 확인하세요.");
             return;
         }
         Seat seat = new Seat(nextId++, channel, uniqueName(cleanName(join.name())), host);
+        closingRejected.remove(channel);
         seats.put(seat.id, seat);
         seatsByChannel.put(channel, seat);
         channel.send(new Welcome(seat.id));

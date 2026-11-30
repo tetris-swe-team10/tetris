@@ -29,6 +29,31 @@ import com.team10.tetris.net.TopOutMessage;
 
 /** P2P 대전 진행: 보드 동기화, 공격, 서버 판정, 시간제한, 끊김. 연결된 가짜 채널로 양쪽을 함께 돌린다. */
 class P2pMatchTest {
+    @Test void finalScoreCannotOverrideTheLastOrderedBoardScore() {
+        var timed = new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 1);
+        var channel = new FakeConnectionChannel();
+        var server = new P2pMatch(channel, P2pRole.SERVER, timed, slowEngine(timed));
+        server.install();
+        var peer = slowEngine(timed);
+        channel.receiveFromPeer(new BoardStateMessage(1, peer.snapshot()));
+        peer.moveDown();
+        channel.receiveFromPeer(new BoardStateMessage(2, peer.snapshot()));
+        channel.receiveFromPeer(new BoardStateMessage(1, slowEngine(timed).snapshot()));
+        server.advance(1000);
+        channel.receiveFromPeer(new com.team10.tetris.net.FinalScoreMessage(999999));
+        assertEquals(P2pMatch.Outcome.LOSE, server.outcome().orElseThrow(), "최신 보드의 1점으로 상대 승리");
+    }
+
+    @Test void inflatedFinalScoreAloneDoesNotBeatTheReceivedZeroPointBoard() {
+        var timed = new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 1);
+        var channel = new FakeConnectionChannel();
+        var server = new P2pMatch(channel, P2pRole.SERVER, timed, slowEngine(timed));
+        server.install();
+        channel.receiveFromPeer(new BoardStateMessage(1, slowEngine(timed).snapshot()));
+        server.advance(1000);
+        channel.receiveFromPeer(new com.team10.tetris.net.FinalScoreMessage(999999));
+        assertEquals(P2pMatch.Outcome.DRAW, server.outcome().orElseThrow());
+    }
     @Test void pendingLineAndAllClearPointsAreSettledBeforeBothFinalScores() {
         for (P2pRole role : P2pRole.values()) for (boolean allClear : new boolean[]{false, true}) {
             var timed = new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 1);

@@ -67,6 +67,17 @@ public final class FakeConnectionChannel implements ConnectionChannel {
         return state;
     }
 
+    private String remoteAddress = "";
+
+    public void setRemoteAddress(String remoteAddress) {
+        this.remoteAddress = remoteAddress;
+    }
+
+    @Override
+    public String remoteAddress() {
+        return remoteAddress;
+    }
+
     @Override
     public long latencyMs() {
         return 0;

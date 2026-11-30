@@ -3,8 +3,25 @@ package com.team10.tetris.game;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GameEngineTest {
+
+    @Test
+    void demoLineClearUsesNormalScoringWhenEnabled() {
+        for (int lines : new int[] {1, 4}) {
+            GameEngine game = new GameEngine(GameConfig.DEFAULT);
+            assertFalse(game.requestDemoClear(lines));
+            game.configureDemoItems(true, 10);
+            assertTrue(game.requestDemoClear(lines));
+            assertEquals(GameState.CLEARING, game.getState());
+            assertFalse(game.requestDemoClear(lines));
+            game.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
+            assertEquals(lines, game.getTotalClearedLines());
+            assertTrue(game.getScore() > 0);
+        }
+    }
 
     @Test
     void movesBlockLeft() {

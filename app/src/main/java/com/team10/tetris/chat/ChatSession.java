@@ -212,5 +212,6 @@ public final class ChatSession implements ConnectionChannel, ChatFeed {
     @Override public void setOnStateChanged(Consumer<ConnectionState> stateHandler) { channel.setOnStateChanged(stateHandler); }
     @Override public ConnectionState state() { return channel.state(); }
     @Override public long latencyMs() { return channel.latencyMs(); }
+    @Override public String remoteAddress() { return channel.remoteAddress(); }
     @Override public void close() { channel.close(); }
 }

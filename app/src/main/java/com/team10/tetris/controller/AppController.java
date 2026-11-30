@@ -383,19 +383,27 @@ public final class AppController {
         stage.setFullScreenExitKeyCombination(javafx.scene.input.KeyCombination.NO_MATCH);
         stage.setFullScreen(mode == DisplayMode.FULL_SCREEN);
         if (mode == DisplayMode.FULL_SCREEN) return;
-        // 화면이 작거나 윈도우 배율이 크면 세로 모드 창이 화면 밖으로 나가므로, 작업 영역 안에 들어오게 같은 비율로 줄인다.
-        double fit = Math.min(1, javafx.stage.Screen.getPrimary().getVisualBounds().getHeight()
-                / (windowFrameHeight + (mode == DisplayMode.PORTRAIT ? 900 : WINDOW_HEIGHT)));
         if (mode == DisplayMode.PORTRAIT) {
-            stage.setMinWidth(Math.min(600, 640 * fit));
-            stage.setWidth(windowFrameWidth + 640 * fit);
-            stage.setHeight(windowFrameHeight * fit + 900 * fit);
+            stage.setMaximized(false);
+            var screens = javafx.stage.Screen.getScreensForRectangle(stage.getX(), stage.getY(),
+                    Math.max(1, stage.getWidth()), Math.max(1, stage.getHeight()));
+            var area = (screens.isEmpty() ? javafx.stage.Screen.getPrimary() : screens.getFirst()).getVisualBounds();
+            double height = com.team10.tetris.ui.AppWindow.fitPortraitSceneHeight(area.getWidth(), area.getHeight(),
+                    windowFrameWidth, windowFrameHeight);
+            double width = height * 640 / 900;
+            stage.setMinWidth(Math.min(560 * 640.0 / 900, width) + windowFrameWidth);
+            stage.setMinHeight(Math.min(560, height + windowFrameHeight));
+            stage.setWidth(windowFrameWidth + width);
+            stage.setHeight(windowFrameHeight + height);
+            stage.setX(area.getMinX() + (area.getWidth() - stage.getWidth()) / 2);
+            stage.setY(area.getMinY() + (area.getHeight() - stage.getHeight()) / 2);
         } else {
             stage.setMinWidth(800);
+            stage.setMinHeight(560);
             stage.setWidth(windowFrameWidth + WINDOW_WIDTH);
             stage.setHeight(windowFrameHeight + WINDOW_HEIGHT);
         }
-        stage.centerOnScreen();
+        if (mode != DisplayMode.PORTRAIT) stage.centerOnScreen();
     }
 
     /** 점수 초기화: V13 확인 창(3-3)에서 삭제를 고르면 기록을 지우고 완료 창(5-3)을 띄운다. 기본 선택은 취소다. */

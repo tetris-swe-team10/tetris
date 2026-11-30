@@ -23,7 +23,9 @@
 | --- | --- | --- | --- |
 | 1 | Attack on Titan Season 4 Opening『My War』FULL Version - Shinsei Kamattechan - Yuiiski.mp3 | `audio/game-my-war.mp3` | 11,147,673 |
 | 2 | ətˈæk 0N tάɪtn - Hiroyuki SAWANO.mp3 | `audio/game-attack-on-titan.mp3` | 10,278,007 |
-| 3 | ヒグチアイ _ 悪魔の子 (アニメスペシャルVer.) Ai Higuchi “Akuma no Ko” Anime Special Ver. - ヒグチアイ.mp3 | `audio/game-akuma-no-ko.mp3` | 9,171,074 |
+| 3 | ヒグチアイ _ 悪魔の子 (アニメスペシャルVer.) Ai Higuchi “Akuma no Ko” Anime Special Ver. - ヒグチアイ_[cut_225sec].mp3 | `audio/game-akuma-no-ko.mp3` | 8,988,480 |
+
+2026-12-01 사용자 요청으로 3번 곡을 사용자 제공 `cut_225sec` 편집본으로 교체했다. 추가 변환 없이 그대로 복사했으며 SHA-256은 `8538C4F8DB4EF4301EB263D5ADD9EDC38655BBCF586571FD1CACF4DD8B932715`다. 전체 디코딩 기준 약 224.71초이며, 기존의 0초 시작·같은 곡 반복·세 곡 선택 순서는 유지한다.
 
 ## 확인
 

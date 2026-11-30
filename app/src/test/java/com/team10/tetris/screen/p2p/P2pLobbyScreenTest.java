@@ -93,6 +93,24 @@ class P2pLobbyScreenTest {
     private static final P2pGameLauncher NO_GAME = (ConnectionChannel channel, P2pRole role, VersusConfig config,
             P2pGameLauncher.Exit exit) -> channel.setOnMessage(message -> { });
 
+    @Test void connectedPeerAddressSurvivesTheChatWrapperInBothLayouts() throws Exception {
+        onFx(() -> {
+            for (boolean portrait : new boolean[]{false, true}) {
+                var raw = new FakeConnectionChannel();
+                raw.setRemoteAddress("192.168.0.42");
+                var chat = new com.team10.tetris.chat.ChatSession(raw);
+                var flow = new P2pLobbyFlow(chat, P2pRole.SERVER, NO_GAME);
+                var screen = new P2pLobbyScreen(flow, chat);
+                flow.start();
+                var scene = new Scene(screen, portrait ? 640 : 960, portrait ? 900 : 640);
+                settle(scene);
+                assertTrue(labelTexts(screen).contains("상대 IP: 192.168.0.42"));
+                scene.setRoot(new javafx.scene.layout.StackPane());
+                chat.close();
+            }
+        });
+    }
+
     @Test
     void serverChoosesSettingsAndReadiesWithKeyboard() throws Exception {
         onFx(() -> {

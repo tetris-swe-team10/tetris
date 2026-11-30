@@ -17,6 +17,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ChatSessionTest {
+    @Test void remoteAddressIsForwardedThroughTheChatChannel() {
+        var raw = new com.team10.tetris.net.FakeConnectionChannel();
+        var chat = new ChatSession(raw);
+        assertEquals("", chat.remoteAddress());
+        raw.setRemoteAddress("192.168.0.42");
+        assertEquals("192.168.0.42", chat.remoteAddress());
+    }
     private final AtomicLong now = new AtomicLong(10_000);
     private LinkedFakeChannels link;
     private ChatSession mine;

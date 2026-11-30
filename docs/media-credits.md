@@ -7,7 +7,7 @@
 | 메뉴 음악 「心臓を捧げよ！」 | `audio/menu-background.mp3` (약 10MB) | 사용자(팀원) 제공 MP3 ([menu-music.md](menu-music.md)) | **미확인** — 상업 음원으로 보임 |
 | 게임 음악 「My War」 | `audio/game-my-war.mp3` (약 11MB) | 사용자 제공 MP3 | **미확인** — 상업 음원으로 보임 |
 | 게임 음악 「ətˈæk 0N tάɪtn」 | `audio/game-attack-on-titan.mp3` (약 10MB) | 사용자 제공 MP3 | **미확인** — 상업 음원으로 보임 |
-| 게임 음악 「悪魔の子(Akuma no Ko)」 | `audio/game-akuma-no-ko.mp3` (약 9MB) | 사용자 제공 ヒグチアイ / Ai Higuchi Anime Special Ver. MP3, 편집 없이 복사(2026-12-01) | **미확인** — 원출처 URL·이용 허락 미제공 |
+| 게임 음악 「悪魔の子(Akuma no Ko)」 | `audio/game-akuma-no-ko.mp3` (8,988,480 bytes) | 사용자 제공 ヒグチアイ / Ai Higuchi Anime Special Ver. `cut_225sec` 편집본으로 교체, 추가 편집 없이 복사(2026-12-01) | **미확인** — 원출처 URL·이용 허락 미제공 |
 | 4줄 삭제 캐릭터 그림 | `images/levi.png` | 사용자 제공, 원본을 편집 없이 복사 ([screen-effects.md](screen-effects.md)) | **미확인** — 상업 작품의 캐릭터로 보임 |
 | 상점 캐릭터 엘빈 | `images/annie.png`(기존 경로 유지) | 사용자 제공 `엘빈.png`, 2026-11-29 애니 이미지를 편집 없이 교체 ([character-shop.md](character-shop.md)) | **미확인** — 원출처 URL·이용 허락 미제공 |
 | 상점 캐릭터 미카사 | `images/mikasa.png` | 사용자 제공 `미카사.png`, 편집 없이 복사 ([character-shop.md](character-shop.md)) | **미확인** — 원출처 URL·이용 허락 미제공 |

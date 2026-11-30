@@ -470,14 +470,10 @@ public final class P2pGameView extends BorderPane {
     private void detectMyEffects(GameSnapshot mine) {
         int landings = match.myLandingCount(), cleared = match.myTotalClearedLines();
         if (seenLandings >= 0 && landings != seenLandings) {
-            if (mine.clearingRows().isEmpty())
-                shake.start(com.team10.tetris.ui.ScreenShake.LAND_PX, com.team10.tetris.ui.ScreenShake.LAND_MS);
-            else if (mine.clearingRows().size() >= 4)
-                shake.start(com.team10.tetris.ui.ScreenShake.TETRIS_PX, com.team10.tetris.ui.ScreenShake.TETRIS_MS);
-            else shake.start(com.team10.tetris.ui.ScreenShake.CLEAR_PX, com.team10.tetris.ui.ScreenShake.CLEAR_MS);
+            shake.startForLanding(mine.clearingRows().size());
         }
         if (seenCleared >= 0 && cleared > seenCleared) {
-            if (cleared - seenCleared >= 4) glow.startTetris(); else glow.start();
+            glow.startForCleared(cleared - seenCleared);
         }
         seenLandings = landings;
         seenCleared = cleared;
