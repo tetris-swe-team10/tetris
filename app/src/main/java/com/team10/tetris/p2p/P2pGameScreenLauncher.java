@@ -43,7 +43,7 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
     public void start(ConnectionChannel channel, P2pRole role, VersusConfig config, Exit exit) {
         P2pMatch match = new P2pMatch(channel, role, config);
         match.install();
-        P2pGameView view = new P2pGameView(match, new CanvasBoardRenderer(), settings, onDisplayModeChanged,
+        P2pGameView view = new P2pGameView(match, new CanvasBoardRenderer(true), settings, onDisplayModeChanged,
                 exit::returnToLobby, exit::returnToP2pStart);
         showScreen.accept(view);
         view.requestFocus();
