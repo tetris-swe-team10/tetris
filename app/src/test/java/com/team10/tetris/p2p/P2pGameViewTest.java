@@ -690,6 +690,7 @@ class P2pGameViewTest {
                 GameSettings settings = settings();
                 P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), settings, mode -> { },
                         () -> { }, () -> { });
+                view.setScreenShake(settings::isScreenShake);
                 Scene scene = new Scene(view, 960, 640);
                 stage.setScene(scene);
                 stage.show();
@@ -744,6 +745,18 @@ class P2pGameViewTest {
                 press(scene, KeyCode.A);
                 assertEquals(before - 1, client.mySnapshot().currentBlock().col(), "바꾼 키 적용");
                 assertNull(view.lookup(".p2p-controls"));
+                var board = view.lookupAll("*").stream()
+                        .filter(node -> node instanceof javafx.scene.canvas.Canvas canvas
+                                && canvas.getWidth() == 280 && canvas.getHeight() == 560)
+                        .findFirst().orElseThrow();
+                int landings = client.myLandingCount();
+                client.handle(GameCommand.HARD_DROP);
+                assertEquals(landings + 1, client.myLandingCount(), "무삭제 착지가 발생해야 함");
+                for (int frame = 0; frame < 20; frame++) {
+                    view.advanceFrame(10);
+                    assertEquals(0.0, board.getTranslateY(), "OFF 상태에서는 착지 후에도 흔들리지 않음");
+                }
+
             } finally {
                 stage.close();
             }
