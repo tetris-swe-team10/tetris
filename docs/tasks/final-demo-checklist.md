@@ -55,7 +55,7 @@
 | 2-5 | 점수 변화가 실시간(이벤트 후 1초 이내)으로 표시됨 | R1 p7·11, F25, I26(「실시간」) | 시연 | ✅ | 매 프레임 `snapshot` 갱신 |
 | 2-6 | 삭제되는 줄을 구분할 수 있는 표시(삭제 애니메이션, 예: 흰색으로 한 번 반짝임) | R2 p3, F25, I26 | 시연 | ✅ | `LINE_CLEAR_DURATION_MS`=300 삭제 연출, `GameViewEffectsUiTest` |
 | 2-7 | 조작 없이 1초에 1칸씩 자동 낙하 | R1 p8, F25, I26 | 시연·테스트 | ✅ | `INITIAL_DROP_INTERVAL_MS`=1000(게임 시작 시) |
-| 2-8 | 일정 수 이상 블럭 생성 또는 줄 삭제 시 낙하 속도 증가 | R1 p8, F25, I26 | 시연·테스트 | ✅ | 누적 5줄마다 가속, `GameEngineTest` |
+| 2-8 | 일정 수 이상 블럭 생성 또는 줄 삭제 시 낙하 속도 증가 | R1 p8, F25, I26 | 시연·테스트 | ✅ | 누적 5줄마다 가속, `GameEngineTest`, `ScoringDifficultyTest.difficultyChangesSpeedAtFiveLinesAndKeepsTheMinimum` |
 | 2-9 | 키보드로 좌·우·아래 한 칸 이동 | R1 p8, F25, I26 | 시연 | ✅ | `GameKeyBindings` |
 | 2-10 | 시계 방향 90도 회전 | R1 p8, F25, I26 | 시연 | ✅ | `rotateClockwise` |
 | 2-11 | 한 번에 끝까지 낙하(하드 드롭) | R1 p8, F25, I26 | 시연 | ✅ | `hardDrop` |

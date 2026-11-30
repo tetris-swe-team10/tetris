@@ -31,7 +31,7 @@
 | 번호 | 확인할 것 | 상태 | main 근거 |
 | --- | --- | --- | --- |
 | 2-1~2-6 | 20×10 보드, NEXT, 점수 갱신, 삭제 줄 표시 | ✅ | `Board`, `GameView`, `CanvasBoardRenderer` |
-| 2-7~2-11 | 자동 낙하, 가속, 좌우·아래·회전·하드드롭 | ✅ | `GameEngine`, `GameEngineTest` |
+| 2-7~2-11 | 자동 낙하, 가속, 좌우·아래·회전·하드드롭 | ✅ | `GameEngine`, `GameEngineTest`, `ScoringDifficultyTest.difficultyChangesSpeedAtFiveLinesAndKeepsTheMinimum` |
 | 2-12·2-13 | 초당 3회 이하 입력 모두 반영, 지연 1초 미만 | ✅ | `GameKeyInput`, `GameLoop`, `InputPerformanceTest`, `InputLatencyUiTest` |
 | 2-14~2-16 | 일시정지·재개, 정지 중 종료 방법 | ✅ | ESC → `PauseSettingsPane` |
 | 2-17~2-21 | 7종 블록, 난이도별 I 확률(Easy +20%·Hard −20%) | ✅ | `TetrominoType`, `Difficulty`(가중치 다른 블럭 10일 때 I 12/10/8, I 확률 Easy 16.67%, Normal 14.29%, Hard 11.76%), `WeightedPieceGenerator`. #127의 실제 확률 ±20%를 PDF 예시 가중치로 되돌림(D-022, #241) |

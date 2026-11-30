@@ -11,7 +11,7 @@
 | --- | --- | --- | --- |
 | 낙하·줄 삭제 점수·동시 삭제 보너스 | `StandardScoringPolicy`, `GameEngine` | `ScoringDifficultyTest` | 이번 작업 미실행 |
 | 난이도별 I 확률·추첨 구간 | `Difficulty`, `WeightedPieceGenerator` | `ScoringDifficultyTest.actualGameGeneratorMatchesAllDifficultyDistributions`, `weightedSelectionUsesEveryIntervalBoundary` | 기존 테스트 외 RequirementScoringProbabilityTest에서 요구사항 예시 가중치(다른 블럭 10, I 12/10/8)와 확률 12/72·10/70·8/68을 독립 기대값으로 두고 실제 분포를 검증(D-022) |
-| 기본 속도와 5줄 가속 | `GameEngine` | `GameEngineTest` | 누적 줄 삭제에 따른 가속과 최소 간격 확인 |
+| 기본 속도와 5줄 가속 | `GameEngine` | `GameEngineTest`, `ScoringDifficultyTest.difficultyChangesSpeedAtFiveLinesAndKeepsTheMinimum` | 누적 5줄마다 Easy 80ms·Normal 100ms·Hard 120ms 감소 및 최소 간격 확인 |
 | 모드·난이도별 기록 | `ScoreboardManager` | `ScoreboardGroupsTest`, `ScoreboardManagerTest` | 저장 파일의 호환·오류 경로도 포함 |
 | E / L / W | `game/item/`, `GameEngine` | `SmallBombTest`, `BombFlashTest`, `LineClearItemTest`, `WeightItemTest` | 아이템 간 연동은 `ItemIntegrationTest`에서 관련 사례 선택 |
 | B / K | `Blackout`, `RotationLock`, `PenaltyController` | `BlackoutTest`, `RotationLockTest`, 관련 ViewTest | 예약·활성·종료·일시정지·고스트를 함께 고려 |
