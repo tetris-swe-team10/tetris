@@ -30,6 +30,7 @@ public final class MediaFinishClip implements FinishClip {
     private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(MediaFinishClip.class.getName());
     private static MediaPlayer sharedPlayer;
     private static Path sharedFile;
+    private static MediaFinishClip activeClip;
 
     private final StackPane view = new StackPane();
     private final MediaView mediaView = new MediaView();
@@ -100,12 +101,20 @@ public final class MediaFinishClip implements FinishClip {
     @Override
     public void play(Runnable done) {
         if (onDone != null) return;
+        MediaFinishClip previous = activeClip;
         onDone = done;
+        activeClip = this;
+        if (previous != null && previous != this) previous.skip();
+        if (activeClip != this || onDone == null) return;
         try {
             player = sharedPlayer();
             mediaView.setMediaPlayer(player);
-            player.setOnEndOfMedia(this::finish);
             MediaPlayer current = player;
+            player.setOnEndOfMedia(() -> {
+                // 재사용 플레이어의 이전 종료 알림은 새 seek/재생보다 늦게 도착할 수 있다.
+                if (player == current && !awaitingStart && lastTime.greaterThan(Duration.ZERO)
+                        && reachedEnd(current.getCurrentTime().add(Duration.millis(50)), current.getTotalDuration())) finish();
+            });
             player.setOnError(() -> { log("재생 오류", current.getError()); finish(); });
             player.setOnHalted(() -> { log("재생 중단", current.getError()); finish(); });
             view.setVisible(true);
@@ -113,18 +122,22 @@ public final class MediaFinishClip implements FinishClip {
             startWatching();
             Runnable start = () -> {
                 if (onDone == null || player != current) return;
-                current.setOnStopped(null);
+                current.setOnPaused(null);
+                // 재사용 시 EOF 상태를 지우려면 PAUSED에서 seek한 뒤 다시 재생해야 한다.
                 current.seek(Duration.ZERO);
-                awaitingStart = false;
+                current.setOnPlaying(() -> {
+                    if (onDone == null || player != current) return;
+                    current.setOnPlaying(null);
+                    awaitingStart = false;
+                });
                 current.play();
             };
             Runnable prepare = () -> {
                 if (onDone == null || player != current) return;
-                if (current.getStatus() == MediaPlayer.Status.READY || current.getStatus() == MediaPlayer.Status.STOPPED) start.run();
+                if (current.getStatus() == MediaPlayer.Status.READY || current.getStatus() == MediaPlayer.Status.PAUSED) start.run();
                 else {
-                    // stop은 비동기라 완료 전에 play하면 이전 종료 위치가 남을 수 있다.
-                    current.setOnStopped(start);
-                    current.stop();
+                    current.setOnPaused(start);
+                    current.pause();
                 }
             };
             if (current.getStatus() == MediaPlayer.Status.UNKNOWN) current.setOnReady(prepare);
@@ -220,6 +233,7 @@ public final class MediaFinishClip implements FinishClip {
         Runnable done = onDone;
         if (done == null) return;
         onDone = null;
+        if (activeClip == this) activeClip = null;
         if (watchdog != null) watchdog.stop();
         if (player != null) {
             player.setOnEndOfMedia(null);
@@ -227,6 +241,8 @@ public final class MediaFinishClip implements FinishClip {
             player.setOnHalted(null);
             player.setOnReady(null);
             player.setOnStopped(null);
+            player.setOnPlaying(null);
+            player.setOnPaused(null);
             try { player.stop(); } catch (RuntimeException ignored) { }
             player = null;
         }
