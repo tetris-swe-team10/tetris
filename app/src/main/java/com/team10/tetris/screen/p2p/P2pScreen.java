@@ -39,7 +39,9 @@ abstract class P2pScreen extends BorderPane {
             java.util.Set.of("p2p-title", "p2p-card-title", "p2p-ip", "p2p-setting-value", "p2p-player-name");
 
     private final Pane layer;
+    private final DesignStage stage = new DesignStage();
     private final List<Button> navigation = new ArrayList<>();
+    private boolean portrait;
 
     P2pScreen() {
         AppFonts.apply(this);
@@ -51,15 +53,30 @@ abstract class P2pScreen extends BorderPane {
         wall.getStyleClass().add("p2p-wall");
         Region dim = new Region();
         dim.getStyleClass().add("p2p-dim");
-        DesignStage stage = new DesignStage();
         stage.fullBleed(wall);
         stage.fullBleed(dim);
         layer = stage.layer();
         setCenter(stage);
 
+        // 창이 세로(너비 < 높이)로 바뀌면 Final v2 세로 시안(640×900) 배치로 다시 그린다.
+        javafx.beans.value.ChangeListener<Number> reshape = (observable, before, after) -> {
+            boolean wantPortrait = getWidth() > 0 && getWidth() < getHeight();
+            if (wantPortrait == portrait) return;
+            portrait = wantPortrait;
+            stage.setDesignSize(wantPortrait ? 640 : DesignStage.WIDTH, wantPortrait ? 900 : DesignStage.HEIGHT);
+            render();
+        };
+        widthProperty().addListener(reshape);
+        heightProperty().addListener(reshape);
+
         setFocusTraversable(true);
         // 버튼이 Enter·방향키를 먼저 소비하지 않도록 캡처 단계에서 처리한다.
         addEventFilter(KeyEvent.KEY_PRESSED, this::handleKey);
+    }
+
+    /** 세로 배치(Final v2, 640×900)인지. {@link #build()}가 배치를 고를 때 쓴다. */
+    protected final boolean portrait() {
+        return portrait;
     }
 
     /** 현재 상태로 화면 조각을 만든다. 버튼은 {@link #primary}/{@link #secondary}/{@link #chip}으로 만들어야 키보드 이동에 포함된다. */
@@ -111,6 +128,14 @@ abstract class P2pScreen extends BorderPane {
     /** 제목 묶음: 왼쪽 위에 제목·소제목, 오른쪽 위에 설명. */
     protected final List<Node> heading(String eyebrow, String title, String description) {
         List<Node> nodes = new ArrayList<>();
+        if (portrait) {
+            Label portraitTitle = label(title, "p2p-title");
+            portraitTitle.getStyleClass().add("p2p-title-portrait");
+            nodes.add(at(portraitTitle, 24, 20));
+            nodes.add(at(label(eyebrow, "p2p-eyebrow"), 26, 62));
+            if (!description.isEmpty()) nodes.add(at(wrapped(label(description, "p2p-description"), 592), 24, 88));
+            return nodes;
+        }
         nodes.add(at(label(title, "p2p-title"), 56, 32));
         nodes.add(at(label(eyebrow, "p2p-eyebrow"), 58, 84));
         if (!description.isEmpty()) {
@@ -126,7 +151,7 @@ abstract class P2pScreen extends BorderPane {
 
     /** 키 안내 한 줄(왼쪽 아래). */
     protected final Label guide(String text) {
-        return at(label(text, "p2p-guide"), 56, 594);
+        return portrait ? at(label(text, "p2p-guide"), 24, 852) : at(label(text, "p2p-guide"), 56, 594);
     }
 
     /** 위쪽 하이라이트 선과 네 모서리 리벳이 있는 어두운 판. */
@@ -179,6 +204,12 @@ abstract class P2pScreen extends BorderPane {
         button.setOnAction(event -> action.run());
         navigation.add(button);
         return button;
+    }
+
+    protected static Label wrapped(Label label, double width) {
+        label.setWrapText(true);
+        label.setPrefWidth(width);
+        return label;
     }
 
     protected static Label label(String text, String styleClass) {

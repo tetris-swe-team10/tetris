@@ -19,6 +19,7 @@
 .p2p-screen .p2p-dim { -fx-background-color: rgba(18, 12, 10, 0.66); }
 
 .p2p-title { -fx-text-fill: #f2e6d0; -fx-font-size: 38px; }
+.p2p-title.p2p-title-portrait { -fx-font-size: 30px; }
 .p2p-eyebrow { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
 .p2p-description { -fx-text-fill: #b8a890; -fx-font-size: 14px; }
 .p2p-guide { -fx-text-fill: #b8a890; -fx-font-size: 13px; -fx-font-weight: bold; }

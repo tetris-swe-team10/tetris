@@ -130,6 +130,46 @@ class P2pConnectScreenTest {
     }
 
     @Test
+    void portraitWindowStacksTheChoiceCardsAndTheClientPanels() throws Exception {
+        try { Platform.startup(() -> Platform.setImplicitExit(false)); } catch (IllegalStateException ready) { }
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            Stage stage = new Stage();
+            try {
+                P2pConnectFlow flow = new P2pConnectFlow(new FakeConnector());
+                P2pConnectScreen screen = new P2pConnectScreen(flow, () -> { });
+                Scene scene = new Scene(screen, 640, 900);
+                stage.setScene(scene);
+                stage.show();
+                settle(scene);
+                var cards = new java.util.ArrayList<>(screen.lookupAll(".p2p-card"));
+                assertEquals(2, cards.size());
+                var first = cards.get(0).localToScene(cards.get(0).getLayoutBounds());
+                var second = cards.get(1).localToScene(cards.get(1).getLayoutBounds());
+                assertTrue(second.getMinY() >= first.getMaxY(), "세로 창에서는 서버·클라이언트 카드가 위아래로 쌓인다");
+                assertTrue(first.getWidth() > 500, "카드가 화면 너비를 쓴다: " + first);
+
+                flow.chooseClient();
+                settle(scene);
+                var panels = new java.util.ArrayList<>(screen.lookupAll(".p2p-card"));
+                assertEquals(2, panels.size(), "접속 입력 판과 연결 상태 판");
+                var input = panels.get(0).localToScene(panels.get(0).getLayoutBounds());
+                var status = panels.get(1).localToScene(panels.get(1).getLayoutBounds());
+                assertTrue(status.getMinY() >= input.getMaxY(), "연결 상태 판이 입력 판 아래에 있다");
+                capture(scene, "client-640x900");
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                stage.close();
+                done.countDown();
+            }
+        });
+        assertTrue(done.await(60, TimeUnit.SECONDS));
+        if (failure.get() != null) throw new AssertionError(failure.get());
+    }
+
+    @Test
     void keyboardWalksThroughConnectScreens() throws Exception {
         try { Platform.startup(() -> Platform.setImplicitExit(false)); } catch (IllegalStateException ready) { }
         CountDownLatch done = new CountDownLatch(1);

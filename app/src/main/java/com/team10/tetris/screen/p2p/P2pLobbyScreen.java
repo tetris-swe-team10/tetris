@@ -114,6 +114,7 @@ public final class P2pLobbyScreen extends P2pScreen {
     }
 
     private Pane settingsPanel(boolean server) {
+        if (portrait()) return portraitSettingsPanel(server);
         Pane panel = at(panel(440, 372), 56, 124);
         panel.getChildren().add(at(label("대전 방식 (서버가 선택)", "p2p-card-overline"), 22, 20));
         if (server) {
@@ -154,7 +155,48 @@ public final class P2pLobbyScreen extends P2pScreen {
         return panel;
     }
 
+    /** 세로 시안(I-P12·13): 592×400 대전 설정 판. 클라이언트는 같은 칩이 흐리게 보이고 누를 수 없다. */
+    private Pane portraitSettingsPanel(boolean server) {
+        Pane panel = at(panel(592, 400), 24, 116);
+        panel.getChildren().add(at(label("대전 방식 (서버가 선택)", "p2p-card-overline"), 24, 22));
+        double x = 24;
+        for (VersusRule rule : VersusRule.values()) {
+            String text = rule == VersusRule.TIME_LIMIT
+                    ? rule.label() + " " + VersusConfig.DEFAULT_TIME_LIMIT_SECONDS + "초" : rule.label();
+            boolean selected = rule == flow.config().rule();
+            double width = rule == VersusRule.TIME_LIMIT ? 150 : 96;
+            Button chip = chip((selected ? "● " : "") + text, selected, () -> flow.selectRule(rule));
+            chip.setUserData(text);
+            chip.setDisable(!server);
+            panel.getChildren().add(place(chip, x, 48, width, 34));
+            x += width + 8;
+        }
+        panel.getChildren().add(at(label("난이도 (두 사람 동일)", "p2p-card-overline"), 24, 106));
+        x = 24;
+        for (Difficulty difficulty : Difficulty.values()) {
+            boolean selected = difficulty == flow.config().difficulty();
+            Button chip = chip((selected ? "● " : "") + difficulty.toString().toUpperCase(), selected,
+                    () -> flow.selectDifficulty(difficulty));
+            chip.setDisable(!server);
+            panel.getChildren().add(place(chip, x, 132, 96, 34));
+            x += 104;
+        }
+        Region divider = place(new Region(), 24, 190, 544, 1);
+        divider.getStyleClass().add("p2p-divider");
+        panel.getChildren().addAll(divider, at(label("현재 설정", "p2p-card-overline"), 24, 206));
+        panel.getChildren().add(at(label(describe(flow.config()), "p2p-setting-value"), 24, 228));
+        panel.getChildren().add(at(wrap(label(server ? "클라이언트에는 서버가 바꾼 설정이 바로 반영됩니다."
+                : "서버가 바꾸면 여기에 바로 반영됩니다.", "p2p-help"), 544), 24, 270));
+        String readyText = !flow.peerInLobby() ? "상대를 기다리는 중" : flow.myReady() ? "준비 취소" : "게임 시작 준비";
+        readyButton = primary(readyText, flow::toggleReady);
+        readyButton.setDisable(!flow.canToggleReady());
+        panel.getChildren().add(place(readyButton, 24, 328, 396, 48));
+        panel.getChildren().add(place(secondary("나가기", this::goBack), 432, 328, 136, 48));
+        return panel;
+    }
+
     private Pane playersPanel(boolean server) {
+        if (portrait()) return portraitPlayersPanel(server);
         Pane panel = at(panel(388, 372), 516, 124);
         panel.getChildren().add(at(label("준비 상태", "p2p-card-overline"), 22, 20));
         panel.getChildren().add(playerRow((session == null ? "나" : session.myName()) + " (" + (server ? "서버" : "클라이언트") + ")", server ? "S" : "C",
@@ -174,6 +216,38 @@ public final class P2pLobbyScreen extends P2pScreen {
         }
         panel.getChildren().add(at(wrap(label("상대가 결과 화면에 있으면 '돌아오는 중'으로 표시되고 준비가 잠깁니다.", "p2p-help-small"), 340), 22, 326));
         return panel;
+    }
+
+    /** 세로 시안: 592×284 준비 상태 판. 두 사람이 한 줄에 나란히, 아이콘 칸 없이. */
+    private Pane portraitPlayersPanel(boolean server) {
+        Pane panel = at(panel(592, 284), 24, 528);
+        panel.getChildren().add(at(label("준비 상태", "p2p-card-overline"), 24, 22));
+        panel.getChildren().add(portraitPlayerRow("나 (" + (server ? "서버" : "클라이언트") + ")",
+                flow.myReady() ? "준비 완료" : "대기 중", flow.myReady(), 24));
+        panel.getChildren().add(portraitPlayerRow("상대 (" + (server ? "클라이언트" : "서버") + ")",
+                !flow.peerInLobby() ? "돌아오는 중" : flow.peerReady() ? "준비 완료" : "대기 중",
+                flow.peerInLobby() && flow.peerReady(), 304));
+        latencyLabel = pill(latencyText(flow.latencyMs()), flow.lagging() ? "lag" : "ok");
+        panel.getChildren().add(at(latencyLabel, 24, 140));
+        if (flow.lagging()) {
+            Region box = place(new Region(), 24, 184, 544, 48);
+            box.getStyleClass().add("p2p-lag-box");
+            Label warning = label("연결이 느립니다. 네트워크 상태를 확인하세요.", "p2p-notice");
+            warning.getStyleClass().addAll("error", "lag");
+            wrap(warning, 520);
+            panel.getChildren().addAll(box, at(warning, 36, 200));
+        }
+        panel.getChildren().add(at(wrap(label("상대가 결과 화면에 있으면 '돌아오는 중'으로 표시되고 준비가 잠깁니다.", "p2p-help-small"), 544), 24, 248));
+        return panel;
+    }
+
+    private Pane portraitPlayerRow(String name, String state, boolean ready, double x) {
+        Pane row = place(new Pane(), x, 52, 264, 72);
+        row.getStyleClass().addAll("p2p-player-row", ready ? "ready" : "waiting");
+        Label title = at(label(name, "p2p-player-name"), 10, 14);
+        Label status = at(label(state, ready ? "p2p-player-ready" : "p2p-player-wait"), 10, 40);
+        row.getChildren().addAll(title, status);
+        return row;
     }
 
     private Pane playerRow(String name, String icon, String state, boolean ready, double y) {
