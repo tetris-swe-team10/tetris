@@ -239,6 +239,7 @@ public final class AppController {
     private void showMultiLobby(ConnectionChannel channel, int myId, MultiServer server) {
         MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
                 settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume)
+                .withScreenShake(settings::isScreenShake).withAttackVolume(settings::getAttackVolume)
                 .withCharacterSkin(() -> com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
         MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
         launcher.withDemoMode(settings::isDemoMode);

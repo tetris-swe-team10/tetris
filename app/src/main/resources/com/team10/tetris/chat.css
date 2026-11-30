@@ -7,8 +7,8 @@
     -fx-background-radius: 4;
 }
 .chat-line { -fx-font-family: "Noto Sans KR"; -fx-font-size: 13px; -fx-text-fill: #f2e6d0; }
-.chat-mine { -fx-text-fill: #e0b060; }
-.chat-theirs { -fx-text-fill: #f2e6d0; }
+.chat-panel .chat-line.chat-mine { -fx-text-fill: #e0b060; }
+.chat-panel .chat-line.chat-theirs { -fx-text-fill: #f2e6d0; }
 .chat-hint { -fx-font-family: "Noto Sans KR"; -fx-font-size: 12px; -fx-text-fill: #b8a890; }
 .chat-hint-error { -fx-text-fill: #ff8a78; }
 .chat-input {
