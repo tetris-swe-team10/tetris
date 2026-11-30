@@ -36,6 +36,8 @@ public class GameView extends BorderPane {
     private static final double V13_WIDTH = 1180, V13_HEIGHT = 750;
     private static final double PORTRAIT_WIDTH = 640, PORTRAIT_HEIGHT = 900;
     private static final double PORTRAIT_SCALE = 0.7125;
+    /** 세로 시안(I-P2)의 보드: 가로 보드(344×664 틀, 320×640 칸)를 이 배율로 줄이면 300×580 틀, 280×560 칸이 된다. */
+    private static final double PORTRAIT_BOARD_SCALE = 0.875;
     private static final double GAUGE_INNER = 317;
     private final java.util.List<Spot> spots = new java.util.ArrayList<>();
     private record Spot(Node node, double landscapeX, double landscapeY, double portraitX, double portraitY,
@@ -44,6 +46,11 @@ public class GameView extends BorderPane {
     private boolean portrait;
     private boolean orientationApplied;
     private Pane itemPanel;
+    private javafx.scene.image.ImageView logoView;
+    private Pane scorePanel, linesPanel, levelPanel, nextPanel, modePanel;
+    private Label linesCaption;
+    private final Label portraitLevel = new Label();
+    private final java.util.List<Node> portraitPlain = new java.util.ArrayList<>();
     private final Label speedLabel = new Label();
     private final Region statusDot = new Region();
     private static final int TIMER_STEP_MS = 50;
@@ -133,14 +140,16 @@ public class GameView extends BorderPane {
         logo.setPreserveRatio(true);
         logo.setMouseTransparent(true);
         logo.relocate(60, 22);
+        logoView = logo;
 
         scoreLabel.getStyleClass().add("v13-num-big");
         scoreLabel.relocate(20, 34);
-        Pane scorePanel = panel(60, 124, 320, 122, text("SCORE", "v13-cap", 20, 16), scoreLabel);
+        scorePanel = panel(60, 124, 320, 122, text("SCORE", "v13-cap", 20, 16), scoreLabel);
 
         linesLabel.getStyleClass().add("v13-num-mid");
         linesLabel.relocate(18, 30);
-        Pane linesPanel = panel(60, 262, 150, 104, text("LINES", "v13-cap", 18, 14), linesLabel);
+        linesCaption = text("LINES", "v13-cap", 18, 14);
+        linesPanel = panel(60, 262, 150, 104, linesCaption, linesLabel);
 
         difficultyLabel.setId("current-difficulty");
         difficultyLabel.getStyleClass().add("v13-head");
@@ -148,7 +157,7 @@ public class GameView extends BorderPane {
         speedLabel.setId("current-speed");
         speedLabel.getStyleClass().add("v13-dim");
         speedLabel.relocate(18, 70);
-        Pane levelPanel = panel(222, 262, 158, 104, text("LEVEL", "v13-cap", 18, 14), difficultyLabel, speedLabel);
+        levelPanel = panel(222, 262, 158, 104, text("LEVEL", "v13-cap", 18, 14), difficultyLabel, speedLabel);
 
         speedGauge.getStyleClass().add("game-gauge");
         speedGauge.setPrefSize(16, 320);
@@ -197,7 +206,7 @@ public class GameView extends BorderPane {
 
         nextCanvas.relocate(93, 21);
         nextCanvas.setClip(new javafx.scene.shape.Rectangle(130, 124));
-        Pane nextPanel = panel(800, 40, 320, 150, text("NEXT", "v13-cap", 18, 14), nextCanvas);
+        nextPanel = panel(800, 40, 320, 150, text("NEXT", "v13-cap", 18, 14), nextCanvas);
 
         modeLabel.setId("current-mode");
         modeLabel.getStyleClass().add("v13-head");
@@ -209,7 +218,7 @@ public class GameView extends BorderPane {
         statusDot.setMinSize(10, 10);
         statusDot.setMaxSize(10, 10);
         statusDot.relocate(188, 47);
-        Pane modePanel = panel(800, 372, 320, 96, text("모드", "v13-sub", 20, 16), modeLabel,
+        modePanel = panel(800, 372, 320, 96, text("모드", "v13-sub", 20, 16), modeLabel,
                 text("상태", "v13-sub", 188, 16), statusDot, statusLabel);
 
         itemLabel.setId("next-item-description");
@@ -260,23 +269,30 @@ public class GameView extends BorderPane {
         designStage.fullBleed(sky);
         designStage.fullBleed(wall);
         designStage.fullBleed(dim);
-        designStage.layer(logo, scorePanel, linesPanel, levelPanel, speedGauge,
+        portraitLevel.getStyleClass().add("v13-dim");
+        portraitLevel.setVisible(false);
+        portraitLevel.relocate(40, 108);
+        designStage.layer(logo, scorePanel, linesPanel, levelPanel, portraitLevel, speedGauge,
                 speedCaption, frame, well, boardCanvas, crenels[0], crenels[1], crenels[2], crenels[3], crenels[4],
                 crenels[5], crenels[6], crenels[7], nextPanel, modePanel, itemPanel, penaltyLabel,
                 resultButton, settingsButton, escKey, escHint, demoLabel);
-        double s = PORTRAIT_SCALE;
-        spot(logo, 24, 22);
-        spot(scorePanel, 388, 110, s, 320, 122); spot(linesPanel, 388, 209, s, 150, 104);
-        spot(levelPanel, 502.875, 209, s, 158, 104);
-        spot(speedGauge, 370, 454); spot(speedCaption, 366, 778);
-        spot(frame, 24, 110); spot(well, 36, 122); spot(boardCanvas, 36, 122);
-        for (int i = 0; i < crenels.length; i++) spot(crenels[i], 28 + 42 * i, 114);
-        spot(nextPanel, 388, 295, s, 320, 150);
-        spot(modePanel, 388, 421, s, 320, 96); spot(itemPanel, 388, 505, s, 320, 104);
-        spot(demoLabel, 388, 603, s, 320, 50);
-        spot(penaltyLabel, 96, 736);
-        spot(resultButton, 24, 790); spot(settingsButton, 202, 790);
-        spot(escKey, 24, 852); spot(escHint, 76, 858);
+        // 세로 배치(Final v2 I-P2, 640×900): 판 없이 글자만 놓은 점수·줄 수, 300×580 보드 틀, 오른쪽에 NEXT·모드·속도 막대.
+        double s = PORTRAIT_SCALE, b = PORTRAIT_BOARD_SCALE;
+        spot(scorePanel, 20, 12);
+        spot(linesPanel, 380, 12);
+        spot(speedGauge, 349, 390); spot(speedCaption, 310, 724);
+        spot(frame, 40, 140, b, 344, 664);
+        spot(well, 50, 150, b, 320, 640);
+        spot(boardCanvas, 50, 150, b, 320, 640);
+        for (int i = 0; i < crenels.length; i++) spot(crenels[i], 43.5 + 36.75 * i, 143.5, b, 39, 5);
+        spot(nextPanel, 372, 126);
+        spot(modePanel, 372, 366);
+        spot(itemPanel, 372, 470, s, 320, 104);
+        spot(demoLabel, 372, 590, s, 320, 50);
+        spot(penaltyLabel, 400, 650);
+        spot(resultButton, 40, 744); spot(settingsButton, 330, 744);
+        spot(escKey, 40, 812); spot(escHint, 92, 818);
+        portraitPlain.addAll(java.util.List.of(scorePanel, linesPanel, nextPanel, modePanel, itemPanel));
         applyV13Fonts(designStage);
         setCenter(designStage);
         applyOrientation();
@@ -471,10 +487,51 @@ public class GameView extends BorderPane {
             spot.node.setLayoutY(y - spot.height * (1 - scale) / 2);
         }
         for (Button button : new Button[] {resultButton, settingsButton}) {
-            double width = portrait ? 166 : 154;
-            button.setPrefSize(width, 48);
-            button.setMinSize(width, 48);
-            button.setMaxSize(width, 48);
+            double width = portrait ? 270 : 154, height = portrait ? 44 : 48;
+            button.setPrefSize(width, height);
+            button.setMinSize(width, height);
+            button.setMaxSize(width, height);
+        }
+        applyPortraitDetails();
+    }
+
+    /** 세로 시안에서만 달라지는 안쪽 배치: 판 모양 없애기, 줄 수 오른쪽 맞춤, NEXT 칸 크기, 모드·상태 줄. */
+    private void applyPortraitDetails() {
+        logoView.setVisible(!portrait);
+        levelPanel.setVisible(!portrait);
+        portraitLevel.setVisible(portrait);
+        for (Node panel : portraitPlain) {
+            if (portrait) { if (!panel.getStyleClass().contains("portrait-plain")) panel.getStyleClass().add("portrait-plain"); }
+            else panel.getStyleClass().remove("portrait-plain");
+        }
+        if (portrait) {
+            scoreLabel.relocate(20, 32);
+            linesCaption.setPrefWidth(220);
+            linesCaption.setAlignment(Pos.TOP_RIGHT);
+            linesCaption.relocate(0, 16);
+            linesLabel.setPrefWidth(220);
+            linesLabel.setAlignment(Pos.TOP_RIGHT);
+            linesLabel.relocate(0, 32);
+            // NEXT: 130×130 그림 칸을 84×84로 줄여 (18,38)에 놓는다
+            double shrink = 84.0 / 130;
+            nextCanvas.setScaleX(shrink);
+            nextCanvas.setScaleY(shrink);
+            nextCanvas.relocate(18 - 130 * (1 - shrink) / 2, 38 - 130 * (1 - shrink) / 2);
+            statusDot.relocate(20, 72);
+            statusLabel.relocate(36, 66);
+        } else {
+            scoreLabel.relocate(20, 34);
+            linesCaption.setPrefWidth(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            linesCaption.setAlignment(Pos.TOP_LEFT);
+            linesCaption.relocate(18, 14);
+            linesLabel.setPrefWidth(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            linesLabel.setAlignment(Pos.TOP_LEFT);
+            linesLabel.relocate(18, 30);
+            nextCanvas.setScaleX(1);
+            nextCanvas.setScaleY(1);
+            nextCanvas.relocate(93, 21);
+            statusDot.relocate(188, 47);
+            statusLabel.relocate(204, 34);
         }
     }
 
@@ -581,6 +638,7 @@ public class GameView extends BorderPane {
         String speedName = gameSettings == null ? "보통" : gameSettings.getDropSpeed().label();
         difficultyLabel.setText(engine.getConfig().difficulty().toString().toUpperCase());
         speedLabel.setText(speedName + " 속도");
+        portraitLevel.setText(difficultyLabel.getText() + " · " + speedLabel.getText());
         modeLabel.setText(engine.getConfig().mode() + " 모드");
         double progress = 1.0 - (double) (snapshot.dropIntervalMs() - 200) / (GameEngine.INITIAL_DROP_INTERVAL_MS - 200);
         speedFill.setPrefSize(10, (GAUGE_INNER - 1) * Math.max(0.03, Math.min(1.0, progress)));

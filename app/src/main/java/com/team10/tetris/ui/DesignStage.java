@@ -66,9 +66,11 @@ public final class DesignStage extends Pane {
             layer.resize(designWidth, designHeight);
             layer.setScaleX(scale);
             layer.setScaleY(scale);
-            // 크기 조절은 중심 기준이라 왼쪽 위 모서리가 맞도록 옮긴다.
-            layer.setLayoutX(-designWidth * (1 - scale) / 2);
-            layer.setLayoutY(-designHeight * (1 - scale) / 2);
+            // 크기 조절은 중심 기준이라 왼쪽 위 모서리가 맞도록 옮기고, 창과 시안의 가로세로 비율이 달라 남는 쪽은 양쪽에 똑같이 나눠 가운데에 놓는다.
+            double spareX = Math.max(0, getWidth() - designWidth * scale);
+            double spareY = Math.max(0, getHeight() - designHeight * scale);
+            layer.setLayoutX(spareX / 2 - designWidth * (1 - scale) / 2);
+            layer.setLayoutY(spareY / 2 - designHeight * (1 - scale) / 2);
         }
     }
 }
