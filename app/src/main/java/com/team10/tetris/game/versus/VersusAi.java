@@ -21,6 +21,8 @@ public final class VersusAi {
     private boolean planned;
     private int rotationsLeft, targetCol, actions, lastRow = Integer.MAX_VALUE;
     private TetrominoType lastType;
+    /** 이 블록은 쌓인 블록에 막혀 엔진이 회전을 거부했다. 회전 없이 놓을 곳으로 다시 계획한다. */
+    private boolean rotationBlocked;
 
     public VersusAi(PlayerSide side, AiLevel level, Random random) {
         this.side = Objects.requireNonNull(side);
@@ -45,12 +47,20 @@ public final class VersusAi {
         PieceSnapshot piece = snapshot.currentBlock();
         if (snapshot.state() != GameState.PLAYING || piece == null) return;
         if (piece.type() == null) { match.handle(side, GameCommand.HARD_DROP); planned = false; return; }
-        if (!planned || piece.type() != lastType || piece.row() < lastRow) plan(snapshot);
+        boolean newPiece = piece.type() != lastType || piece.row() < lastRow;
+        if (newPiece) rotationBlocked = false;
+        if (!planned || newPiece) plan(snapshot);
         lastType = piece.type();
         lastRow = piece.row();
         if (rotationsLeft > 0 && actions++ < MAX_ACTIONS_PER_PIECE) {
             rotationsLeft--;
             match.handle(side, GameCommand.ROTATE);
+            // 엔진이 회전을 거부해 모양이 그대로면, 원래 계획의 열로 가지 말고 실제 모양으로 다시 계획한다.
+            PieceSnapshot rotated = match.snapshot(side).currentBlock();
+            if (rotated != null && rotated.shape().equals(piece.shape())) {
+                rotationBlocked = true;
+                planned = false;
+            }
         } else if (piece.col() < targetCol && actions++ < MAX_ACTIONS_PER_PIECE) {
             match.handle(side, GameCommand.RIGHT);
         } else if (piece.col() > targetCol && actions++ < MAX_ACTIONS_PER_PIECE) {
@@ -66,6 +76,10 @@ public final class VersusAi {
         planned = true;
         actions = 0;
         if (plans.isEmpty()) { rotationsLeft = 0; targetCol = snapshot.currentBlock().col(); return; }
+        if (rotationBlocked) {
+            plans = plans.stream().filter(plan -> plan.rotations() == 0).toList();
+            if (plans.isEmpty()) { rotationsLeft = 0; targetCol = snapshot.currentBlock().col(); return; }
+        }
         int pick = random.nextDouble() < level.mistakeChance() ? random.nextInt(Math.min(3, plans.size())) : 0;
         rotationsLeft = plans.get(pick).rotations();
         targetCol = plans.get(pick).col();

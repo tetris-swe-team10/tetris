@@ -155,15 +155,17 @@ public final class AppController {
     }
 
     private StartScreen createStartScreen() {
-        return new StartScreen(Map.of(
+        StartScreen[] self = new StartScreen[1];
+        self[0] = new StartScreen(Map.of(
                 StartMenuAction.START_GAME, this::showModeSelection,
                 StartMenuAction.LOCAL_VERSUS, this::showVersusSelection,
                 StartMenuAction.P2P_VERSUS, this::showP2pConnect,
-                StartMenuAction.AI_VERSUS, this::showAiVersusSelection,
+                StartMenuAction.AI_VERSUS, () -> self[0].openAiDialog(this::showAiVersus),
                 StartMenuAction.OPEN_SETTINGS, this::showSettingsScreen,
                 StartMenuAction.OPEN_SHOP, this::showShop,
                 StartMenuAction.OPEN_SCOREBOARD, this::showScoreboard,
                 StartMenuAction.EXIT, Platform::exit), MenuKeyBindings.defaults());
+        return self[0];
     }
 
     private void showStartMenu() {
@@ -259,21 +261,6 @@ public final class AppController {
         }, this::showStartMenu, settings.getDifficulty());
         showScreen(view);
         view.requestMenuFocus();
-    }
-
-    private void showAiVersusSelection() {
-        var dialog = new ChoiceDialog<>(AiLevel.NORMAL, AiLevel.values());
-        dialog.initOwner(stage); dialog.setTitle("AI 대전"); dialog.setHeaderText("AI 난이도를 선택하세요. 플레이어 1이 사람, 플레이어 2가 AI입니다.");
-        styleDialog(dialog.getDialogPane(), "difficulty-dialog");
-        dialog.showAndWait().ifPresent(this::showAiVersus);
-    }
-
-    /** 난이도 선택 같은 작은 대화상자를 게임 테마(dialog.css)로 꾸민다. */
-    private static void styleDialog(DialogPane pane, String extraClass) {
-        pane.getStylesheets().add(java.util.Objects.requireNonNull(
-                AppController.class.getResource("/com/team10/tetris/dialog.css")).toExternalForm());
-        pane.getStyleClass().addAll("tetris-dialog", extraClass);
-        com.team10.tetris.ui.AppFonts.apply(pane);
     }
 
     private void showAiVersus(AiLevel level) {

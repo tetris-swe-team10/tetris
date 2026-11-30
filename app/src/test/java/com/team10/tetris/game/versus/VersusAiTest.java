@@ -70,4 +70,52 @@ class VersusAiTest {
         assertEquals(before, match.snapshot(PlayerSide.PLAYER2).score());
         assertEquals(List.of(GameCommand.values()).size(), GameCommand.values().length);
     }
+
+    /** 진짜 대전은 그대로 두고, 회전 명령만 버려서 「쌓인 블록에 막혀 엔진이 회전을 거부한」 상황을 만든다. */
+    private static final class RefusesToRotate implements VersusMatch {
+        private final LocalVersusMatch real;
+        RefusesToRotate(LocalVersusMatch real) { this.real = real; }
+        @Override public VersusConfig config() { return real.config(); }
+        @Override public void handle(PlayerSide player, GameCommand command) {
+            if (command != GameCommand.ROTATE) real.handle(player, command);
+        }
+        @Override public void advance(int elapsedMs) { real.advance(elapsedMs); }
+        @Override public com.team10.tetris.game.GameSnapshot snapshot(PlayerSide player) { return real.snapshot(player); }
+        @Override public long remainingTimeMs() { return real.remainingTimeMs(); }
+        @Override public java.util.Optional<VersusResult> result() { return real.result(); }
+        @Override public void pause() { real.pause(); }
+        @Override public void resume() { real.resume(); }
+    }
+
+    private static int filledCells(com.team10.tetris.game.GameSnapshot snapshot) {
+        return (int) snapshot.cells().stream().flatMap(List::stream).filter(v -> v != 0).count();
+    }
+
+    /** 회전이 막히면 원래 계획의 열로 가지 않고, 실제 모양(회전 없음)으로 놓을 수 있는 가장 좋은 열로 바꾼다. */
+    @Test void replansWithTheRealShapeWhenTheEngineRefusesToRotate() {
+        Board board = new Board();
+        for (int row = Board.HEIGHT - 2; row < Board.HEIGHT; row++)
+            for (int col = 0; col < Board.WIDTH - 1; col++) board.setCell(row, col, 1);
+        GameEngine second = new GameEngine(board, new Tetromino(TetrominoType.I, 0, 3));
+        LocalVersusMatch real = new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL),
+                new GameEngine(new GameConfig(GameMode.NORMAL, Difficulty.NORMAL)), second);
+        var before = real.snapshot(PlayerSide.PLAYER2);
+        var plans = PlacementPlanner.candidates(before);
+        assertEquals(1, plans.get(0).rotations(), "처음 계획은 세로로 세워 오른쪽 구멍에 넣는 것");
+        int expectedColumn = plans.stream().filter(p -> p.rotations() == 0).findFirst().orElseThrow().col();
+        assertNotEquals(plans.get(0).col(), expectedColumn);
+
+        VersusAi ai = new VersusAi(PlayerSide.PLAYER2, AiLevel.HARD, new Random(1));
+        VersusMatch noRotate = new RefusesToRotate(real);
+        int cellsBefore = filledCells(before);
+        for (int t = 0; t < 5_000 && filledCells(real.snapshot(PlayerSide.PLAYER2)) == cellsBefore; t += 10) {
+            ai.update(10, noRotate);
+        }
+        var after = real.snapshot(PlayerSide.PLAYER2);
+        assertEquals(cellsBefore + 4, filledCells(after), "블록이 놓였다");
+        int leftmost = Board.WIDTH;
+        for (int r = 0; r < Board.HEIGHT - 2; r++)
+            for (int c = 0; c < Board.WIDTH; c++) if (after.cells().get(r).get(c) != 0) leftmost = Math.min(leftmost, c);
+        assertEquals(expectedColumn, leftmost, "회전이 막힌 블록은 회전하지 않은 모양에 맞는 열에 놓인다");
+    }
 }

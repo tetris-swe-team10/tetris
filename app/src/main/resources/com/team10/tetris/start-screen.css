@@ -41,3 +41,44 @@
 .start-screen .menu-button:disabled {
     -fx-opacity: 0.45;
 }
+
+/* AI 대전: 메뉴의 작은 버튼(Final v2 J1)과 난이도 선택 카드(J2) */
+.start-screen .menu-button-sub {
+    -fx-font-size: 15px;
+    -fx-text-fill: #cdbba0;
+    -fx-background-color: #231b17;
+    -fx-border-color: #4a3b30;
+}
+.start-screen .menu-button-sub:selected {
+    -fx-background-color: #8e2418;
+    -fx-border-color: #e0b060;
+    -fx-text-fill: #f2e6d0;
+}
+.start-screen .ai-dialog {
+    -fx-background-color: #1a1411;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.6), 18, 0, 0, 8);
+}
+.start-screen .ai-eyebrow { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
+.start-screen .ai-title { -fx-text-fill: #f2e6d0; -fx-font-size: 26px; }
+.start-screen .ai-sub, .start-screen .ai-description { -fx-text-fill: #b8a890; -fx-font-size: 13px; }
+.start-screen .ai-level, .start-screen .ai-action {
+    -fx-alignment: center;
+    -fx-background-color: #2a211c;
+    -fx-background-radius: 3;
+    -fx-border-color: #6a5240;
+    -fx-border-width: 1;
+    -fx-border-radius: 3;
+    -fx-cursor: hand;
+    -fx-padding: 0;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 16px;
+}
+.start-screen .ai-level:selected, .start-screen .ai-primary {
+    -fx-background-color: #8e2418;
+    -fx-border-color: #e0b060;
+}
+.start-screen .ai-level:focused, .start-screen .ai-action:focused { -fx-border-color: #e0b060; -fx-border-width: 2; }
