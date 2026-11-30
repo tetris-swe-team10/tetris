@@ -55,12 +55,13 @@ class CharacterShopUiTest {
                 var engine = new GameEngine(GameConfig.DEFAULT); var game = new GameView(engine, settings);
                 scene.setRoot(game); game.applyCss(); game.layout();
                 var effect = (CharacterCutIn) game.lookup("#four-line-character");
+                effect.setVolumeSupplier(() -> 0);
                 assertNotNull(effect.getImage()); assertFalse(effect.getImage().isError());
                 assertTrue(effect.getImage().getUrl().endsWith("/" + id + ".png"));
                 clear(engine, game, 4); assertTrue(effect.isVisible()); effect.advance(350);
                 assertEquals(0, effect.getTranslateX(), 1e-9);
                 capture(scene, "character-" + id + ".png");
-                effect.advance(2350); assertFalse(effect.isVisible());
+                effect.advance(effect.holdDurationMs() + CharacterCutIn.SLIDE_MS); assertFalse(effect.isVisible());
                 scene.setRoot(shop);
             }
             assertEquals(0, settings.getProfile().points());
@@ -98,12 +99,16 @@ class CharacterShopUiTest {
             }
         });
     }
-    @Test void defaultHasNoFreeLeviAndAccumulatedLinesDoNotTrigger() throws Exception {
+    @Test void defaultUsesLeviAndAccumulatedLinesDoNotTrigger() throws Exception {
         fx(() -> {
             var settings = new GameSettings(new SettingsManager(dir.resolve("settings.properties")));
             var engine = new GameEngine(GameConfig.DEFAULT); var view = new GameView(engine, settings);
             var effect = (CharacterCutIn) view.lookup("#four-line-character");
-            clear(engine, view, 4); assertFalse(effect.isVisible()); assertNull(effect.getImage());
+            effect.setVolumeSupplier(() -> 0);
+            clear(engine, view, 4); assertTrue(effect.isVisible());
+            assertTrue(effect.getImage().getUrl().endsWith("levi.png"));
+            assertEquals(2824, effect.holdDurationMs(), "기본 캐릭터도 리바이 대사와 연결된다");
+            effect.dismiss();
             view.setSkin(SkinCatalog.find("annie").orElseThrow());
             clear(engine, view, 2); assertFalse(effect.isVisible());
             clear(engine, view, 2); assertFalse(effect.isVisible(), "Two separate doubles must not count as one Tetris");

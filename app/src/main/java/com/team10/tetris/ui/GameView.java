@@ -96,6 +96,7 @@ public class GameView extends BorderPane {
         this.engine = engine;
         controller = new GameController(engine);
         characterCutIn = new CharacterCutIn();
+        characterCutIn.setVolumeSupplier(() -> gameSettings == null ? 100 : gameSettings.getEffectVolume());
         getStyleClass().add("game-screen");
         getStylesheets().add(java.util.Objects.requireNonNull(
                 GameView.class.getResource("/com/team10/tetris/game-screen.css")).toExternalForm());
@@ -107,7 +108,7 @@ public class GameView extends BorderPane {
         holdCanvas = hud.holdCanvas;
         resultButton = hud.resultButton;
         settingsButton = hud.settingsButton;
-        characterLayer = stage.layer(characterCutIn);
+        characterLayer = stage.clippedLayer(characterCutIn);
         characterLayer.setMouseTransparent(true);
         applyV13Fonts(stage);
         setCenter(stage);
@@ -154,6 +155,10 @@ public class GameView extends BorderPane {
                 (observable, oldScene, newScene) -> {
                     if (newScene == null) {
                         gameLoop.stop();
+                        if (characterCutIn != null) {
+                            if (settingsOpen) characterCutIn.setPlaybackPaused(true);
+                            else characterCutIn.stopVoice();
+                        }
                     } else {
                         gameLoop.resetClock();
 
@@ -227,12 +232,20 @@ public class GameView extends BorderPane {
         onMainMenuRequested = callback;
     }
 
+    /** 설정 화면에서 게임을 떠날 때도 일시정지한 음성을 해제한다. */
+    public void exitToMainMenu() {
+        settingsOpen = false;
+        gameLoop.stop();
+        if (characterCutIn != null) characterCutIn.dismiss();
+        if (onMainMenuRequested != null) onMainMenuRequested.run();
+    }
+
     private void openPauseMenu() {
         if (engine.isGameOver() || settingsOpen || modal != null) return;
         showModal(V13Modal.pause(() -> closeModal(true), () -> { closeModal(false); requestSettings(); },
                 () -> {
                     closeModal(onMainMenuRequested == null);
-                    if (onMainMenuRequested != null) onMainMenuRequested.run();
+                    if (onMainMenuRequested != null) exitToMainMenu();
                 }, controlsGuide()), true);
     }
 
@@ -366,7 +379,6 @@ public class GameView extends BorderPane {
         fullscreenLayout = fullscreen;
         hud.fit(portrait, fullscreen);
         characterCutIn.layoutFor(portrait);
-        characterLayer.setClip(new javafx.scene.shape.Rectangle(designWidth(), designHeight()));
         if (modal != null) modal.fit(designWidth(), designHeight());
     }
 
@@ -439,7 +451,7 @@ public class GameView extends BorderPane {
         if (seenCleared >= 0 && cleared > seenCleared) {
             if (cleared - seenCleared >= 4) glow.startTetris(); else glow.start();
         }
-        if (seenCleared >= 0 && cleared - seenCleared >= 4) characterCutIn.play();
+        characterCutIn.observeCleared(cleared);
         landingSound.observe(landings);
         seenLandings = landings;
         seenCleared = cleared;
@@ -452,7 +464,11 @@ public class GameView extends BorderPane {
 
     public void redraw() {
         snapshot = controller.snapshot();
+        if (characterCutIn != null) {
+            characterCutIn.setPlaybackPaused(engine.isPaused() || settingsOpen);
+        }
         detectEffects();
+        if (characterCutIn != null && engine.isGameOver()) characterCutIn.stopVoice();
         hud.clearBanner.update(engine.getClearBannerSeq(), engine.getClearBanner());
         var piece = engine.getCurrentBlock();
         var item = piece == null ? null : piece.getItem();

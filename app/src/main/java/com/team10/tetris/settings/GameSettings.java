@@ -77,6 +77,15 @@ public final class GameSettings {
             bgmVolume.set(data.bgmVolume());
         } finally { loading = false; }
     }
+
+    /** 설정창의 미저장 변경을 파일에 쓰지 않고 되돌린다. */
+    void restore(SettingsData data) { apply(Objects.requireNonNull(data)); }
+
+    void previewColorBlindMode(boolean value) {
+        loading = true;
+        try { colorBlindMode.set(value); }
+        finally { loading = false; }
+    }
     /** 음량(0~100). 바꾸면 바로 저장한다. 배경음은 값이 바뀔 때마다 알림을 받고, 효과음·공격음은 쓰는 쪽이 읽어 간다. */
     public IntegerProperty bgmVolumeProperty() { return bgmVolume; }
     public int getBgmVolume() { return bgmVolume.get(); }
