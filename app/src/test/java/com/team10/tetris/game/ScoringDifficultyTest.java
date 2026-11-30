@@ -152,27 +152,43 @@ class ScoringDifficultyTest {
         assertEquals(0, game.getScore());
     }
 
+    /** 요구사항 R2 5쪽: 실제 게임의 블럭 생성 코드로 1,000번 이상 뽑아 설정 확률과 ±5% 이내인지 확인한다(상대 오차, D-016). */
     @Test void actualGameGeneratorMatchesAllDifficultyDistributions() {
         int samples = 100_000;
+        List<String> failures = new java.util.ArrayList<>();
+        String line = "=".repeat(78);
+        System.out.println();
+        System.out.println(line);
+        System.out.printf("  [단위 테스트] 실제 게임 생성기 블럭 분포 · 난이도마다 %,d개 · 시드 20261009 고정%n", samples);
+        System.out.println("  판정: 설정 확률 대비 상대 오차 5% 이내 (허용 범위 = 설정 × 0.95 ~ 설정 × 1.05)");
+        System.out.println(line);
         for (Difficulty difficulty : Difficulty.values()) {
             GameEngine game = new GameEngine(new Board(), null, new GameConfig(GameMode.NORMAL, difficulty),
                     new WeightedPieceGenerator(difficulty, new Random(20261009)), new StandardScoringPolicy());
             int[] counts = new int[TetrominoType.values().length];
             for (int i = 0; i < samples; i++) counts[game.createRandomTetromino().getType().ordinal()]++;
             int totalWeight = java.util.Arrays.stream(TetrominoType.values()).mapToInt(difficulty::weight).sum();
-            StringBuilder table = new StringBuilder("[블록 생성 확률] " + difficulty + " (10만 개, 관측/기대)");
-            for (TetrominoType type : TetrominoType.values()) {
-                table.append(String.format(" | %s %.2f%%/%.2f%%", type,
-                        counts[type.ordinal()] * 100.0 / samples, difficulty.weight(type) * 100.0 / totalWeight));
-            }
-            System.out.println(table);
+            System.out.println();
+            System.out.printf("[%s]  I 가중치 %d · 다른 블럭 가중치 %d · 가중치 합 %d%n", difficulty,
+                    difficulty.weight(TetrominoType.I), difficulty.weight(TetrominoType.O), totalWeight);
+            System.out.println("  블럭  가중치      개수   설정(%)   실제(%)    허용 범위(%)      상대 오차   판정");
+            System.out.println("  " + "-".repeat(76));
             for (TetrominoType type : TetrominoType.values()) {
                 double expected = (double) difficulty.weight(type) / totalWeight;
                 double observed = (double) counts[type.ordinal()] / samples;
-                assertTrue(Math.abs(observed - expected) <= expected * 0.05,
-                        difficulty + " " + type + ": " + observed + " expected " + expected);
+                double relative = Math.abs(observed - expected) / expected;
+                boolean pass = relative <= 0.05;
+                System.out.printf("  %-4s  %6d  %,8d   %7.2f   %7.2f   %6.2f ~ %6.2f     %5.2f%%     %s%s%n",
+                        type, difficulty.weight(type), counts[type.ordinal()], 100 * expected, 100 * observed,
+                        100 * expected * 0.95, 100 * expected * 1.05, 100 * relative, pass ? "통과" : "실패",
+                        type == TetrominoType.I ? "   <- I 블럭" : "");
+                if (!pass) failures.add(difficulty + " " + type + ": " + observed + " expected " + expected);
             }
         }
+        System.out.println();
+        System.out.println(failures.isEmpty() ? "  결과: 세 난이도 7종 블럭 모두 통과" : "  결과: 실패 " + failures);
+        System.out.println(line);
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
     }
 
     @Test void weightedSelectionUsesEveryIntervalBoundary() {
