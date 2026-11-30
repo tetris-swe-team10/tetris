@@ -516,6 +516,33 @@ class P2pGameViewTest {
     }
 
     @Test
+    void landscapeNoteComesBackAfterRotatingThroughPortrait() throws Exception {
+        onFx(() -> {
+            LinkedFakeChannels link = new LinkedFakeChannels();
+            VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+            P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+            client.install();
+            P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                    () -> { }, () -> { });
+            view.setFinishClip(null);
+            // 창 크기를 바꾸는 대신, 같은 장면 안에서 화면의 크기를 직접 바꿔 가로↔세로를 오간다.
+            javafx.scene.layout.Pane host = new javafx.scene.layout.Pane(view);
+            new Scene(host, 1000, 1000);
+            String note = "내 화면은 내 엔진, 상대 화면은 받은 스냅샷을 그립니다.";
+            java.util.function.BooleanSupplier noteShown = () -> view.lookupAll(".p2p-note").stream()
+                    .anyMatch(n -> n instanceof Label l && l.getText().equals(note) && l.isVisible());
+            int[][] sizes = {{960, 640}, {640, 900}, {960, 640}};
+            boolean[] expected = {true, false, true};
+            for (int i = 0; i < sizes.length; i++) {
+                view.setPrefSize(sizes[i][0], sizes[i][1]);
+                for (int pass = 0; pass < 3; pass++) { host.applyCss(); host.layout(); }
+                assertEquals(sizes[i][0], view.getWidth(), 1, "화면 크기가 실제로 바뀐다");
+                assertEquals(expected[i], noteShown.getAsBoolean(), "크기 " + sizes[i][0] + "x" + sizes[i][1] + "의 안내 문구");
+            }
+        });
+    }
+
+    @Test
     void disconnectDuringGameShowsMessage() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();

@@ -401,6 +401,7 @@ public final class P2pGameView extends BorderPane {
         gaugeFill[0].setVisible(true);
         gaugeFill[1].setVisible(true);
         scores[0].setVisible(true);
+        noteRef.setVisible(true);
         pendingPanel.setVisible(false);
         for (Label label : new Label[] {portraitScore, portraitSub, portraitClock}) label.setVisible(false);
         if (portrait) layoutPortrait();
