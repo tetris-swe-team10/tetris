@@ -50,7 +50,8 @@ class P2pOpponentEffectsUiTest {
                 view.applyCss();
                 view.layout();
                 Canvas theirs = view.lookupAll("*").stream()
-                        .filter(n -> n instanceof Canvas c && c.getWidth() == 160 && c.getHeight() == 320).map(n -> (Canvas) n).findFirst().orElseThrow();
+                        // 상대 보드는 배치에서 칸 16.8 크기로 맞춰진다(가로 화면 168×336).
+                        .filter(n -> n instanceof Canvas c && Math.abs(c.getWidth() - 168) < 0.5 && Math.abs(c.getHeight() - 336) < 0.5).map(n -> (Canvas) n).findFirst().orElseThrow();
                 GameSnapshot base = P2pMatch.engineFor(config).snapshot();
                 body.run(view, link, theirs, base);
             } catch (Throwable t) { failure.set(t); } finally { done.countDown(); }
