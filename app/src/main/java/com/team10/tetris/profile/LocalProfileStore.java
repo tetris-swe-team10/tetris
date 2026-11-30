@@ -2,13 +2,9 @@ package com.team10.tetris.profile;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Properties;
@@ -23,6 +19,7 @@ import java.util.UUID;
 public final class LocalProfileStore implements ProfileStore {
     private final Path file;
     private GuestProfile cached;
+    private IOException loadFailure;
 
     public LocalProfileStore(Path file) {
         this.file = file;
@@ -32,13 +29,16 @@ public final class LocalProfileStore implements ProfileStore {
     public GuestProfile load() {
         if (cached != null) return cached;
         Properties properties = new Properties();
-        boolean existed = Files.exists(file);
-        if (existed) {
-            try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                properties.load(reader);
-            } catch (IOException | IllegalArgumentException broken) {
-                properties = new Properties(); // 통째로 못 읽으면 새로 만든다
-            }
+        boolean existed = true;
+        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            properties.load(reader);
+        } catch (java.nio.file.NoSuchFileException missing) {
+            existed = false;
+        } catch (IOException | IllegalArgumentException broken) {
+            // 일시적인 잠금·손상 때 임시 프로필로 원본 자산을 덮어쓰지 않는다.
+            loadFailure = new IOException("프로필 읽기 실패: 이번 실행에서는 저장하지 않습니다.", broken);
+            System.err.println(loadFailure.getMessage());
+            return cached = GuestProfile.create();
         }
         GuestProfile loaded = parse(properties);
         boolean repaired = !existed || !matches(properties, loaded);
@@ -52,6 +52,7 @@ public final class LocalProfileStore implements ProfileStore {
 
     @Override
     public void save(GuestProfile profile) throws IOException {
+        if (loadFailure != null) throw loadFailure;
         Properties properties = new Properties();
         properties.setProperty("id", profile.id());
         properties.setProperty("nickname", profile.nickname());

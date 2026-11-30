@@ -2,7 +2,6 @@ package com.team10.tetris.settings;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,14 +42,7 @@ public class SettingsManager {
 
     /** 색맹 모드 값을 저장한다. 파일에 있던 다른 설정은 그대로 둔다. */
     public void saveColorBlindMode(boolean colorBlindMode) throws IOException {
-        Properties properties;
-
-        try {
-            properties = load();
-        } catch (IOException | IllegalArgumentException exception) {
-            // 기존 파일이 깨져 있으면 새로 쓴다
-            properties = new Properties();
-        }
+        Properties properties = load();
 
         properties.setProperty(
                 COLOR_BLIND_MODE_KEY,
@@ -65,9 +57,7 @@ public class SettingsManager {
 
     /** 마지막으로 고른 난이도를 저장한다. 파일에 있던 다른 설정은 그대로 둔다. */
     public void saveDifficulty(Difficulty difficulty) throws IOException {
-        Properties properties;
-        try { properties = load(); }
-        catch (IOException | IllegalArgumentException exception) { properties = new Properties(); }
+        Properties properties = load();
         properties.setProperty(DIFFICULTY_KEY, Objects.requireNonNull(difficulty).name());
         write(properties);
     }
@@ -117,9 +107,7 @@ public class SettingsManager {
 
     /** 음량 세 값만 저장한다. 파일에 있던 다른 설정은 그대로 둔다. */
     public void saveVolumes(int bgm, int effect, int attack) throws IOException {
-        Properties properties;
-        try { properties = load(); }
-        catch (IOException | IllegalArgumentException exception) { properties = new Properties(); }
+        Properties properties = load();
         properties.setProperty("bgmVolume", Integer.toString(bgm));
         properties.setProperty("effectVolume", Integer.toString(effect));
         properties.setProperty("attackVolume", Integer.toString(attack));
@@ -140,9 +128,7 @@ public class SettingsManager {
      * {@code difficulty}가 null이면 저장된 난이도는 그대로 둔다.
      */
     public void saveSettings(SettingsData data, Difficulty difficulty) throws IOException {
-        Properties properties;
-        try { properties = load(); }
-        catch (IOException | IllegalArgumentException exception) { properties = new Properties(); }
+        Properties properties = load();
         if (difficulty != null) properties.setProperty(DIFFICULTY_KEY, difficulty.name());
         properties.setProperty(COLOR_BLIND_MODE_KEY, Boolean.toString(data.colorBlindMode()));
         properties.setProperty("dropSpeed", data.dropSpeed().name());
@@ -165,15 +151,15 @@ public class SettingsManager {
     private Properties load() throws IOException {
         Properties properties = new Properties();
 
-        if (!Files.exists(filePath)) {
-            return properties;
-        }
-
         try (Reader reader = Files.newBufferedReader(
                 filePath,
                 StandardCharsets.UTF_8
         )) {
             properties.load(reader);
+        } catch (java.nio.file.NoSuchFileException missing) {
+            return properties;
+        } catch (IllegalArgumentException broken) {
+            throw new IOException("설정 파일을 읽지 못해 저장을 취소했습니다.", broken);
         }
 
         return properties;

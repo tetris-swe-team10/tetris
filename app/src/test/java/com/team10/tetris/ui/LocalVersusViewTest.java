@@ -17,6 +17,35 @@ import org.junit.jupiter.api.Test;
 
 @Tag("ui")
 class LocalVersusViewTest {
+    @Test void ordinaryLandingAndOneLineClearAlsoUseSharedFeedback() throws Exception {
+        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
+        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
+        Platform.runLater(()->{try {
+            for (int rows : new int[]{0,1}) {
+                var board=new Board();
+                if(rows==1) for(int col=0;col<Board.WIDTH;col++)
+                    if(col<3 || col>6) board.setCell(19,col,1);
+                var first=new GameEngine(board,new Tetromino(rows==0?TetrominoType.O:TetrominoType.I,rows==0?18:19,3));
+                var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL),first,new GameEngine(GameConfig.DEFAULT));
+                var view=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
+                view.setFinishClip(null);
+                new Scene(view,960,640); view.applyCss(); view.layout(); view.redraw();
+                var boards=view.lookupAll("Canvas").stream()
+                        .filter(n->n instanceof javafx.scene.canvas.Canvas c && c.getHeight()>200)
+                        .sorted(java.util.Comparator.comparingDouble(javafx.scene.Node::getLayoutX)).toList();
+                first.hardDrop(); view.redraw(); view.advanceFrame(10); view.redraw();
+                assertNotEquals(0,boards.get(0).getTranslateY(),"일반 착지와 1줄 삭제도 흔들린다");
+                assertEquals(0,boards.get(1).getTranslateY(),"상대 보드는 흔들리지 않는다");
+                if(rows==1) {
+                    first.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS); view.redraw();
+                    assertInstanceOf(javafx.scene.effect.Glow.class,boards.get(0).getEffect());
+                    assertNull(boards.get(1).getEffect());
+                }
+                view.getScene().setRoot(new StackPane());
+            }
+        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
+        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
+    }
     @Test void bothPlayersReceiveInputPauseTogetherAndScreenCanBeReplaced() throws Exception {
         try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
         CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();

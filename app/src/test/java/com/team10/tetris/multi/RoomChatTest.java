@@ -6,6 +6,13 @@ import org.junit.jupiter.api.Test;
 import com.team10.tetris.net.*;
 
 class RoomChatTest {
+    @Test void remoteAddressIsForwardedThroughTheRoomChatChannel() {
+        var raw = new FakeConnectionChannel();
+        var chat = new RoomChatSession(raw);
+        assertEquals("", chat.remoteAddress());
+        raw.setRemoteAddress("192.168.0.42");
+        assertEquals("192.168.0.42", chat.remoteAddress());
+    }
     @Test void validatesTextEmojiAliasesAndSharedCooldown() {
         var limiter = new RoomChat.Limiter();
         assertThrows(RoomChat.Rejected.class, () -> limiter.accept(new RoomChat.Send(null, null), 0));

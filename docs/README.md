@@ -15,6 +15,7 @@
 | 시작·종료 요청 문장과 실행 절차 | [시작·종료 루틴](session-routines.md) |
 | 전체 기능·코드 위치·개발 환경 | [프로젝트 개요](project-overview.md) |
 | 평가 항목·테스트·커버리지 증빙 | [품질·평가 관리](quality-and-evaluation.md) |
+| 프로필·설정 원본 보존, main 통합 등 점검 6건 | [2026-12-01 점검 수정](audit-fixes-20261201.md) |
 | 기존 결정·해석·미결정 사항 | [결정 기록](coordination/decisions.md), [열린 질문](coordination/questions.md) |
 | 팀원 기록·다음 작업·인수인계 | [작업 현황](coordination/status.md) |
 | 3차 대전 모드 역할·담당 범위·인터페이스 | [3차 역할 분담](coordination/req3-roles.md) |

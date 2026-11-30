@@ -13,4 +13,6 @@
 
 `ProfileStore.load()` / `save(GuestProfile)`와 `LocalProfileStore`를 사용한다. 설정 파일과 같은 폴더의 `profile.properties`에 저장하며 올바른 ID·보유 내역을 보존한다. 앱은 `GameSettings`의 프로필 캐시를 사용하고 상점은 저장 성공 후에만 구매·장착을 반영한다. 설정 초기화로 프로필을 초기화하지 않는다.
 
-검증은 GuestProfileTest, ProfileStoreAdapterTest, CharacterShopTest, 상점 UI 테스트를 참고한다. 재설치·PC 변경 시 자동 복구 기능은 없다.
+파일 전체를 읽지 못하면(잠금·잘못된 Unicode escape 등) 원본은 수정하지 않는다. 해당 `LocalProfileStore`는 임시 프로필을 제공하되 그 실행 동안 모든 저장을 `IOException`으로 거절한다. 잠금 해제·파일 복구 후 앱을 다시 실행해야 정상 저장할 수 있다. 존재하지 않는 파일의 첫 생성과 읽을 수 있는 파일의 개별 값 복구는 유지한다.
+
+검증은 LocalProfileStoreTest, GuestProfileTest, ProfileStoreAdapterTest, CharacterShopTest, 상점 UI 테스트를 참고한다. 재설치·PC 변경 시 자동 복구 기능은 없다.

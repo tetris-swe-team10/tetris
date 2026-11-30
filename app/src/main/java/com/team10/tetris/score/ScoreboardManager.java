@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -19,6 +18,8 @@ import java.util.Objects;
 public class ScoreboardManager {
     public static final int MAX_RECORDS = 10;
     public static final int UNRANKED = -1;
+    private static final Comparator<GameRecord> ORDER = Comparator.comparingInt(GameRecord::score).reversed()
+            .thenComparing(GameRecord::playedAt, Comparator.reverseOrder());
     private final Path filePath;
 
     public ScoreboardManager() {
@@ -57,8 +58,7 @@ public class ScoreboardManager {
                 // 손상된 행만 건너뛴다. 파일 전체를 초기화하지 않는다.
             }
         }
-        records.sort(Comparator.comparingInt(GameRecord::score).reversed()
-                .thenComparing(GameRecord::playedAt, Comparator.reverseOrder()));
+        records.sort(ORDER);
         return records;
     }
 
@@ -84,12 +84,27 @@ public class ScoreboardManager {
     }
     public int saveAndGetRank(GameRecord record) throws IOException {
         if (record == null) throw new IllegalArgumentException("게임 기록이 null일 수 없습니다.");
-        // 가득 찬 그룹의 최하위 동점이면 기존 기록 유지.
-        if (!isHighScore(record.score(), record.mode(), record.difficulty())) return UNRANKED;
-        save(record);
-        trim();
-        List<GameRecord> records = getRecords(record.mode(), record.difficulty());
-        int index = records.indexOf(record);
+        List<GameRecord> all = new ArrayList<>(getRecords());
+        int existing = -1;
+        for (int i = 0; i < all.size(); i++) {
+            if (sameGame(all.get(i), record)) { existing = i; break; }
+        }
+        if (existing >= 0) {
+            all.set(existing, record); // 재시도·이름 수정도 같은 판은 한 줄만 유지한다.
+        } else {
+            List<GameRecord> group = all.stream()
+                    .filter(r -> r.mode() == record.mode() && r.difficulty() == record.difficulty()).toList();
+            if (record.score() <= 0 || (group.size() >= MAX_RECORDS
+                    && record.score() <= group.get(MAX_RECORDS - 1).score())) return UNRANKED;
+            all.add(record);
+        }
+        all.sort(ORDER);
+        List<GameRecord> kept = trim(all);
+        StringBuilder content = new StringBuilder();
+        for (GameRecord keptRecord : kept) content.append(encode(keptRecord));
+        com.team10.tetris.io.AtomicFile.write(filePath, content.toString());
+        int index = kept.stream().filter(r -> r.mode() == record.mode() && r.difficulty() == record.difficulty())
+                .toList().indexOf(record);
         return index < 0 ? UNRANKED : index + 1;
     }
     public int saveAndGetRank(String playerName, int score, int clearedLines,
@@ -98,8 +113,12 @@ public class ScoreboardManager {
     }
     public void clear() throws IOException { Files.deleteIfExists(filePath); }
 
-    private void trim() throws IOException {
-        List<GameRecord> all = getRecords();
+    private static boolean sameGame(GameRecord a, GameRecord b) {
+        return a.score() == b.score() && a.clearedLines() == b.clearedLines() && a.playedAt().equals(b.playedAt())
+                && a.mode() == b.mode() && a.difficulty() == b.difficulty();
+    }
+
+    private static List<GameRecord> trim(List<GameRecord> all) {
         List<GameRecord> kept = new ArrayList<>();
         for (GameMode mode : GameMode.values()) {
             for (Difficulty difficulty : Difficulty.values()) {
@@ -107,9 +126,6 @@ public class ScoreboardManager {
                         .limit(MAX_RECORDS).forEach(kept::add);
             }
         }
-        if (kept.size() == all.size()) return;
-        StringBuilder content = new StringBuilder();
-        for (GameRecord record : kept) content.append(encode(record));
-        com.team10.tetris.io.AtomicFile.write(filePath, content.toString());
+        return kept;
     }
 }

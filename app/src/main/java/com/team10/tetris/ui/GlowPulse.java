@@ -10,6 +10,11 @@ public final class GlowPulse {
     private int remainingMs, durationMs = DURATION_MS;
     private double peak = PEAK;
 
+    public void startForCleared(int lines) {
+        if (lines >= 4) startTetris();
+        else if (lines > 0) start();
+    }
+
     public void start() { start(PEAK, DURATION_MS); }
     public void startTetris() { start(TETRIS_PEAK, TETRIS_DURATION_MS); }
     private void start(double peak, int durationMs) { this.peak = peak; this.durationMs = durationMs; remainingMs = durationMs; }

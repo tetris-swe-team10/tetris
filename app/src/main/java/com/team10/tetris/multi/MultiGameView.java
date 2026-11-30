@@ -746,14 +746,10 @@ public final class MultiGameView extends BorderPane {
         int landed = match.myLandingCount();
         int cleared = snapshot.totalClearedLines();
         if (seenLandings >= 0 && landed != seenLandings) {
-            int rows = snapshot.clearingRows().size();
-            if (rows >= 4) shake.start(ScreenShake.TETRIS_PX, ScreenShake.TETRIS_MS);
-            else if (rows > 0) shake.start(ScreenShake.CLEAR_PX, ScreenShake.CLEAR_MS);
-            else shake.start(ScreenShake.LAND_PX, ScreenShake.LAND_MS);
+            shake.startForLanding(snapshot.clearingRows().size());
         }
         if (seenCleared >= 0 && cleared > seenCleared) {
-            if (cleared - seenCleared >= 4) glow.startTetris();
-            else glow.start();
+            glow.startForCleared(cleared - seenCleared);
         }
         seenLandings = landed;
         seenCleared = cleared;
