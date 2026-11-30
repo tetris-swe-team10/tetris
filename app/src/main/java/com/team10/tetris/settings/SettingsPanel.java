@@ -111,7 +111,7 @@ public final class SettingsPanel extends VBox {
                         settings::previewColorBlindMode),
                 createToggleSection(
                         "화면 흔들림",
-                        "1인 게임에서 블록이 내려앉거나 줄이 지워질 때 화면을 위아래로 흔듭니다.",
+                        "1인 게임과 대전에서 블록이 내려앉거나 줄을 지울 때 보드에 흔들림 효과를 적용합니다.",
                         settings.isScreenShake(),
                         settings::setScreenShake),
                 createToggleSection(

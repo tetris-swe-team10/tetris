@@ -48,11 +48,12 @@ public final class MultiMatch {
     public static final int ATTACK_SHOWN_MS = 1_500;
 
     /** 최근 공격 한 건: 누가 누구에게 몇 줄, 받은 뒤 지난 시간. */
-    public record AttackEvent(int fromId, int toId, int lineCount, int ageMs) {
+    public record AttackEvent(long sequence, int fromId, int toId, int lineCount, int ageMs) {
     }
 
     private final ConnectionChannel channel;
     private final int myId;
+    private long attackSequence;
     private final VersusConfig config;
     private final List<PlayerInfo> players;
     private final GameEngine engine;
@@ -156,6 +157,10 @@ public final class MultiMatch {
     }
 
     /** 내 블록이 고정된 횟수(착지 효과음 판정용). 다른 참가자의 착지는 알 수 없다. */
+    public int myClearBannerSeq() { return engine.getClearBannerSeq(); }
+
+    public String myClearBanner() { return engine.getClearBanner(); }
+
     public int myLandingCount() {
         return engine.getLandingCount();
     }
@@ -248,7 +253,7 @@ public final class MultiMatch {
         for (int i = 0; i < size; i++) {
             AttackEvent event = attacks.poll();
             int age = event.ageMs() + elapsedMs;
-            if (age < ATTACK_SHOWN_MS) attacks.add(new AttackEvent(event.fromId(), event.toId(), event.lineCount(), age));
+            if (age < ATTACK_SHOWN_MS) attacks.add(new AttackEvent(event.sequence(), event.fromId(), event.toId(), event.lineCount(), age));
         }
     }
 
@@ -271,7 +276,7 @@ public final class MultiMatch {
         } else if (message instanceof IncomingAttack attack) {
             if (!finished() && !engine.isGameOver() && !timeExpired) engine.receiveAttack(attack.lines());
         } else if (message instanceof AttackRouted routed) {
-            attacks.add(new AttackEvent(routed.fromId(), routed.toId(), routed.lineCount(), 0));
+            attacks.add(new AttackEvent(++attackSequence, routed.fromId(), routed.toId(), routed.lineCount(), 0));
         } else if (message instanceof PlayerOut out) {
             places.put(out.playerId(), out.place());
             if (out.disconnected()) leftGame.put(out.playerId(), true);

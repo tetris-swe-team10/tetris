@@ -207,6 +207,10 @@ class ChatUiTest {
                 settle(scene);
                 assertTrue(lines(panel).contains("상대 : 너도 굿게임"), "「이름 : 글」 모양");
                 assertTrue(lines(panel).contains("나 : 굿게임"));
+                var own = (javafx.scene.control.Label) panel.lookup(".chat-mine");
+                var other = (javafx.scene.control.Label) panel.lookup(".chat-theirs");
+                assertEquals(javafx.scene.paint.Color.web("#e0b060"), own.getTextFill());
+                assertEquals(javafx.scene.paint.Color.web("#f2e6d0"), other.getTextFill());
                 capture(scene, "game");
             } finally {
                 stage.close();
