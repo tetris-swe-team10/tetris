@@ -50,11 +50,12 @@ public final class GameController {
                 fallElapsedMs = 0;
                 remaining -= step;
             } else if (engine.getState() == GameState.PLAYING) {
-                int step = (int) Math.min(remaining, Math.max(0, engine.getDropIntervalMs() - fallElapsedMs));
+                int interval = engine.isWeightDrilling() ? GameEngine.WEIGHT_DRILL_INTERVAL_MS : engine.getDropIntervalMs();
+                int step = (int) Math.min(remaining, Math.max(0, interval - fallElapsedMs));
                 fallElapsedMs += step;
                 remaining -= step;
                 if (engine.usesRotationAndLockDelay() && engine.isGrounded()) groundedMs += step;
-                if (fallElapsedMs >= engine.getDropIntervalMs()) {
+                if (fallElapsedMs >= interval) {
                     fallElapsedMs = 0;
                     Tetromino before = engine.getCurrentBlock();
                     engine.tick();
