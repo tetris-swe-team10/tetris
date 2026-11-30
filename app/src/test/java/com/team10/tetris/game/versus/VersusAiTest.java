@@ -118,4 +118,48 @@ class VersusAiTest {
             for (int c = 0; c < Board.WIDTH; c++) if (after.cells().get(r).get(c) != 0) leftmost = Math.min(leftmost, c);
         assertEquals(expectedColumn, leftmost, "회전이 막힌 블록은 회전하지 않은 모양에 맞는 열에 놓인다");
     }
+
+    /** 아래 두 줄이 한 칸(9열)만 비었다. 지금 블록은 O(우물을 막음), NEXT는 I(세로로 넣어 두 줄 삭제)다. */
+    private static GameEngine wellWithOThenI() {
+        Board board = new Board();
+        for (int row = Board.HEIGHT - 2; row < Board.HEIGHT; row++)
+            for (int col = 0; col < Board.WIDTH - 1; col++) board.setCell(row, col, 1);
+        return new GameEngine(board, new Tetromino(TetrominoType.O, 0, 3), new GameConfig(GameMode.NORMAL, Difficulty.NORMAL),
+                () -> new Tetromino(TetrominoType.I, 0, 3), new com.team10.tetris.game.StandardScoringPolicy());
+    }
+
+    private static LocalVersusMatch matchWith(GameEngine second) {
+        return new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL),
+                new GameEngine(new GameConfig(GameMode.NORMAL, Difficulty.NORMAL)), second);
+    }
+
+    @Test void hardAiHoldsAPieceThatWouldSpoilTheWellAndPlaysTheBetterNextOne() {
+        GameEngine second = wellWithOThenI();
+        LocalVersusMatch match = matchWith(second);
+        VersusAi ai = new VersusAi(PlayerSide.PLAYER2, AiLevel.HARD, new Random(1));
+        ai.update(AiLevel.HARD.actionIntervalMs(), match); // 첫 동작
+        assertNotNull(second.getHoldBlock(), "O를 보관했다");
+        assertEquals(TetrominoType.O, second.getHoldBlock().getType());
+        assertEquals(TetrominoType.I, second.getCurrentBlock().getType(), "NEXT였던 I가 나왔다");
+        for (int t = 0; t < 3_000 && second.getTotalClearedLines() == 0; t += 10) { match.advance(10); ai.update(10, match); }
+        assertEquals(2, second.getTotalClearedLines(), "I를 우물에 세워 두 줄을 지웠다");
+    }
+
+    @Test void easyAiNeverHolds() {
+        GameEngine second = wellWithOThenI();
+        LocalVersusMatch match = matchWith(second);
+        VersusAi ai = new VersusAi(PlayerSide.PLAYER2, AiLevel.EASY, new Random(1));
+        for (int t = 0; t < 3_000; t += 10) { match.advance(10); ai.update(10, match); }
+        assertNull(second.getHoldBlock(), "Easy는 보관을 쓰지 않는다");
+    }
+
+    @Test void aiDoesNotHoldWhenThePlacementIsAlreadyGood() {
+        Board board = new Board();
+        GameEngine second = new GameEngine(board, new Tetromino(TetrominoType.O, 0, 3), new GameConfig(GameMode.NORMAL, Difficulty.NORMAL),
+                () -> new Tetromino(TetrominoType.O, 0, 3), new com.team10.tetris.game.StandardScoringPolicy());
+        LocalVersusMatch match = matchWith(second);
+        VersusAi ai = new VersusAi(PlayerSide.PLAYER2, AiLevel.HARD, new Random(1));
+        for (int t = 0; t < 600; t += 10) { match.advance(10); ai.update(10, match); }
+        assertNull(second.getHoldBlock(), "빈 판에서 O 다음 O는 보관할 이유가 없다");
+    }
 }

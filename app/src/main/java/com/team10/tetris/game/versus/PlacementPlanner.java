@@ -14,7 +14,7 @@ import com.team10.tetris.game.TetrominoType;
 /**
  * 현재 블록을 놓을 수 있는 모든 회전·열을 시뮬레이션해 휴리스틱 점수 순으로 돌려준다.
  * 점수 = 줄 삭제(+) − 구멍·전체 높이·울퉁불퉁함(−). 학습 없이 고정 가중치를 쓴다.
- * shortcut: Hold와 다음 블록은 고려하지 않는다. 더 강한 AI가 필요하면 다음 블록까지 탐색한다.
+ * shortcut: 다음 블록까지 이어서 탐색하지 않는다(보관은 {@link VersusAi}가 한 수 앞 점수만 비교해 쓴다). 더 강한 AI가 필요하면 다음 블록까지 탐색한다.
  */
 public final class PlacementPlanner {
     /** @param rotations 지금 모양에서 시계 방향으로 눌러야 하는 횟수, @param col 놓을 왼쪽 열 */
@@ -22,16 +22,24 @@ public final class PlacementPlanner {
 
     private PlacementPlanner() {}
 
-    /** 놓을 수 있는 계획을 점수가 높은 순으로. 일반 테트로미노가 아니거나 놓을 곳이 없으면 빈 목록. */
+    /** 놓을 수 있는 계획을 점수가 높은 순으로. 일반 테트로미노가 아니거나 놓을 곳이 없으면 빈 목록. 다음 블록은 고려하지 않는다. */
     public static List<Plan> candidates(GameSnapshot snapshot) {
         PieceSnapshot piece = snapshot.currentBlock();
         if (piece == null || piece.type() == null) return List.of();
+        return candidates(snapshot, piece.type(), indexOf(piece));
+    }
+
+    /** 같은 보드에 {@code type} 블록이 처음 모양(회전 0)으로 나온다고 보고 계획을 돌려준다. 보관·NEXT 블록과 비교할 때 쓴다. */
+    public static List<Plan> candidates(GameSnapshot snapshot, TetrominoType type) {
+        return type == null ? List.of() : candidates(snapshot, type, 0);
+    }
+
+    private static List<Plan> candidates(GameSnapshot snapshot, TetrominoType type, int current) {
         boolean[][] grid = grid(snapshot);
-        int current = indexOf(piece);
         List<Plan> plans = new ArrayList<>();
         List<int[][]> seen = new ArrayList<>();
         for (int r = 0; r < 4; r++) {
-            int[][] shape = shapeOf(piece.type(), r);
+            int[][] shape = shapeOf(type, r);
             if (seen.stream().anyMatch(s -> Arrays.deepEquals(s, shape))) continue;
             seen.add(shape);
             for (int col = 0; col + shape[0].length <= Board.WIDTH; col++) {
