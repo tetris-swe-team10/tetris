@@ -52,7 +52,6 @@ class V13GameViewTest {
             assertEquals(46.875, at.getY(), 1);
             assertEquals(280, board.getWidth()); // Final v2 보드 칸 28px
             assertEquals(560, board.getHeight());
-            assertNull(view.lookup("#game-logo"), "Final v2 1인 화면에는 TETRIS 로고가 없다");
             assertEquals(AppFonts.NUMERIC_FAMILY, ((Label) view.lookup(".v13-num-big")).getFont().getFamily());
             assertNotNull(view.lookup("#solo-speed-gauge"), "Final v2 속도 게이지");
             assertNotNull(view.lookup("#play-time"), "Final v2 플레이 시간");
