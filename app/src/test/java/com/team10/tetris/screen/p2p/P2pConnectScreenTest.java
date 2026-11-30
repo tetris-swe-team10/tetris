@@ -155,6 +155,14 @@ class P2pConnectScreenTest {
                 var status = panels.get(1).localToScene(panels.get(1).getLayoutBounds());
                 assertTrue(status.getMinY() >= input.getMaxY(), "연결 상태 판이 입력 판 아래에 있다");
                 capture(scene, "client-640x900");
+                ((TextField) screen.lookup(".text-field")).setText("192.168.");
+                for (int[] dimensions : new int[][] {{960, 640}, {640, 900}}) {
+                    screen.resize(dimensions[0], dimensions[1]);
+                    screen.applyCss(); screen.layout();
+                    assertEquals("192.168.", ((TextField) screen.lookup(".text-field")).getText(),
+                            "가로·세로 전환에도 미완성 IP 초안을 유지한다");
+                }
+                assertEquals(Step.CLIENT_INPUT, flow.step(), "리사이즈는 접속을 시도하지 않는다");
             } catch (Throwable t) {
                 failure.set(t);
             } finally {

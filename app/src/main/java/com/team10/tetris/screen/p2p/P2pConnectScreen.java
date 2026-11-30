@@ -214,6 +214,7 @@ public final class P2pConnectScreen extends P2pScreen {
         Pane input = tall ? at(panel(592, 400), 24, 116) : at(panel(560, 400), 56, 124);
         input.getChildren().add(at(label("서버 IP", "p2p-eyebrow"), left, tall ? 24 : 22));
         TextField field = new TextField(flow.host());
+        field.textProperty().addListener((observable, before, draft) -> flow.updateHostDraft(draft));
         field.setPromptText("192.168.0.12");
         field.getStyleClass().add("p2p-input");
         field.setDisable(connecting);
