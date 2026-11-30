@@ -701,8 +701,21 @@ class P2pGameViewTest {
                 view.layout();
                 List<String> texts = labels(view);
                 assertTrue(texts.contains("화면 모드") && texts.contains("조작 키") && texts.contains("색맹 모드"));
-                for (String removed : List.of("기본 낙하 속도", "화면 흔들림", "데모 모드", "데모 아이템 지급 간격", "스코어보드")) {
+                for (String removed : List.of("기본 낙하 속도", "데모 모드", "데모 아이템 지급 간격", "스코어보드")) {
                     assertFalse(texts.contains(removed), removed + "은 P2P 설정 창에 없음");
+                }
+                assertTrue(texts.contains("화면 흔들림"));
+                var shakeToggles = view.lookupAll(".toggle-button").stream()
+                        .filter(javafx.scene.control.ToggleButton.class::isInstance)
+                        .map(javafx.scene.control.ToggleButton.class::cast)
+                        .filter(toggle -> toggle.getAccessibleText() != null
+                                && toggle.getAccessibleText().startsWith("화면 흔들림 "))
+                        .toList();
+                assertEquals(2, shakeToggles.size());
+                for (String choice : List.of("OFF", "ON", "OFF")) {
+                    shakeToggles.stream().filter(toggle -> toggle.getText().equals(choice))
+                            .findFirst().orElseThrow().fire();
+                    assertEquals(choice.equals("ON"), settings.isScreenShake());
                 }
                 assertNotNull(button(view, "save-settings"));
                 assertNull(button(view, "reset-settings"), "설정 초기화 없음");
@@ -726,6 +739,7 @@ class P2pGameViewTest {
                 button(view, "save-settings").fire();
                 press(scene, KeyCode.ESCAPE);
                 assertFalse(view.menuOpen(), "ESC로 닫기");
+                assertFalse(settings.isScreenShake(), "저장한 화면 흔들림 설정 유지");
                 int before = client.mySnapshot().currentBlock().col();
                 press(scene, KeyCode.A);
                 assertEquals(before - 1, client.mySnapshot().currentBlock().col(), "바꾼 키 적용");
