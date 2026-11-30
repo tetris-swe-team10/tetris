@@ -84,4 +84,37 @@ class PortraitPauseSettingsTest {
             }
         });
     }
+
+    /** 세로 창은 폭이 약 400px까지 줄어든다(최소 높이 560). 좁은 창에서도 아래 버튼 4개가 설정 창 안에 글자가 잘리지 않고 다 보여야 한다. */
+    @Test
+    void narrowPortraitWindowKeepsAllFooterButtonsInsideTheDialog() throws Exception {
+        for (double[] size : new double[][] {{400, 562}, {540, 760}, {640, 900}}) {
+            fx(() -> {
+                var settings = new GameSettings(new SettingsManager(temp.resolve("settings.properties")));
+                var pane = new PauseSettingsPane(settings, mode -> { }, () -> { }, () -> { }, () -> { });
+                Stage stage = new Stage();
+                Scene scene = new Scene(pane, size[0], size[1]);
+                scene.getStylesheets().add(getClass().getResource("/com/team10/tetris/settings.css").toExternalForm());
+                stage.setScene(scene);
+                stage.show();
+                try {
+                    for (int i = 0; i < 4; i++) { pane.applyCss(); pane.layout(); }
+                    var dialog = pane.lookup(".pause-settings-dialog");
+                    var inner = dialog.localToScene(dialog.getLayoutBounds());
+                    var footer = (javafx.scene.layout.HBox) pane.lookup("#settings-footer");
+                    for (var node : footer.getChildren()) {
+                        if (!(node instanceof javafx.scene.control.Button b)) continue;
+                        var box = b.localToScene(b.getBoundsInLocal());
+                        assertTrue(box.getMaxX() <= inner.getMaxX() + 0.5,
+                                size[0] + "x" + size[1] + " " + b.getText() + " 버튼이 설정 창 밖으로 잘린다: " + box + " / " + inner);
+                        var text = (javafx.scene.text.Text) b.lookup(".text");
+                        assertEquals(b.getText(), text.getText(), size[0] + "x" + size[1] + " 버튼 글자가 잘리지 않는다");
+                    }
+                    capture(scene, "portrait-pause-settings-" + (int) size[0]);
+                } finally {
+                    stage.close();
+                }
+            });
+        }
+    }
 }
