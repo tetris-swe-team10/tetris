@@ -66,7 +66,22 @@ public final class P2pGameView extends BorderPane {
     /** 다음에 받을 공격 줄(회색 칸)을 그림으로 보여 준다. */
     private final Canvas pendingAttack = new Canvas(84, 168);
     private final Region[] gaugeFill = {new Region(), new Region()};
-    private final double[] gaugeInner = {497, 337};
+    private double[] gaugeInner = {497, 337};
+    private double[] gaugeX = {388, 824}, gaugeY = {80, 80}, gaugeWidth = {16, 12};
+    private final DesignStage stage = new DesignStage();
+    private boolean portrait, orientationApplied;
+    /** 가로 배치의 (위치) 기록. 세로 배치를 걷어낼 때 돌려놓는다. */
+    private final Map<Node, double[]> landscapeSpots = new java.util.LinkedHashMap<>();
+    private Label myName, peerName, note;
+    private Region myFrame, peerFrame, myGauge, peerGauge;
+    private Pane nextPanel, pendingPanel, centerPanel;
+    private Pane overlayPanel;
+    private boolean overlayIsDisconnect;
+    // 세로 시안(I-P4)에서만 보이는 글자: SCORE·LINES 따로, 방식·난이도 줄, 받은 공격 줄 수, 시간제한 남은 시간
+    private final Label portraitScoreCap = new Label("SCORE"), portraitScore = new Label();
+    private final Label portraitLinesCap = new Label("LINES"), portraitLines = new Label();
+    private final Label portraitMode = new Label(), portraitPending = new Label();
+    private final Label portraitClockCap = new Label(), portraitClock = new Label();
     private final Label[] scores = {new Label(), new Label()};
     private final Label waitingOpponent = new Label();
     private final Label clockCaption = new Label(), clock = new Label();
@@ -109,32 +124,32 @@ public final class P2pGameView extends BorderPane {
         String me = match.role() == P2pRole.SERVER ? "나 (서버)" : "나 (클라이언트)";
         String peer = match.role() == P2pRole.SERVER ? "상대 (클라이언트)" : "상대 (서버)";
         List<Node> nodes = new ArrayList<>();
-        Label myName = at(display(new Label(me), "p2p-name"), 120, 24);
-        Label peerName = at(display(new Label(peer), "p2p-name"), 640, 24);
+        myName = at(display(new Label(me), "p2p-name"), 120, 24);
+        peerName = at(display(new Label(peer), "p2p-name"), 640, 24);
         peerName.getStyleClass().add("p2p-name-peer");
         scores[0].getStyleClass().add("p2p-score");
         scores[1].getStyleClass().add("p2p-score");
         at(scores[0], 120, 52);
         at(scores[1], 640, 48);
-        Region myFrame = frame(120, 80, 260, 500);
+        myFrame = frame(120, 80, 260, 500);
         at(boards[0], 130, 90);
-        Region peerFrame = frame(640, 80, 180, 340);
+        peerFrame = frame(640, 80, 180, 340);
         at(boards[1], 650, 90);
         waitingOpponent.getStyleClass().add("p2p-waiting");
         waitingOpponent.setPrefWidth(160);
         waitingOpponent.setAlignment(Pos.CENTER);
         waitingOpponent.setWrapText(true);
         at(waitingOpponent, 650, 120);
-        Pane nextPanel = sidePanel("NEXT", next, 10, 80);
-        Pane pendingPanel = sidePanel("다음 공격", pendingAttack, 10, 240, 210);
-        Region myGauge = gauge(388, 80, 16, 500);
-        Region peerGauge = gauge(824, 80, 12, 340);
+        nextPanel = sidePanel("NEXT", next, 10, 80);
+        pendingPanel = sidePanel("다음 공격", pendingAttack, 10, 240, 210);
+        myGauge = gauge(388, 80, 16, 500);
+        peerGauge = gauge(824, 80, 12, 340);
         for (int i = 0; i < 2; i++) {
             Region fill = gaugeFill[i];
             fill.getStyleClass().add("p2p-gauge-fill");
             fill.setMouseTransparent(true);
         }
-        Pane centerPanel = centerPanel();
+        centerPanel = centerPanel();
         latencyChip.getStyleClass().add("p2p-latency");
         size(latencyChip, 100, 30);
         latencyChip.setAlignment(Pos.CENTER);
@@ -147,12 +162,27 @@ public final class P2pGameView extends BorderPane {
         controls.setText(controlsText());
         controls.getStyleClass().add("p2p-controls");
         at(controls, 640, 448);
-        Label note = new Label("내 화면은 내 엔진, 상대 화면은 받은 스냅샷을 그립니다.");
+        note = new Label("내 화면은 내 엔진, 상대 화면은 받은 스냅샷을 그립니다.");
         note.getStyleClass().add("p2p-note");
         at(note, 640, 500);
         nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], waitingOpponent,
                 nextPanel, pendingPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
                 lagWarning, controls, note));
+        for (Label label : new Label[] {portraitScoreCap, portraitLinesCap, portraitClockCap}) label.getStyleClass().add("p2p-portrait-cap");
+        portraitScore.getStyleClass().add("p2p-portrait-score");
+        portraitLines.getStyleClass().add("p2p-portrait-lines");
+        portraitMode.getStyleClass().add("p2p-portrait-dim");
+        portraitPending.getStyleClass().add("p2p-portrait-pending");
+        portraitClock.getStyleClass().add("p2p-portrait-clock");
+        for (Label label : new Label[] {portraitScore, portraitLines, portraitClock}) {
+            label.setStyle("-fx-font-family: '" + AppFonts.NUMERIC_FAMILY + "';");
+        }
+        for (Label label : new Label[] {portraitScoreCap, portraitScore, portraitLinesCap, portraitLines, portraitMode,
+                portraitPending, portraitClockCap, portraitClock}) {
+            label.setVisible(false);
+            label.setMouseTransparent(true);
+            nodes.add(label);
+        }
 
         Region sky = new Region();
         sky.getStyleClass().add("p2p-sky");
@@ -170,7 +200,6 @@ public final class P2pGameView extends BorderPane {
         overlay.setPrefSize(960, 640);
         menuLayer.setPickOnBounds(false);
         menuLayer.setPrefSize(960, 640);
-        DesignStage stage = new DesignStage();
         stage.fullBleed(sky);
         stage.fullBleed(wall);
         stage.fullBleed(dim);
@@ -214,7 +243,114 @@ public final class P2pGameView extends BorderPane {
             }
         });
         match.setOnChange(this::redraw);
+        applyOrientation();
+        // 창이 세로(너비 < 높이)면 Final v2 세로 시안(I-P4·19, 640×900) 배치로 바꾼다.
+        javafx.beans.value.ChangeListener<Number> reshape = (observable, before, after) -> applyOrientation();
+        widthProperty().addListener(reshape);
+        heightProperty().addListener(reshape);
         redraw();
+    }
+
+    // ---- 가로(960×640)와 세로(640×900) 배치 ----
+
+    private void applyOrientation() {
+        boolean wantPortrait = getWidth() > 0 && getWidth() < getHeight();
+        if (orientationApplied && wantPortrait == portrait) return;
+        if (landscapeSpots.isEmpty()) {
+            for (Node node : List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1],
+                    waitingOpponent, nextPanel, pendingPanel, latencyChip, lagBox, lagWarning, controls, note)) {
+                landscapeSpots.put(node, new double[] {node.getLayoutX(), node.getLayoutY()});
+            }
+        }
+        orientationApplied = true;
+        portrait = wantPortrait;
+        double width = portrait ? 640 : 960, height = portrait ? 900 : 640;
+        stage.setDesignSize(width, height);
+        overlay.setPrefSize(width, height);
+        menuLayer.setPrefSize(width, height);
+        if (menu != null) menu.setPrefSize(width, height);
+        // 먼저 가로 배치로 돌려 놓고, 세로이면 시안 자리로 옮긴다.
+        landscapeSpots.forEach((node, spot) -> {
+            node.setScaleX(1);
+            node.setScaleY(1);
+            node.relocate(spot[0], spot[1]);
+        });
+        controls.setStyle("");
+        waitingOpponent.setPrefWidth(160);
+        size(myGauge, 16, 500);
+        at(myGauge, 388, 80);
+        size(peerGauge, 12, 340);
+        at(peerGauge, 824, 80);
+        gaugeInner = new double[] {497, 337};
+        gaugeX = new double[] {388, 824};
+        gaugeY = new double[] {80, 80};
+        gaugeWidth = new double[] {16, 12};
+        note.setText("내 화면은 내 엔진, 상대 화면은 받은 스냅샷을 그립니다.");
+        for (Node plain : List.of(nextPanel)) plain.getStyleClass().remove("p2p-portrait-plain");
+        centerPanel.setVisible(true);
+        scores[0].setVisible(true);
+        for (Label label : new Label[] {portraitScoreCap, portraitScore, portraitLinesCap, portraitLines, portraitMode,
+                portraitPending, portraitClockCap, portraitClock}) label.setVisible(false);
+        if (portrait) layoutPortrait();
+        positionOverlay();
+        redraw();
+    }
+
+    /** 위쪽 왼쪽 모서리가 (x, y)에 오도록 배율을 주고 옮긴다(배율은 가운데 기준이라 보정). */
+    private static void spot(Node node, double x, double y, double scaleX, double scaleY, double width, double height) {
+        node.setScaleX(scaleX);
+        node.setScaleY(scaleY);
+        node.relocate(x - width * (1 - scaleX) / 2, y - height * (1 - scaleY) / 2);
+    }
+
+    private void layoutPortrait() {
+        at(myName, 20, 24);
+        at(peerName, 356, 444);
+        scores[0].setVisible(false);
+        at(scores[1], 356, 462);
+        spot(myFrame, 20, 150, 300 / 260.0, 580 / 500.0, 260, 500);
+        spot(boards[0], 28.4, 156.8, 1.18, 1.18, 240, 480);
+        spot(peerFrame, 356, 490, 150 / 180.0, 300 / 340.0, 180, 340);
+        spot(boards[1], 359, 496, 0.9, 0.9, 160, 320);
+        at(waitingOpponent, 356, 600);
+        waitingOpponent.setPrefWidth(150);
+        at(nextPanel, 348, 138);
+        nextPanel.getStyleClass().add("p2p-portrait-plain");
+        spot(pendingPanel, 524, 232, 0.8, 0.8, 100, 210);
+        size(myGauge, 14, 330);
+        at(myGauge, 326, 400);
+        size(peerGauge, 10, 300);
+        at(peerGauge, 512, 490);
+        gaugeInner = new double[] {327, 297};
+        gaugeX = new double[] {326, 512};
+        gaugeY = new double[] {400, 490};
+        gaugeWidth = new double[] {14, 10};
+        centerPanel.setVisible(false);
+        at(latencyChip, 356, 296);
+        at(lagBox, 356, 336);
+        at(lagWarning, 368, 348);
+        at(controls, 20, 750);
+        at(note, 356, 808);
+        note.setText("상대 화면 · 받은 스냅샷");
+        at(portraitScoreCap, 20, 46);
+        at(portraitScore, 20, 60);
+        at(portraitLinesCap, 250, 46);
+        at(portraitLines, 250, 60);
+        at(portraitMode, 360, 72);
+        at(portraitPending, 250, 118);
+        at(portraitClockCap, 470, 150);
+        at(portraitClock, 470, 172);
+        for (Label label : new Label[] {portraitScoreCap, portraitScore, portraitLinesCap, portraitLines, portraitMode,
+                portraitPending}) label.setVisible(true);
+        portraitMode.setText(match.config().rule().label() + " · " + match.config().difficulty().toString().toUpperCase());
+    }
+
+    /** 결과·끊김 창을 지금 배치의 가운데(세로는 위에서 220/300)에 놓는다. */
+    private void positionOverlay() {
+        if (overlayPanel == null) return;
+        double width = overlayPanel.getPrefWidth();
+        at(overlayPanel, ((portrait ? 640 : 960) - width) / 2,
+                overlayIsDisconnect ? (portrait ? 300 : 170) : (portrait ? 220 : 100));
     }
 
     // ---- 화면 조각 ----
@@ -357,7 +493,7 @@ public final class P2pGameView extends BorderPane {
         held.clear();
         repeatAfterMs.clear();
         menu = new P2pSettingsPane(settings, onDisplayModeChanged, this::closeMenu, this::forfeit);
-        menu.setPrefSize(960, 640);
+        menu.setPrefSize(portrait ? 640 : 960, portrait ? 900 : 640);
         menuLayer.getChildren().setAll(menu);
         menu.requestFocus();
     }
@@ -399,6 +535,10 @@ public final class P2pGameView extends BorderPane {
         renderer.drawNext(next, mine);
         renderer.drawPendingAttack(pendingAttack, mine.pendingAttack());
         scores[0].setText(scoreText(mine));
+        portraitScore.setText(String.format("%06d", mine.score()));
+        portraitLines.setText(String.valueOf(mine.totalClearedLines()));
+        int pending = Math.min(AttackLines.MAX_PENDING_LINES, mine.pendingAttack().size());
+        portraitPending.setText(pending + "줄  받은 공격");
         setGauge(0, mine);
         match.opponentSnapshot().ifPresentOrElse(snapshot -> {
             renderer.drawBoard(boards[1], snapshot);
@@ -423,7 +563,7 @@ public final class P2pGameView extends BorderPane {
     }
 
     private void setGauge(int index, GameSnapshot snapshot) {
-        double[] x = {388, 824}, y = {80, 80}, width = {16, 12};
+        double[] x = gaugeX, y = gaugeY, width = gaugeWidth;
         int pending = Math.min(AttackLines.MAX_PENDING_LINES, snapshot.pendingAttack().size());
         double height = gaugeInner[index] * pending / AttackLines.MAX_PENDING_LINES;
         size(gaugeFill[index], width[index] - 4, height);
@@ -454,6 +594,12 @@ public final class P2pGameView extends BorderPane {
             clockCaption.setText("남은 시간");
             clock.setText(String.format("%02d:%02d", seconds / 60, seconds % 60));
         }
+        // 세로 시안에는 시계 자리가 없으므로, 시간제한일 때만 HOLD 자리(오른쪽 위)에 남은 시간을 보여 준다.
+        boolean timed = portrait && remaining >= 0;
+        portraitClockCap.setVisible(timed);
+        portraitClock.setVisible(timed);
+        portraitClockCap.setText("남은 시간");
+        portraitClock.setText(clock.getText());
     }
 
     private void drawLatency() {
@@ -494,7 +640,7 @@ public final class P2pGameView extends BorderPane {
             leave.getStyleClass().add("p2p-primary");
             at(leave, 38, 200);
             panel.getChildren().addAll(title, line, sub, leave);
-            at(panel, 250, 170);
+            overlayIsDisconnect = true;
             overlayButtons.add(leave);
         } else {
             panel = panel(500, 420);
@@ -545,10 +691,12 @@ public final class P2pGameView extends BorderPane {
             at(start, 256, 354);
             start.setOnAction(event -> { timer.stop(); onLeaveAfterDisconnect.run(); });
             panel.getChildren().addAll(note, lobby, start);
-            at(panel, 230, 100);
+            overlayIsDisconnect = false;
             overlayButtons.add(lobby);
             overlayButtons.add(start);
         }
+        overlayPanel = panel;
+        positionOverlay();
         overlay.getChildren().setAll(panel);
         overlayButtons.get(0).requestFocus();
     }

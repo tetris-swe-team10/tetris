@@ -92,3 +92,13 @@
 .p2p-result-detail { -fx-text-fill: #b8a890; -fx-font-size: 14px; -fx-font-weight: bold; }
 .p2p-disconnect-title { -fx-text-fill: #e0755a; -fx-font-size: 40px; }
 .p2p-disconnect-line { -fx-text-fill: #f2e6d0; -fx-font-size: 16px; -fx-font-weight: bold; }
+
+/* 세로 시안(Final v2 I-P4) 전용 글자와 판 모양 없는 NEXT 칸 */
+.p2p-portrait-cap { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
+.p2p-portrait-score { -fx-text-fill: #f2e6d0; -fx-font-size: 44px; }
+.p2p-portrait-lines { -fx-text-fill: #f2e6d0; -fx-font-size: 32px; }
+.p2p-portrait-dim { -fx-text-fill: #b8a890; -fx-font-size: 13px; }
+.p2p-portrait-pending { -fx-text-fill: #d65a4a; -fx-font-size: 13px; -fx-font-weight: bold; }
+.p2p-portrait-clock { -fx-text-fill: #f2e6d0; -fx-font-size: 22px; }
+.p2p-panel.p2p-portrait-plain { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; }
+.p2p-portrait-plain .p2p-highlight, .p2p-portrait-plain .circle { -fx-opacity: 0; }

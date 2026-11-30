@@ -190,6 +190,66 @@ class P2pGameViewTest {
         });
     }
 
+    private static java.util.List<javafx.scene.canvas.Canvas> canvases(Node root) {
+        java.util.List<javafx.scene.canvas.Canvas> found = new java.util.ArrayList<>();
+        if (root instanceof javafx.scene.canvas.Canvas canvas) found.add(canvas);
+        if (root instanceof javafx.scene.Parent parent)
+            for (Node child : parent.getChildrenUnmodifiable()) found.addAll(canvases(child));
+        return found;
+    }
+
+    @Test
+    void portraitWindowFollowsTheFigmaI_P4LayoutAndTheResultPanelIsCentered() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.NORMAL);
+                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                server.install();
+                client.install();
+                P2pGameView view = new P2pGameView(server, new CanvasBoardRenderer(), settings(), mode -> { },
+                        () -> { }, () -> { });
+                Scene scene = new Scene(view, 640, 900);
+                stage.setScene(scene);
+                stage.show();
+                view.applyCss(); view.layout(); view.redraw(); view.applyCss(); view.layout();
+
+                Node myBoard = canvases(view).stream().filter(n -> n.getWidth() == 240).findFirst().orElseThrow();
+                var mine = myBoard.localToScene(myBoard.getBoundsInLocal());
+                assertEquals(283, mine.getWidth(), 3, "내 보드는 시안(300×580 틀) 안에 크게: " + mine);
+                assertEquals(28, mine.getMinX(), 2);
+                Node peerBoard = canvases(view).stream().filter(n -> n.getWidth() == 160).findFirst().orElseThrow();
+                var peer = peerBoard.localToScene(peerBoard.getBoundsInLocal());
+                assertTrue(peer.getMinX() >= 350 && peer.getMinY() >= 480, "상대 보드는 오른쪽 아래: " + peer);
+                assertTrue(peer.getMaxX() <= 640 && peer.getMaxY() <= 900, "화면 안: " + peer);
+                var texts = labels(view);
+                assertTrue(texts.contains("SCORE") && texts.contains("LINES") && texts.contains("000000"), "SCORE·LINES가 따로 보인다: " + texts);
+                Node score = view.lookupAll(".label").stream().filter(n -> ((Label) n).getText().startsWith("점수 ")).findFirst().orElseThrow();
+                assertTrue(!score.isVisible() || score.localToScene(score.getBoundsInLocal()).getMinX() >= 350,
+                        "내 점수 한 줄은 세로에서 숨고 상대 점수만 오른쪽에 남는다");
+                Label clock = (Label) view.lookupAll(".p2p-portrait-clock").stream().findFirst().orElseThrow();
+                assertTrue(clock.isVisible() && clock.getText().equals("02:00"), "시간제한이면 남은 시간이 보인다");
+                capture(scene, "portrait");
+
+                topOut(client);
+                server.advance(P2pMatch.TOP_OUT_GRACE_MS);
+                view.redraw();
+                view.applyCss(); view.layout();
+                Node panel = view.lookupAll(".button").stream()
+                        .filter(n -> ((Button) n).getText().replaceFirst("^▶ ", "").equals("대기실로")).findFirst().orElseThrow()
+                        .getParent();
+                var panelBounds = panel.localToScene(panel.getLayoutBounds());
+                assertEquals(70, panelBounds.getMinX(), 3, "결과 창은 세로 화면 가운데(좌우 70): " + panelBounds);
+                assertEquals(220, panelBounds.getMinY(), 3);
+                capture(scene, "portrait-result");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
     @Test
     void disconnectDuringGameShowsMessage() throws Exception {
         onFx(() -> {
