@@ -34,6 +34,7 @@ public final class SettingsPanel extends VBox {
     private final Runnable onScoreReset;
     private final Runnable onKeyChangeRequested;
     private final Label persistenceStatus = new Label();
+    private SettingsData savedSettings;
     /** 세로 화면(Final v2 I-P5)에서만 보이는 행별 설명. */
     private final java.util.List<Label> descriptions = new java.util.ArrayList<>();
     private boolean descriptionsShown;
@@ -65,6 +66,7 @@ public final class SettingsPanel extends VBox {
         this.p2pGame = p2pGame;
         this.inGame = inGame;
         this.settings = Objects.requireNonNull(settings);
+        savedSettings = settings.snapshot();
         this.onDisplayModeChanged = Objects.requireNonNull(onDisplayModeChanged);
         this.onScoreReset = Objects.requireNonNull(onScoreReset);
         this.onKeyChangeRequested = onKeyChangeRequested;
@@ -107,7 +109,7 @@ public final class SettingsPanel extends VBox {
                             "색맹 모드",
                             "색상 외에도 블록을 쉽게 구분할 수 있도록 표시합니다.",
                             settings.isColorBlindMode(),
-                            settings::setColorBlindMode),
+                            settings::previewColorBlindMode),
                     persistenceStatus);
             setDescriptionsShown(descriptionsShown);
             return;
@@ -124,7 +126,7 @@ public final class SettingsPanel extends VBox {
                         "색맹 모드",
                         "색상 외에도 블록을 쉽게 구분할 수 있도록 표시합니다.",
                         settings.isColorBlindMode(),
-                        settings::setColorBlindMode),
+                        settings::previewColorBlindMode),
                 createToggleSection(
                         "화면 흔들림",
                         settings.isScreenShake(),
@@ -263,7 +265,7 @@ public final class SettingsPanel extends VBox {
             dialog.showAndWait().ifPresent(keys -> {
                 settings.setKeyBindings(keys);
                 controlsDescription.setText(controlsText(keys));
-                persistenceStatus.setText("키를 변경했습니다. 재실행 후에도 유지하려면 설정 저장을 눌러 주세요.");
+                persistenceStatus.setText("키를 변경했습니다. 적용하려면 설정 저장을 눌러 주세요.");
             });
             changeButton.requestFocus();
         });
@@ -311,11 +313,15 @@ public final class SettingsPanel extends VBox {
 
     /** 화면 하단: 복귀 버튼은 왼쪽, 저장·초기화는 오른쪽에 배치한다. */
     public HBox createFooter(Button... navigationButtons) {
+        for (Button button : navigationButtons)
+            button.addEventFilter(javafx.event.ActionEvent.ACTION, event -> discardChanges());
         Button save = new Button("설정 저장");
         save.setId("save-settings"); save.getStyleClass().add("primary-button");
         save.setOnAction(event -> {
             try {
-                settings.save(); persistenceStatus.setText("설정을 저장했습니다.");
+                settings.save();
+                savedSettings = settings.snapshot();
+                persistenceStatus.setText("설정을 저장했습니다.");
             } catch (java.io.IOException exception) {
                 persistenceStatus.setText("설정을 저장하지 못했습니다. 저장 위치와 권한을 확인해 주세요.");
             }
@@ -325,6 +331,7 @@ public final class SettingsPanel extends VBox {
         reset.setOnAction(event -> {
             try {
                 settings.resetDefaults();
+                savedSettings = settings.snapshot();
                 onDisplayModeChanged.accept(settings.getDisplayMode());
                 persistenceStatus.setText("기본 설정을 복원하고 저장했습니다. 점수 기록은 유지됩니다.");
                 rebuild();
@@ -351,6 +358,13 @@ public final class SettingsPanel extends VBox {
         persistenceStatus.getStyleClass().addAll("settings-description", "settings-save-status");
         persistenceStatus.visibleProperty().bind(persistenceStatus.textProperty().isNotEmpty());
         return actions;
+    }
+
+    /** 마지막 저장 이후의 변경만 되돌리고 저장한 값은 유지한다. */
+    public void discardChanges() {
+        DisplayMode before = settings.getDisplayMode();
+        settings.restore(savedSettings);
+        if (before != savedSettings.displayMode()) onDisplayModeChanged.accept(savedSettings.displayMode());
     }
 
     private VBox createScoreSection() {

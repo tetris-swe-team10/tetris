@@ -136,6 +136,7 @@ public final class PauseSettingsPane extends StackPane {
         setFocusTraversable(true);
         setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ESCAPE) {
+                panel.discardChanges();
                 onResume.run();
                 event.consume();
             }

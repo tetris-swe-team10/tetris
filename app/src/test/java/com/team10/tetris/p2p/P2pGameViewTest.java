@@ -358,10 +358,11 @@ class P2pGameViewTest {
                 assertEquals(client.mySnapshot().currentBlock().row(),
                         server.opponentSnapshot().orElseThrow().currentBlock().row(), "상대 화면도 진행");
 
-                // 창에서 키를 바꾸면 닫은 뒤 바로 그 키로 조작한다.
+                // 창에서 키를 바꾸고 저장하면 닫은 뒤 그 키로 조작한다.
                 settings.setKeyBindings(new GameKeyBindings(java.util.Map.of(
                         GameCommand.LEFT, KeyCode.A, GameCommand.RIGHT, KeyCode.D,
                         GameCommand.ROTATE, KeyCode.W, GameCommand.DOWN, KeyCode.S)));
+                button(view, "save-settings").fire();
                 press(scene, KeyCode.ESCAPE);
                 assertFalse(view.menuOpen(), "ESC로 닫기");
                 int before = client.mySnapshot().currentBlock().col();
