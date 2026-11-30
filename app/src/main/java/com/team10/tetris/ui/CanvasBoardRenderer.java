@@ -282,7 +282,7 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
         double cell = canvas.getWidth() / Board.WIDTH;
         double bottom = canvas.getHeight();
-        if (checkerboard && cell > 0) {
+        if (cell > 0) {
             gc.setStroke(Color.web("#36271e"));
             double top = Math.max(0, bottom - cell * AttackLines.MAX_PENDING_LINES);
             for (int col = 0; col <= Board.WIDTH; col++) gc.strokeLine(col * cell, top, col * cell, bottom);
