@@ -42,18 +42,7 @@
     -fx-opacity: 0.45;
 }
 
-/* AI 대전: 메뉴의 작은 버튼(Final v2 J1)과 난이도 선택 카드(J2) */
-.start-screen .menu-button-sub {
-    -fx-font-size: 15px;
-    -fx-text-fill: #cdbba0;
-    -fx-background-color: #231b17;
-    -fx-border-color: #4a3b30;
-}
-.start-screen .menu-button-sub:selected {
-    -fx-background-color: #8e2418;
-    -fx-border-color: #e0b060;
-    -fx-text-fill: #f2e6d0;
-}
+/* AI 대전 난이도 선택 카드 */
 .start-screen .ai-dialog {
     -fx-background-color: #1a1411;
     -fx-border-color: #6a5240;
