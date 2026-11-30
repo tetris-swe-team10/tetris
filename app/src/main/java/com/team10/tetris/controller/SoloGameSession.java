@@ -55,7 +55,6 @@ public final class SoloGameSession {
     }
 
     public void applySettings(GameSettings settings) {
-        engine.setBaseDropIntervalMs(settings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
         engine.configureDemoItems(settings.isDemoMode(), settings.getDemoItemLines());
     }
 

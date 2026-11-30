@@ -93,8 +93,6 @@ public class SettingsManager {
         catch (NumberFormatException ignored) { }
         if (lines < 1 || lines > 100) lines = 1;
         return new SettingsData(Boolean.parseBoolean(properties.getProperty(COLOR_BLIND_MODE_KEY, "false").trim()),
-                // 낙하 속도 선택은 설정 화면에서 없앴다(요구사항에 없음). 예전 파일의 값은 무시하고 기본 속도로 이행한다.
-                DropSpeed.NORMAL,
                 readEnum(properties, "displayMode", DisplayMode.WINDOWED),
                 Boolean.parseBoolean(properties.getProperty("demoMode", "false").trim()), lines, keys,
                 Boolean.parseBoolean(properties.getProperty("screenShake", "true").trim()));
@@ -119,7 +117,7 @@ public class SettingsManager {
         catch (IOException | IllegalArgumentException exception) { properties = new Properties(); }
         if (difficulty != null) properties.setProperty(DIFFICULTY_KEY, difficulty.name());
         properties.setProperty(COLOR_BLIND_MODE_KEY, Boolean.toString(data.colorBlindMode()));
-        properties.setProperty("dropSpeed", data.dropSpeed().name());
+        properties.remove("dropSpeed");
         properties.setProperty("displayMode", data.displayMode().name());
         properties.setProperty("demoMode", Boolean.toString(data.demoMode()));
         properties.setProperty("screenShake", Boolean.toString(data.screenShake()));

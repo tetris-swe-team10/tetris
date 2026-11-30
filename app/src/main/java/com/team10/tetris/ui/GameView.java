@@ -50,7 +50,6 @@ public class GameView extends BorderPane {
     private Label linesCaption;
     private final Label portraitLevel = new Label();
     private final java.util.List<Node> portraitPlain = new java.util.ArrayList<>();
-    private final Label speedLabel = new Label();
     private final Region statusDot = new Region();
 
     private final GameEngine engine;
@@ -148,10 +147,7 @@ public class GameView extends BorderPane {
         difficultyLabel.setId("current-difficulty");
         difficultyLabel.getStyleClass().add("v13-head");
         difficultyLabel.relocate(18, 38);
-        speedLabel.setId("current-speed");
-        speedLabel.getStyleClass().add("v13-dim");
-        speedLabel.relocate(18, 70);
-        levelPanel = panel(222, 262, 158, 104, text("LEVEL", "v13-cap", 18, 14), difficultyLabel, speedLabel);
+        levelPanel = panel(222, 262, 158, 104, text("LEVEL", "v13-cap", 18, 14), difficultyLabel);
 
         speedGauge.getStyleClass().add("game-gauge");
         speedGauge.setPrefSize(16, 320);
@@ -591,10 +587,8 @@ public class GameView extends BorderPane {
         demoLabel.setText("데모 · 1 폭탄 / 2 암전 / 3 회전 잠금 / 4 무게추 / 5 줄 삭제\n새 NEXT에 지급 · 벌칙 중에는 해제 후 지급"
                 + (engine.demoRequestedSymbol().isEmpty() ? "" : "\n예약: " + engine.demoRequestedSymbol()));
         scoreLabel.setText(String.format("%06d", snapshot.score()));
-        String speedName = gameSettings == null ? "보통" : gameSettings.getDropSpeed().label();
         difficultyLabel.setText(engine.getConfig().difficulty().toString().toUpperCase());
-        speedLabel.setText(speedName + " 속도");
-        portraitLevel.setText(difficultyLabel.getText() + " · " + speedLabel.getText());
+        portraitLevel.setText(difficultyLabel.getText());
         modeLabel.setText(engine.getConfig().mode() + " 모드");
         double progress = 1.0 - (double) (snapshot.dropIntervalMs() - 200) / (GameEngine.INITIAL_DROP_INTERVAL_MS - 200);
         speedFill.setPrefSize(10, (GAUGE_INNER - 1) * Math.max(0.03, Math.min(1.0, progress)));

@@ -105,7 +105,7 @@ class SettingsAdditionsUiTest {
     @Test void saveAndResetRefreshControlsPersistAndKeepNavigationWorking() throws Exception {
         AtomicReference<DisplayMode> display=new AtomicReference<>();AtomicInteger resetScores=new AtomicInteger();
         fx(()->{
-            settings.setDropSpeed(DropSpeed.FAST);settings.setDisplayMode(DisplayMode.PORTRAIT);
+            settings.setDifficulty(Difficulty.HARD);settings.setDisplayMode(DisplayMode.PORTRAIT);
             settings.setDemoMode(true);settings.setDemoItemLines(5);
             SettingsScreen root=new SettingsScreen(settings,display::set,resetScores::incrementAndGet,()->{});show(root);
             Node footer=root.lookup("#settings-footer");
@@ -120,13 +120,13 @@ class SettingsAdditionsUiTest {
             assertTrue(((Label)root.lookup("#settings-save-status")).getText().contains("저장했습니다"));
             click(root,"reset-settings");root.applyCss();root.layout();
             assertEquals(DisplayMode.WINDOWED,display.get());assertEquals(0,resetScores.get());
-            assertEquals(DropSpeed.NORMAL,settings.getDropSpeed());assertFalse(settings.isDemoMode());
+            assertEquals(Difficulty.NORMAL,settings.getDifficulty());assertFalse(settings.isDemoMode());
             var combo=(ComboBox<?>)root.lookup(".combo-box");assertEquals(DisplayMode.WINDOWED,combo.getValue());
             assertTrue(root.lookupAll(".toggle-button").stream().anyMatch(n->n instanceof ToggleButton t && t.getText().equals("Normal") && t.isSelected()));
             Button save=(Button)root.lookup("#save-settings");save.requestFocus();key(root,KeyCode.RIGHT);
             assertEquals(root.lookup("#reset-settings"),stage.getScene().getFocusOwner());
             key(root,KeyCode.LEFT);key(root,KeyCode.ENTER);
-            assertEquals(DropSpeed.NORMAL,new GameSettings(new SettingsManager(temp.resolve("settings.properties"))).getDropSpeed());
+            assertEquals(Difficulty.NORMAL,new GameSettings(new SettingsManager(temp.resolve("settings.properties"))).getDifficulty());
         });
     }
     @Test void footerFitsPortraitAndLandscapeInBothSettingsScreens() throws Exception {
@@ -152,9 +152,8 @@ class SettingsAdditionsUiTest {
         });
     }
 
-    @Test void basicSpeedAppliesOnCreationAndSettingsReturnWithoutResettingAcceleration() throws Exception {
+    @Test void settingsReturnPreservesAccumulatedAcceleration() throws Exception {
         fx(() -> {
-            settings.setDropSpeed(DropSpeed.FAST);
             GameEngine game = new GameEngine(new Board(),new Tetromino(TetrominoType.T,0,3),
                     new GameConfig(GameMode.NORMAL,Difficulty.HARD),
                     () -> new Tetromino(TetrominoType.O,0,3),new StandardScoringPolicy());
@@ -175,31 +174,30 @@ class SettingsAdditionsUiTest {
             });
             show(host);
             assertEquals(GameState.PLAYING,game.getState());
-            assertEquals(510,game.getDropIntervalMs());
+            assertEquals(760,game.getDropIntervalMs());
 
             key(view,KeyCode.ESCAPE);
             assertEquals(1,settingsOpened.get());
             assertEquals(GameState.PAUSED,game.getState());
-            chooseSpeedAndContinue(host,"느리게");
+            continueGame(host);
             assertEquals(GameState.PLAYING,game.getState());
             assertEquals(1,host.getChildren().size());
-            assertEquals(1010,game.getDropIntervalMs());
-            assertEquals(1010,game.snapshot().dropIntervalMs());
+            assertEquals(760,game.getDropIntervalMs());
+            assertEquals(760,game.snapshot().dropIntervalMs());
 
             key(view,KeyCode.ESCAPE);
             assertEquals(2,settingsOpened.get());
             assertEquals(GameState.PAUSED,game.getState());
-            chooseSpeedAndContinue(host,"보통");
+            continueGame(host);
             assertEquals(GameState.PLAYING,game.getState());
             assertEquals(760,game.getDropIntervalMs());
             assertEquals(760,game.snapshot().dropIntervalMs());
         });
     }
 
-    private void chooseSpeedAndContinue(StackPane host,String speedLabel) {
+    private void continueGame(StackPane host) {
         PauseSettingsPane pane = (PauseSettingsPane)host.getChildren().stream()
                 .filter(node -> node instanceof PauseSettingsPane).findFirst().orElseThrow();
-        settings.setDropSpeed("느리게".equals(speedLabel) ? DropSpeed.SLOW : DropSpeed.NORMAL);
         pane.lookupAll(".button").stream()
                 .filter(node -> node instanceof Button button && button.getText().equals("게임 계속"))
                 .map(node -> (Button)node).findFirst().orElseThrow().fire();
@@ -258,11 +256,11 @@ class SettingsAdditionsUiTest {
         Path blocker=temp.resolve("blocker");Files.writeString(blocker,"file");
         fx(()->{
             settings=new GameSettings(new SettingsManager(blocker.resolve("settings.properties")));
-            settings.setDropSpeed(DropSpeed.FAST);
+            settings.setDifficulty(Difficulty.HARD);
             SettingsPanel panel=new SettingsPanel(settings,m->{},()->{},null);
             var root=new javafx.scene.layout.VBox(panel,panel.createFooter());show(root);
             click(root,"save-settings");assertTrue(((Label)root.lookup("#settings-save-status")).getText().contains("못했습니다"));
-            click(root,"reset-settings");assertEquals(DropSpeed.FAST,settings.getDropSpeed());
+            click(root,"reset-settings");assertEquals(Difficulty.HARD,settings.getDifficulty());
             assertTrue(((Label)root.lookup("#settings-save-status")).getText().contains("실패"));
         });
     }

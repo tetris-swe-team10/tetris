@@ -14,6 +14,7 @@ import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameEngine;
 import com.team10.tetris.game.GameMode;
 import com.team10.tetris.game.GameSnapshot;
+import com.team10.tetris.game.TetrominoType;
 import com.team10.tetris.game.versus.AttackLines;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
@@ -41,6 +42,27 @@ class P2pContractTest {
             assertEquals(snapshot, received.snapshot());
             assertEquals(snapshot.ghostBlock(), received.snapshot().ghostBlock());
         }
+    }
+
+    @Test
+    void boardStateMessageRequiresConsistentBoardDimensions() {
+        GameSnapshot board = playedSnapshot(GameMode.NORMAL);
+        assertAll(
+                () -> assertThrows(IllegalArgumentException.class,
+                        () -> new BoardStateMessage(1, withGrids(board, List.of(), board.cellTypes(), List.of()))),
+                () -> assertThrows(IllegalArgumentException.class,
+                        () -> new BoardStateMessage(1, withGrids(board, board.cells(), List.of(), List.of()))),
+                () -> assertThrows(IllegalArgumentException.class,
+                        () -> new BoardStateMessage(1, withGrids(board, board.cells(), board.cellTypes(),
+                                Collections.nCopies(Board.HEIGHT, Collections.nCopies(Board.WIDTH - 1, false))))));
+    }
+
+    private static GameSnapshot withGrids(GameSnapshot board, List<List<Integer>> cells,
+            List<List<TetrominoType>> cellTypes, List<List<Boolean>> garbage) {
+        return new GameSnapshot(cells, board.currentBlock(), board.nextBlock(), board.config(), board.state(),
+                board.score(), board.totalClearedLines(), board.dropIntervalMs(), board.clearingRows(),
+                cellTypes, board.blackoutActive(), board.rotationLocked(), board.effectCells(),
+                board.effectFlashVisible(), garbage, board.pendingAttack());
     }
 
     @Test
