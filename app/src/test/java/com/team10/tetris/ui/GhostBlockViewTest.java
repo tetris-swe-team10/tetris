@@ -73,8 +73,8 @@ class GhostBlockViewTest {
                 capture(scene, "ghost-block");
                 game.moveLeft(); game.moveLeft(); view.redraw();
                 WritableImage moved = (view.getBoardCanvas()).snapshot(null, null);
-                assertEquals(pixel(moved, 12.5, 8.5), pixel(moved, 16.5, 3.5));
-                assertNotEquals(pixel(moved, 12.5, 8.5), pixel(moved, 18.5, 1.5));
+                assertEquals(pixel(moved, 12.5, 1.5), pixel(moved, 16.5, 3.5), "같은 체커 색의 빈칸끼리 비교");
+                assertNotEquals(pixel(moved, 12.5, 1.5), pixel(moved, 18.5, 1.5));
                 game.pause(); view.redraw();
                 WritableImage paused = (view.getBoardCanvas()).snapshot(null,null);
                 assertEquals(pixel(moved,18.5,1.5), pixel(paused,18.5,1.5));

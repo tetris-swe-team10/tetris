@@ -148,7 +148,8 @@ class P2pConnectScreenTest {
                 var first = cards.get(0).localToScene(cards.get(0).getLayoutBounds());
                 var second = cards.get(1).localToScene(cards.get(1).getLayoutBounds());
                 assertTrue(second.getMinY() >= first.getMaxY(), "세로 창에서는 서버·클라이언트 카드가 위아래로 쌓인다");
-                assertTrue(first.getWidth() > 500, "카드가 화면 너비를 쓴다: " + first);
+                double scale = Math.min(scene.getWidth() / 640, scene.getHeight() / 900);
+                assertEquals(592 * scale, first.getWidth(), 2, "작업 영역에 맞춰 축소된 세로 카드 너비");
 
                 flow.chooseClient();
                 settle(scene);

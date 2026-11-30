@@ -34,9 +34,9 @@ class AppFontsViewTest {
                 Font canvasBold = AppFonts.bold(18);
                 assertEquals("Noto Sans KR", canvasBold.getFamily(), "Canvas font family");
                 assertEquals("Bold", canvasBold.getStyle(), "Canvas font weight");
-                assertEquals(AppFonts.NUMERIC_FAMILY, title.getFont().getFamily(), title.getStyle());
+                assertEquals(AppFonts.FAMILY, title.getFont().getFamily(), "시작 화면 안내 글꼴");
                 assertEquals("Noto Sans KR", guide.getFont().getFamily());
-                assertEquals(AppFonts.HEADING_FAMILY, ((javafx.scene.control.Button) root.lookup(".menu-button")).getFont().getFamily(), "메뉴 버튼은 V13 소제목 글꼴");
+                assertEquals(AppFonts.DISPLAY_FAMILY, ((javafx.scene.control.Button) root.lookup(".menu-button")).getFont().getFamily(), "메뉴 버튼 표시 글꼴");
                 assertNotNull(AppFonts.class.getResource("/com/team10/tetris/fonts/OFL.txt"));
                 scene.setRoot(new StackPane());
             } catch (Throwable error) { failure.set(error); }

@@ -53,6 +53,10 @@ tasks.register('uiTest', Test) {
     group = 'verification'
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
+    // 화면·스냅샷 자원이 오래 쌓이지 않게 나누고 CI GPU 차이를 피한다.
+    forkEvery = 5
+    maxHeapSize = '1g'
+    systemProperty 'prism.order', 'sw'
     useJUnitPlatform {
         includeTags 'ui'
         // 측정값이 PC 부하에 따라 흔들리는 참고 측정(benchmark)은 회귀 검증에서 빼고 nfrTest에서만 돌린다.
