@@ -103,7 +103,7 @@ public final class P2pGameView extends BorderPane {
     /**
      * @param settings              조작 키·색맹 모드를 읽고, ESC 설정 창에서 바꾼다
      * @param onDisplayModeChanged  설정 창에서 화면 모드를 바꿨을 때 창에 적용하는 방법
-     * @param onBackToLobby         결과 화면에서 [대기실로], 또는 기권했을 때
+     * @param onBackToLobby         결과 화면에서 [대기실로]
      * @param onLeaveAfterDisconnect 연결이 끊겼거나 결과 화면에서 [처음 화면으로]
      */
     public P2pGameView(P2pMatch match, BoardRenderer renderer, GameSettings settings,
@@ -522,12 +522,11 @@ public final class P2pGameView extends BorderPane {
         else requestFocus();
     }
 
-    /** 설정 창의 [기권하기]: 확인 없이 기권하고 바로 대기실로 간다. 그 사이 결과가 나왔으면 결과 화면을 보여 준다. */
+    /** 설정 창의 [기권하기]→[예]: 기권하고 상대와 똑같이 결과 화면을 보여 준다. 대기실로는 결과 화면의 [대기실로]로 함께 간다. */
     private void forfeit() {
         closeMenu();
-        if (!match.forfeit()) return;
-        timer.stop();
-        onBackToLobby.run();
+        match.forfeit();
+        redraw();
     }
 
     /** 설정 창이 열려 있는지. */

@@ -45,6 +45,8 @@ final class SettingsNavigation {
                     .filter(control -> !control.isDisabled() && isVisible(control)).toList();
             if (available.isEmpty()) return;
             Node focused = root.getScene().getFocusOwner();
+            // 설정 목록 밖(위에 띄운 확인창 등)에 초점이 있으면 그쪽이 키를 처리한다.
+            if (focused != null && focused != root && !isInside(focused, content)) return;
             int index = -1;
             for (int i = 0; i < available.size(); i++) {
                 if (isInside(focused, available.get(i))) index = i;
