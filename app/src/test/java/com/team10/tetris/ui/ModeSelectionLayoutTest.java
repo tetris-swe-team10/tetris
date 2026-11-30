@@ -48,6 +48,24 @@ class ModeSelectionLayoutTest {
             }
         });
     }
+    @Test void aPortraitWindowStacksTheCardsAndALandscapeWindowPutsThemSideBySide() throws Exception {
+        fx(()->{
+            ModeSelectionScreen root=new ModeSelectionScreen((mode,difficulty)->{},()->{},()->{},Difficulty.NORMAL);
+            Scene scene=new Scene(root,640,900);root.applyCss();root.layout();root.applyCss();root.layout();
+            var cards=new ArrayList<>(root.lookupAll(".mode-card"));
+            assertEquals(2,cards.size());
+            var first=cards.get(0).localToScene(cards.get(0).getBoundsInLocal());
+            var second=cards.get(1).localToScene(cards.get(1).getBoundsInLocal());
+            assertTrue(second.getMinY()>=first.getMaxY(),"세로 창에서는 두 카드가 위아래로 쌓인다: "+first+" / "+second);
+            assertEquals(first.getMinX(),second.getMinX(),1,"카드 왼쪽이 같다");
+            assertTrue(first.getWidth()>500,"카드가 화면 너비를 쓴다: "+first);
+            scene.setRoot(new StackPane());
+            Scene wide=new Scene(root,960,640);root.applyCss();root.layout();root.applyCss();root.layout();
+            first=cards.get(0).localToScene(cards.get(0).getBoundsInLocal());
+            second=cards.get(1).localToScene(cards.get(1).getBoundsInLocal());
+            assertTrue(second.getMinX()>first.getMaxX(),"가로 창에서는 나란히 놓인다: "+first+" / "+second);
+        });
+    }
     @Test void keysAndChipsChooseModeAndDifficultyAndTheStartButtonsUseThem() throws Exception {
         fx(()->{
             AtomicReference<GameMode> chosen=new AtomicReference<>();AtomicReference<Difficulty> level=new AtomicReference<>();

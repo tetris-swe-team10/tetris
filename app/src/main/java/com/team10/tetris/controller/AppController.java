@@ -234,6 +234,7 @@ public final class AppController {
         MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
                 settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume);
         MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
+        launcher.withChat(new com.team10.tetris.multi.RoomChatFeed(lobby.chat()));
         MultiLobbyScreen view = new MultiLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {
             showScreen(view);
@@ -397,6 +398,7 @@ public final class AppController {
         GameOverView view = new GameOverView(scoreboardManager);
         view.setOnRestart(() -> showScreen(createGameView(config)));
         view.setOnMainMenu(this::showStartMenu);
+        view.setOnQuit(Platform::exit);
         showScreen(view);
         view.showResult(score, clearedLines, config, finalBoard);
         AchievementToast.showAll(stage, achievements.recordScore(score));

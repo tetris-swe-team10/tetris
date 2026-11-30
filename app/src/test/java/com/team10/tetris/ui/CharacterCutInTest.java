@@ -41,7 +41,7 @@ class CharacterCutInTest {
             effect.play();
             assertTrue(effect.getLayoutX() + effect.getTranslateX() + effect.getFitWidth() <= 0);
             effect.advance(175);
-            assertTrue(effect.getTranslateX() < 0 && effect.getTranslateX() > -276);
+            assertTrue(effect.getTranslateX() < 0 && effect.getTranslateX() > -336);
             effect.advance(175);
             assertEquals(0, effect.getTranslateX(), 1e-9);
             effect.advance(1999);
@@ -55,7 +55,7 @@ class CharacterCutInTest {
             assertFalse(effect.isVisible());
             effect.play();
             assertTrue(effect.isVisible());
-            assertEquals(-276, effect.getTranslateX());
+            assertEquals(-336, effect.getTranslateX());
         });
     }
 

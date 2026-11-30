@@ -74,6 +74,11 @@ public final class MultiConnectFlow {
         return host;
     }
 
+    /** 방장 IP 입력칸의 아직 제출하지 않은 값을 기억한다. 화면이 가로↔세로로 다시 그려져도 입력이 남는다. */
+    public void updateHostDraft(String draft) {
+        if (step == Step.JOIN_INPUT) host = draft == null ? "" : draft;
+    }
+
     /** 손님이 입력한 방 코드(앞뒤 공백 제외). */
     public String roomCode() {
         return roomCode;

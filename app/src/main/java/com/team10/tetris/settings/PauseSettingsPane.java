@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -15,8 +16,14 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-/** 게임 화면 위에 표시되는 일시정지 설정 창. */
+/**
+ * 게임 화면 위에 표시되는 일시정지 설정 창.
+ * 창이 세로(너비 &lt; 높이)면 Final v2 I-P20(640×900) 모양: 가로 폭을 꽉 채우고, 행마다 설명을 보이며,
+ * 아래 버튼을 [게임 계속][시작 화면] … [설정 초기화][설정 저장] 한 줄로 둔다.
+ */
 public final class PauseSettingsPane extends StackPane {
+    private static final javafx.css.PseudoClass PORTRAIT = javafx.css.PseudoClass.getPseudoClass("portrait");
+
     public PauseSettingsPane(
             GameSettings settings,
             Consumer<DisplayMode> onDisplayModeChanged,
@@ -55,7 +62,8 @@ public final class PauseSettingsPane extends StackPane {
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox header = new HBox(12, new VBox(2, eyebrow, title), spacer, description);
+        VBox titleBox = new VBox(2, eyebrow, title);
+        HBox header = new HBox(12, titleBox, spacer, description);
         header.setAlignment(Pos.CENTER_LEFT);
         VBox content = new VBox(16, header, panel, actions);
         content.getStyleClass().add("pause-settings-dialog");
@@ -67,7 +75,9 @@ public final class PauseSettingsPane extends StackPane {
         scrollPane.getStyleClass().add("pause-settings-scroll");
         scrollPane.setFitToWidth(true);
         scrollPane.setMinSize(0, 0);
-        scrollPane.maxWidthProperty().bind(javafx.beans.binding.Bindings.min(660, widthProperty().multiply(.9)));
+        scrollPane.maxWidthProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
+                () -> getWidth() < getHeight() ? getWidth() - 16 : Math.min(660, getWidth() * .9),
+                widthProperty(), heightProperty()));
         scrollPane.maxHeightProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
                 () -> Math.min(Math.max(0, getHeight() - 40), content.prefHeight(scrollPane.getWidth()) + 4),
                 heightProperty(), scrollPane.widthProperty(), content.layoutBoundsProperty()));
@@ -75,6 +85,62 @@ public final class PauseSettingsPane extends StackPane {
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         StackPane.setAlignment(scrollPane, Pos.CENTER);
         getChildren().add(scrollPane);
+
+        // 세로 창(I-P20): 행 설명을 보이고, 제목 아래에 안내 글, 아래 버튼 한 줄.
+        Label status = (Label) actions.lookup("#settings-save-status");
+        Button saveButton = (Button) actions.lookup("#save-settings");
+        Button resetButton = (Button) actions.lookup("#reset-settings");
+        boolean[] shaped = {false, false}; // {한 번 배치했는가, 지금 세로인가}
+        // demo-main은 행이 더 많아(음량 3개·닉네임) 세로 창에 행 설명까지 넣으면 아래 버튼이 화면 밖으로 밀린다: 세로에서는 행 설명을 접는다.
+        java.util.function.Consumer<Boolean> foldDescriptions = fold -> {
+            for (Node rowDescription : panel.lookupAll(".settings-description")) {
+                rowDescription.setVisible(!fold);
+                rowDescription.setManaged(!fold);
+            }
+        };
+        panel.getChildren().addListener((javafx.collections.ListChangeListener<Node>) change ->
+                javafx.application.Platform.runLater(() -> foldDescriptions.accept(shaped[1])));
+        javafx.beans.value.ChangeListener<Number> reshape = (observable, before, after) -> {
+            boolean portrait = getWidth() > 0 && getWidth() < getHeight();
+            if (shaped[0] && shaped[1] == portrait) return;
+            shaped[0] = true;
+            shaped[1] = portrait;
+            pseudoClassStateChanged(PORTRAIT, portrait);
+            foldDescriptions.accept(portrait);
+            setPadding(portrait ? new Insets(8) : new Insets(16));
+            header.getChildren().clear();
+            content.getChildren().remove(status);
+            if (portrait) {
+                titleBox.getChildren().setAll(eyebrow, title, description);
+                description.setPadding(new Insets(8, 0, 0, 0));
+                header.getChildren().add(titleBox);
+                Region gap = new Region();
+                HBox.setHgrow(gap, Priority.ALWAYS);
+                actions.getChildren().setAll(resumeButton, mainMenuButton, gap, resetButton, saveButton);
+                content.getChildren().add(content.getChildren().indexOf(actions), status);
+                status.setAlignment(Pos.CENTER_LEFT);
+                status.setMaxWidth(Double.MAX_VALUE);
+                double[] widths = {150, 120, 120, 128};
+                Button[] buttons = {resumeButton, mainMenuButton, resetButton, saveButton};
+                for (int i = 0; i < buttons.length; i++) {
+                    buttons[i].setMinSize(widths[i], 38);
+                    buttons[i].setPrefSize(widths[i], 38);
+                    buttons[i].setMaxSize(widths[i], 38);
+                }
+            } else {
+                titleBox.getChildren().setAll(eyebrow, title);
+                description.setPadding(Insets.EMPTY);
+                header.getChildren().addAll(titleBox, spacer, description);
+                actions.getChildren().setAll(resumeButton, mainMenuButton, status, resetButton, saveButton);
+                for (Button button : new Button[] {resumeButton, mainMenuButton, resetButton, saveButton}) {
+                    button.setMinSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
+                    button.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
+                    button.setMaxSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
+                }
+            }
+        };
+        widthProperty().addListener(reshape);
+        heightProperty().addListener(reshape);
 
         com.team10.tetris.ui.GameView.applyV13Fonts(content);
         SettingsNavigation.install(this, content, scrollPane);

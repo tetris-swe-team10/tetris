@@ -40,3 +40,9 @@
     -fx-padding: 8 10;
 }
 .multi-log { -fx-text-fill: #f2e6d0; -fx-font-size: 13px; -fx-font-weight: bold; }
+
+/* 세로 시안(I-P23): 큰 점수·줄 수 글자 */
+.multi-portrait-cap { -fx-text-fill: #d9b25c; -fx-font-size: 12px; -fx-font-weight: bold; }
+.multi-portrait-score { -fx-text-fill: #f7ead0; -fx-font-size: 52px; }
+.multi-portrait-lines { -fx-text-fill: #f7ead0; -fx-font-size: 40px; }
+.multi-portrait-dim { -fx-text-fill: #cdbba0; -fx-font-size: 13px; }

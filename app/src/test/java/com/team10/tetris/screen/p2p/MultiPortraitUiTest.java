@@ -1,0 +1,328 @@
+package com.team10.tetris.screen.p2p;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import javax.imageio.ImageIO;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import com.team10.tetris.game.Difficulty;
+import com.team10.tetris.game.versus.VersusConfig;
+import com.team10.tetris.game.versus.VersusRule;
+import com.team10.tetris.game.Board;
+import com.team10.tetris.game.GameConfig;
+import com.team10.tetris.game.GameEngine;
+import com.team10.tetris.game.GameMode;
+import com.team10.tetris.game.versus.AttackLines;
+import com.team10.tetris.input.GameKeyBindings;
+import com.team10.tetris.multi.MultiProtocol.AttackRouted;
+import com.team10.tetris.multi.MultiProtocol.MatchEnd;
+import com.team10.tetris.multi.MultiProtocol.PlayerBoard;
+import com.team10.tetris.multi.MultiProtocol.PlayerOut;
+import com.team10.tetris.multi.MultiProtocol.Standing;
+import com.team10.tetris.multi.MultiConnector;
+import com.team10.tetris.multi.MultiGameView;
+import com.team10.tetris.multi.MultiMatch;
+import com.team10.tetris.multi.MultiProtocol.MatchStart;
+import com.team10.tetris.multi.RoomChatFeed;
+import com.team10.tetris.multi.RoomChatSession;
+import com.team10.tetris.ui.CanvasBoardRenderer;
+import com.team10.tetris.multi.MultiLobbyFlow;
+import com.team10.tetris.multi.MultiProtocol.PlayerInfo;
+import com.team10.tetris.multi.MultiProtocol.Roster;
+import com.team10.tetris.multi.MultiServer;
+import com.team10.tetris.net.ConnectionChannel;
+import com.team10.tetris.net.FakeConnectionChannel;
+
+import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.layout.Region;
+import javafx.stage.Stage;
+
+/** 다인 대전 세로 시안(I-P21 접속 · I-P22 대기실, 640×900). 캡처는 build/ui-smoke/multi-portrait-*.png */
+@Tag("ui")
+class MultiPortraitUiTest {
+
+    /** 장면 좌표를 640×900 시안 좌표로 바꾼다. Stage가 화면 높이에 맞춰 시안을 줄이고 가운데 놓아도 같은 값이 나온다. */
+    static javafx.geometry.Bounds d(Node view, javafx.geometry.Bounds b) {
+        var root = (javafx.scene.layout.Region) view.getScene().getRoot();
+        double s = Math.min(root.getWidth() / 640, root.getHeight() / 900);
+        double ox = (root.getWidth() - 640 * s) / 2, oy = (root.getHeight() - 900 * s) / 2;
+        return new javafx.geometry.BoundingBox((b.getMinX() - ox) / s, (b.getMinY() - oy) / s, b.getWidth() / s, b.getHeight() / s);
+    }
+    private interface Body { void run() throws Exception; }
+
+    private static void onFx(Body body) throws Exception {
+        try { Platform.startup(() -> Platform.setImplicitExit(false)); } catch (IllegalStateException ready) { }
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try { body.run(); } catch (Throwable t) { failure.set(t); } finally { done.countDown(); }
+        });
+        assertTrue(done.await(60, TimeUnit.SECONDS));
+        if (failure.get() != null) throw new AssertionError(failure.get());
+    }
+
+    static void settle(Scene scene) {
+        for (int i = 0; i < 3; i++) { scene.getRoot().applyCss(); scene.getRoot().layout(); }
+    }
+
+    static void capture(Scene scene, String name) throws IOException {
+        var image = scene.snapshot(null);
+        BufferedImage png = new BufferedImage((int) image.getWidth(), (int) image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < png.getHeight(); y++)
+            for (int x = 0; x < png.getWidth(); x++) png.setRGB(x, y, image.getPixelReader().getArgb(x, y));
+        Path out = Path.of("build/ui-smoke/multi-portrait-" + name + ".png");
+        Files.createDirectories(out.getParent());
+        ImageIO.write(png, "png", out.toFile());
+    }
+
+    private static final MultiConnector NO_NETWORK = new MultiConnector() {
+        @Override public MultiServer openServer() throws IOException { throw new IOException("테스트"); }
+        @Override public ConnectionChannel connect(String host, int port) { return new FakeConnectionChannel(); }
+        @Override public int port() { return 52011; }
+    };
+
+    /** 화면 안(640×900)에 보이는 글자·버튼·입력칸이 모두 들어가는지. */
+    private static void assertInside(Scene scene, Node root, String what) {
+        for (Node node : root.lookupAll(".button")) check(scene, node, what);
+        for (Node node : root.lookupAll(".label")) {
+            if (node.isVisible() && node.getParent() != null && ((Label) node).getText() != null && !((Label) node).getText().isBlank()) {
+                check(scene, node, what);
+            }
+        }
+    }
+
+    private static void check(Scene scene, Node node, String what) {
+        for (Node x = node; x != null; x = x.getParent()) if (!x.isVisible()) return;
+        var b = d(node, node.localToScene(node.getBoundsInLocal()));
+        assertTrue(b.getMinX() >= -1 && b.getMaxX() <= 641 && b.getMinY() >= -1 && b.getMaxY() <= 901,
+                what + ": 화면 밖 " + node + " " + b);
+    }
+
+    @Test
+    void connectScreenStacksTheCardsInAPortraitWindow() throws Exception {
+        onFx(() -> {
+            MultiConnectFlow flow = new MultiConnectFlow(NO_NETWORK, null);
+            MultiConnectScreen view = new MultiConnectScreen(flow, () -> { });
+            Stage stage = new Stage();
+            Scene scene = new Scene(view, 640, 900);
+            stage.setScene(scene);
+            stage.show();
+            try {
+                settle(scene);
+                var buttons = view.lookupAll(".button").stream().filter(n -> n instanceof javafx.scene.control.Button b
+                        && ("방 만들기".equals(b.getText()) || "방 들어가기".equals(b.getText()))).toList();
+                assertEquals(2, buttons.size());
+                var host = d(view, buttons.get(0).localToScene(buttons.get(0).getBoundsInLocal()));
+                var guest = d(view, buttons.get(1).localToScene(buttons.get(1).getBoundsInLocal()));
+                assertTrue(guest.getMinY() >= host.getMaxY(), "방 만들기 카드 아래에 방 들어가기 카드: " + host + " / " + guest);
+                assertTrue(host.getWidth() > 500, "카드가 화면 너비를 쓴다: " + host);
+                assertInside(scene, view, "connect");
+                capture(scene, "connect");
+
+                flow.chooseJoin("손님");
+                settle(scene);
+                assertInside(scene, view, "join");
+                capture(scene, "join");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void lobbyListsPlayersAboveTheSettingsAndChat() throws Exception {
+        onFx(() -> {
+            FakeConnectionChannel channel = new FakeConnectionChannel();
+            MultiLobbyFlow flow = new MultiLobbyFlow(channel, 1, null, (c, id, start, exit) -> { });
+            MultiLobbyScreen view = new MultiLobbyScreen(flow);
+            flow.start();
+            channel.receiveFromPeer(new Roster(List.of(new PlayerInfo(1, "SEOUL", true, false, true),
+                    new PlayerInfo(2, "MINJI", false, true, true), new PlayerInfo(3, "HAN", false, false, true)),
+                    VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL), false));
+            Stage stage = new Stage();
+            Scene scene = new Scene(view, 640, 900);
+            stage.setScene(scene);
+            stage.show();
+            try {
+                settle(scene);
+                Node chat = view.lookup(".chat-panel");
+                assertNotNull(chat, "세로 대기실에도 채팅이 있다");
+                var chatBounds = d(view, chat.localToScene(chat.getLayoutBounds()));
+                assertEquals(24, chatBounds.getMinX(), 2);
+                assertTrue(chatBounds.getMaxY() <= 900 && chatBounds.getWidth() > 560, "채팅 띠: " + chatBounds);
+                var rows = view.lookupAll(".p2p-player-row").stream().toList();
+                assertEquals(4, rows.size(), "참가자 칸 4개(빈 자리 포함)");
+                var first = d(view, rows.get(0).localToScene(rows.get(0).getBoundsInLocal()));
+                assertTrue(first.getWidth() > 500, "참가자 줄은 화면 너비: " + first);
+                Region settings = (Region) view.lookupAll(".p2p-card").stream().reduce((a, b) -> b).orElseThrow();
+                var settingsBounds = d(view, settings.localToScene(settings.getLayoutBounds()));
+                assertTrue(settingsBounds.getMaxY() <= chatBounds.getMinY(), "설정 판은 채팅 위: " + settingsBounds);
+                assertInside(scene, view, "lobby");
+                capture(scene, "lobby");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void gameShowsMyBoardOnTheLeftAndTheOpponentsInTheRightColumn() throws Exception {
+        onFx(() -> {
+            FakeConnectionChannel channel = new FakeConnectionChannel();
+            RoomChatSession session = new RoomChatSession(channel);
+            session.enterRoom("p2p", 1);
+            List<PlayerInfo> players = List.of(new PlayerInfo(1, "SEOUL", true, false, false),
+                    new PlayerInfo(2, "MINJI", false, false, false), new PlayerInfo(3, "HAN", false, false, false),
+                    new PlayerInfo(4, "DOHA", false, false, false));
+            MultiMatch match = new MultiMatch(session, 1, new MatchStart(VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL), players));
+            match.install();
+            MultiGameView view = new MultiGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                    () -> { }, () -> { }, new RoomChatFeed(session));
+            Stage stage = new Stage();
+            Scene scene = new Scene(view, 640, 900);
+            stage.setScene(scene);
+            stage.show();
+            try {
+                settle(scene);
+                var canvases = view.lookupAll("Canvas").stream().map(n -> (javafx.scene.canvas.Canvas) n).toList();
+                var mine = canvases.stream().filter(c -> c.getHeight() == 480).findFirst().orElseThrow();
+                var m = d(view, mine.localToScene(mine.getBoundsInLocal()));
+                assertEquals(28, m.getMinX(), 2, "I-P23 내 보드 x: " + m);
+                assertEquals(156, m.getMinY(), 2);
+                assertEquals(284, m.getWidth(), 3);
+                var small = canvases.stream().filter(c -> c.getHeight() == 184).toList();
+                assertEquals(3, small.size(), "상대 보드 3개");
+                double previousMax = 340;
+                for (var c : small) {
+                    var b = d(view, c.localToScene(c.getBoundsInLocal()));
+                    assertTrue(b.getMinX() >= previousMax - 1 && b.getMaxX() <= 640 && b.getMinY() >= 360 && b.getMaxY() <= 560,
+                            "상대 보드가 오른쪽 열에 겹치지 않고 있다: " + b);
+                    previousMax = b.getMaxX();
+                }
+                var chatBounds = d(view, view.lookup(".chat-panel").localToScene(view.lookup(".chat-panel").getLayoutBounds()));
+                assertTrue(chatBounds.getMaxX() <= 640 && chatBounds.getMaxY() <= 900, "채팅이 화면 안: " + chatBounds);
+                assertTrue(view.lookupAll(".scroll-pane").isEmpty());
+                capture(scene, "game");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void attacksAndTheFinalStandingsFitThePortraitScreen() throws Exception {
+        onFx(() -> {
+            FakeConnectionChannel channel = new FakeConnectionChannel();
+            List<PlayerInfo> players = List.of(new PlayerInfo(1, "SEOUL", true, false, false),
+                    new PlayerInfo(2, "MINJI", false, false, false), new PlayerInfo(3, "HAN", false, false, false),
+                    new PlayerInfo(4, "DOHA", false, false, false));
+            MultiMatch match = new MultiMatch(channel, 1,
+                    new MatchStart(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.HARD), players));
+            match.install();
+            MultiGameView view = new MultiGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+            Stage stage = new Stage();
+            Scene scene = new Scene(view, 640, 900);
+            stage.setScene(scene);
+            stage.show();
+            try {
+                settle(scene);
+                GameEngine other = new GameEngine(new GameConfig(GameMode.NORMAL, Difficulty.NORMAL));
+                List<Boolean> row = new java.util.ArrayList<>(java.util.Collections.nCopies(Board.WIDTH, true));
+                row.set(3, false);
+                other.receiveAttack(new AttackLines(List.of(row, row, row)));
+                channel.receiveFromPeer(new PlayerBoard(2, 0, other.snapshot()));
+                channel.receiveFromPeer(new PlayerBoard(3, 0, other.snapshot()));
+                channel.receiveFromPeer(new AttackRouted(1, 2, 3));
+                channel.receiveFromPeer(new AttackRouted(3, 1, 2));
+                channel.receiveFromPeer(new PlayerOut(4, 4, false));
+                view.redraw();
+                settle(scene);
+                List<String> texts = view.lookupAll(".label").stream().filter(Node::isVisible).map(n -> ((Label) n).getText()).toList();
+                assertTrue(texts.contains("생존 3 / 4"), texts.toString());
+                assertTrue(texts.stream().anyMatch(x -> x.startsWith("받은 공격")), texts.toString());
+                assertInside(scene, view, "game");
+                capture(scene, "game-attack");
+
+                channel.receiveFromPeer(new MatchEnd(List.of(new Standing(2, "MINJI", 1, 900),
+                        new Standing(1, "SEOUL", 2, 700), new Standing(3, "HAN", 3, 300), new Standing(4, "DOHA", 4, 100))));
+                settle(scene);
+                Node title = view.lookupAll(".p2p-result-title").stream().findFirst().orElseThrow();
+                var panel = d(view, title.getParent().localToScene(title.getParent().getLayoutBounds()));
+                assertEquals(60, panel.getMinX(), 2, "결과 창은 세로 화면 가운데: " + panel);
+                assertTrue(panel.getMinY() >= 20 && panel.getMaxY() <= 880, "결과 창이 화면 안: " + panel);
+                capture(scene, "result");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void unsentHostIpAndRoomCodeSurviveRotatingTheWindow() throws Exception {
+        onFx(() -> {
+            MultiConnectFlow flow = new MultiConnectFlow(NO_NETWORK, null);
+            MultiConnectScreen view = new MultiConnectScreen(flow, () -> { });
+            Stage stage = new Stage();
+            Scene scene = new Scene(view, 640, 900);
+            stage.setScene(scene);
+            stage.show();
+            try {
+                flow.chooseJoin("손님");
+                settle(scene);
+                var fields = view.lookupAll(".p2p-input").stream().map(n -> (javafx.scene.control.TextField) n).toList();
+                assertEquals(2, fields.size(), "방장 IP와 방 코드 입력칸");
+                fields.get(0).setText("192.168.0.77");
+                fields.get(1).setText("123456");
+                stage.setWidth(960 + (stage.getWidth() - scene.getWidth()));
+                stage.setHeight(640 + (stage.getHeight() - scene.getHeight()));
+                settle(scene);
+                settle(scene);
+                var again = view.lookupAll(".p2p-input").stream().map(n -> (javafx.scene.control.TextField) n).toList();
+                assertEquals("192.168.0.77", again.get(0).getText(), "가로로 돌려도 방장 IP가 남는다");
+                assertEquals("123456", again.get(1).getText(), "가로로 돌려도 방 코드가 남는다");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void layoutHoldsWhenTheWindowIsShrunkBelowTheDesignSize() throws Exception {
+        onFx(() -> {
+            FakeConnectionChannel channel = new FakeConnectionChannel();
+            MultiLobbyFlow flow = new MultiLobbyFlow(channel, 1, null, (c, id, start, exit) -> { });
+            MultiLobbyScreen view = new MultiLobbyScreen(flow);
+            flow.start();
+            channel.receiveFromPeer(new Roster(List.of(new PlayerInfo(1, "SEOUL", true, false, true),
+                    new PlayerInfo(2, "MINJI", false, true, true), new PlayerInfo(3, "HAN", false, false, true)),
+                    VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL), false));
+            Stage stage = new Stage();
+            Scene scene = new Scene(view, 512, 720); // 화면 높이가 낮아 시안이 0.8배로 줄어든 창
+            stage.setScene(scene);
+            stage.show();
+            try {
+                settle(scene);
+                Node chat = view.lookup(".chat-panel");
+                var chatBounds = d(view, chat.localToScene(chat.getLayoutBounds()));
+                assertEquals(24, chatBounds.getMinX(), 2, "줄어든 창에서도 시안 좌표 x=24: " + chatBounds);
+                assertEquals(742, chatBounds.getMinY(), 2);
+            } finally {
+                stage.close();
+            }
+        });
+    }
+}

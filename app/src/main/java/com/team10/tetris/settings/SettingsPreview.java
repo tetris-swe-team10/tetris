@@ -15,24 +15,27 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /** Block and keyboard reference alongside the settings list. */
 final class SettingsPreview extends VBox {
     private final VBox gameKeys = new VBox();
+    private final VBox blocksColumn;
+    private final VBox keysColumn;
+    private final Separator separator = new Separator();
+    private final Label note = label("「키 변경」으로 바꾸면 여기에 바로 보입니다. 「설정 저장」을 눌러야 재실행 후에도 유지됩니다.", "settings-description");
 
     SettingsPreview(GameSettings settings) {
         super(8);
         getStyleClass().addAll("settings-panel", "settings-preview");
         setMinWidth(USE_PREF_SIZE);
         setPrefWidth(224);
-        getChildren().addAll(
+        blocksColumn = new VBox(8,
                 label("PREVIEW", "settings-eyebrow"),
                 label("블록 미리보기", "settings-section-title"),
-                blocks(settings),
-                new Separator(),
-                label("GAME KEYS", "settings-eyebrow"),
-                gameKeys);
+                blocks(settings));
+        keysColumn = new VBox(8, label("GAME KEYS", "settings-eyebrow"), gameKeys);
         gameKeys.setSpacing(8);
         refreshGameKeys(settings.getKeyBindings());
         // 설정 객체는 앱이 켜져 있는 동안 계속 살아 있으므로, 화면에 붙어 있는 동안만 변경 알림을 받는다(화면을 열 때마다 쌓이지 않게).
@@ -45,9 +48,22 @@ final class SettingsPreview extends VBox {
                 refreshGameKeys(settings.getKeyBindings());
             }
         });
-        Label note = label("「키 변경」으로 바꾸면 여기에 바로 보입니다. 「설정 저장」을 눌러야 재실행 후에도 유지됩니다.", "settings-description");
         note.setWrapText(true);
-        getChildren().add(note);
+        setPortrait(false);
+    }
+
+    /** 세로 화면(Final v2 I-P5)이면 블록 미리보기와 게임 키를 왼쪽·오른쪽 두 칸으로 나란히 놓는다. */
+    void setPortrait(boolean portrait) {
+        getChildren().clear();
+        keysColumn.getChildren().remove(note);
+        keysColumn.getChildren().add(note);
+        if (portrait) {
+            note.setMaxWidth(190);
+            getChildren().add(new HBox(60, blocksColumn, keysColumn));
+        } else {
+            note.setMaxWidth(Region.USE_COMPUTED_SIZE);
+            getChildren().addAll(blocksColumn, separator, keysColumn);
+        }
     }
 
     /** 지금 설정된 게임 조작 키와 고정 키를 보여 준다. 키를 바꾸면 바로 갱신된다. */

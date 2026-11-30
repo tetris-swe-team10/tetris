@@ -172,6 +172,7 @@ class ChatUiTest {
                 ChatPanel panel = (ChatPanel) view.lookup(".chat-panel");
                 assertNotNull(panel);
                 assertFalse(panel.inputField().isVisible(), "평소에는 입력칸이 닫혀 있다");
+                com.team10.tetris.screen.p2p.MultiChatUiTest.assertTopLayerLetsClicksThrough(view);
 
                 int col = match.mySnapshot().currentBlock().col();
                 press(view, KeyCode.LEFT);

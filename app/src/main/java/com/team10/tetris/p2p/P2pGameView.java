@@ -106,6 +106,8 @@ public final class P2pGameView extends BorderPane {
     private boolean outcomeReported;
     private boolean overlayShown;
     private DesignStage designStage;
+    private Pane gameLayer, overlayPanel;
+    private boolean overlayIsDisconnect;
     private FinishClip finishClip;
 
     public P2pGameView(P2pMatch match, BoardRenderer renderer, GameKeyBindings keys,
@@ -228,13 +230,18 @@ public final class P2pGameView extends BorderPane {
         stage.fullBleed(sky);
         stage.fullBleed(wall);
         stage.fullBleed(dim);
-        stage.layer(nodes.toArray(new Node[0]));
+        gameLayer = stage.layer(nodes.toArray(new Node[0]));
         stage.fullBleed(overlayDim);
-        stage.layer(overlay);
-        stage.layer(menuLayer);
+        // 맨 위 층이 빈 곳에서 마우스를 가로채면 아래 채팅 버튼(끄기·이모티콘·보내기)을 누를 수 없다.
+        stage.layer(overlay).setPickOnBounds(false);
+        stage.layer(menuLayer).setPickOnBounds(false);
         designStage = stage;
         setFinishClip(MediaFinishClip.loadIfPresent());
         setCenter(stage);
+        // 결과·끊김 창이 떠 있는 동안 창이 세로면 Final v2 I-P19(640×900)처럼 세로 시안 자리에 놓는다.
+        javafx.beans.value.ChangeListener<Number> reshape = (observable, before, after) -> positionOverlay();
+        widthProperty().addListener(reshape);
+        heightProperty().addListener(reshape);
 
         setFocusTraversable(true);
         addEventFilter(KeyEvent.KEY_PRESSED, this::onKeyPressed);
@@ -690,7 +697,7 @@ public final class P2pGameView extends BorderPane {
             leave.getStyleClass().add("p2p-primary");
             at(leave, 38, 200);
             panel.getChildren().addAll(title, line, sub, leave);
-            at(panel, 250, 170);
+            overlayIsDisconnect = true;
             overlayButtons.add(leave);
         } else {
             panel = panel(500, 420);
@@ -738,13 +745,28 @@ public final class P2pGameView extends BorderPane {
             at(start, 256, 354);
             start.setOnAction(event -> { timer.stop(); onLeaveAfterDisconnect.run(); });
             panel.getChildren().addAll(note, lobby, start);
-            at(panel, 230, 100);
+            overlayIsDisconnect = false;
             overlayButtons.add(lobby);
             overlayButtons.add(start);
         }
         com.team10.tetris.ui.GameView.applyV13Fonts(panel); // V13 6-2: 결과 제목·이름 글꼴
+        overlayPanel = panel;
+        positionOverlay();
         overlay.getChildren().setAll(panel);
         overlayButtons.get(0).requestFocus();
+    }
+
+    /** 결과 창을 시안 자리에 놓는다. 세로 창이면 게임 판을 감추고 640×900 시안, 가로면 960×640 시안. */
+    private void positionOverlay() {
+        if (overlayPanel == null) return;
+        boolean portrait = getWidth() > 0 && getWidth() < getHeight();
+        double width = portrait ? 640 : 960, height = portrait ? 900 : 640;
+        designStage.setDesignSize(width, height);
+        overlay.setPrefSize(width, height);
+        gameLayer.setVisible(!portrait);
+        double panelWidth = overlayPanel.getPrefWidth();
+        at(overlayPanel, (width - panelWidth) / 2,
+                overlayIsDisconnect ? (portrait ? 300 : 170) : (portrait ? 220 : 100));
     }
 
     private Button button(String text, double width, double height, double fontSize) {
