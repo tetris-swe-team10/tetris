@@ -97,8 +97,15 @@ public final class StartupIntro extends StackPane {
     private void checkProgress() {
         if (closed) return;
         var status = player.getStatus();
+        double current = player.getCurrentTime().toMillis();
+        // 마지막 프레임에서 끝 이벤트(onEndOfMedia)가 안 오는 경우가 있다(PLAYING, 6042ms로 멈춘 실측). 끝에 닿았으면 끝으로 처리한다.
+        double total = media.getDuration().toMillis();
+        if (total > 0 && !Double.isInfinite(total) && current >= total - 150) {
+            holdBlack();
+            return;
+        }
         boolean running = status == MediaPlayer.Status.PLAYING || status == MediaPlayer.Status.STALLED;
-        if (stall.tick(player.getCurrentTime().toMillis(), running)) {
+        if (stall.tick(current, running)) {
             playbackFailed("재생 위치가 멈춤(" + status + ", " + (long) player.getCurrentTime().toMillis() + "ms)", null);
         }
     }
