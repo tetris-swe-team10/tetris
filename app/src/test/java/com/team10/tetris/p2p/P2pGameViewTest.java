@@ -690,6 +690,7 @@ class P2pGameViewTest {
                 GameSettings settings = settings();
                 P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), settings, mode -> { },
                         () -> { }, () -> { });
+                view.setScreenShake(settings::isScreenShake);
                 Scene scene = new Scene(view, 960, 640);
                 stage.setScene(scene);
                 stage.show();
@@ -701,8 +702,21 @@ class P2pGameViewTest {
                 view.layout();
                 List<String> texts = labels(view);
                 assertTrue(texts.contains("화면 모드") && texts.contains("조작 키") && texts.contains("색맹 모드"));
-                for (String removed : List.of("기본 낙하 속도", "화면 흔들림", "데모 모드", "데모 아이템 지급 간격", "스코어보드")) {
+                for (String removed : List.of("기본 낙하 속도", "데모 모드", "데모 아이템 지급 간격", "스코어보드")) {
                     assertFalse(texts.contains(removed), removed + "은 P2P 설정 창에 없음");
+                }
+                assertTrue(texts.contains("화면 흔들림"));
+                var shakeToggles = view.lookupAll(".toggle-button").stream()
+                        .filter(javafx.scene.control.ToggleButton.class::isInstance)
+                        .map(javafx.scene.control.ToggleButton.class::cast)
+                        .filter(toggle -> toggle.getAccessibleText() != null
+                                && toggle.getAccessibleText().startsWith("화면 흔들림 "))
+                        .toList();
+                assertEquals(2, shakeToggles.size());
+                for (String choice : List.of("OFF", "ON", "OFF")) {
+                    shakeToggles.stream().filter(toggle -> toggle.getText().equals(choice))
+                            .findFirst().orElseThrow().fire();
+                    assertEquals(choice.equals("ON"), settings.isScreenShake());
                 }
                 assertNotNull(button(view, "save-settings"));
                 assertNull(button(view, "reset-settings"), "설정 초기화 없음");
@@ -726,10 +740,23 @@ class P2pGameViewTest {
                 button(view, "save-settings").fire();
                 press(scene, KeyCode.ESCAPE);
                 assertFalse(view.menuOpen(), "ESC로 닫기");
+                assertFalse(settings.isScreenShake(), "저장한 화면 흔들림 설정 유지");
                 int before = client.mySnapshot().currentBlock().col();
                 press(scene, KeyCode.A);
                 assertEquals(before - 1, client.mySnapshot().currentBlock().col(), "바꾼 키 적용");
                 assertNull(view.lookup(".p2p-controls"));
+                var board = view.lookupAll("*").stream()
+                        .filter(node -> node instanceof javafx.scene.canvas.Canvas canvas
+                                && canvas.getWidth() == 280 && canvas.getHeight() == 560)
+                        .findFirst().orElseThrow();
+                int landings = client.myLandingCount();
+                client.handle(GameCommand.HARD_DROP);
+                assertEquals(landings + 1, client.myLandingCount(), "무삭제 착지가 발생해야 함");
+                for (int frame = 0; frame < 20; frame++) {
+                    view.advanceFrame(10);
+                    assertEquals(0.0, board.getTranslateY(), "OFF 상태에서는 착지 후에도 흔들리지 않음");
+                }
+
             } finally {
                 stage.close();
             }

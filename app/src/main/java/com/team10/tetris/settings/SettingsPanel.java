@@ -24,7 +24,7 @@ import javafx.scene.layout.VBox;
 
 /**
  * 전체 설정 화면과 일시정지 창이 함께 사용하는 설정 항목 모음.
- * P2P 게임 중 창({@link #forP2pGame})은 내 화면에만 영향을 주는 항목(화면 모드·조작 키·색맹 모드)과 저장만 보여 준다.
+ * P2P 게임 중 창({@link #forP2pGame})은 내 화면에만 영향을 주는 항목(화면 모드·조작 키·색맹 모드·화면 흔들림)과 저장만 보여 준다.
  */
 public final class SettingsPanel extends VBox {
     private final GameSettings settings;
@@ -78,7 +78,7 @@ public final class SettingsPanel extends VBox {
 
     /**
      * P2P 게임 중 ESC 창용. 두 사람의 규칙을 바꾸는 항목(난이도·데모 모드)과
-     * 게임과 관계없는 항목(화면 흔들림·점수 초기화·설정 초기화)은 뺀다.
+     * 게임과 관계없는 항목(점수 초기화·설정 초기화)은 뺀다.
      */
     public static SettingsPanel forP2pGame(GameSettings settings, Consumer<DisplayMode> onDisplayModeChanged) {
         return new SettingsPanel(settings, onDisplayModeChanged, () -> { }, null, true, true);
@@ -94,7 +94,8 @@ public final class SettingsPanel extends VBox {
                             "색맹 모드",
                             "색상 외에도 블록을 쉽게 구분할 수 있도록 표시합니다.",
                             settings.isColorBlindMode(),
-                            settings::previewColorBlindMode));
+                            settings::previewColorBlindMode),
+                    createScreenShakeSection());
             return;
         }
         VBox demoItems = createDemoItemSection();
@@ -109,11 +110,7 @@ public final class SettingsPanel extends VBox {
                         "색상 외에도 블록을 쉽게 구분할 수 있도록 표시합니다.",
                         settings.isColorBlindMode(),
                         settings::previewColorBlindMode),
-                createToggleSection(
-                        "화면 흔들림",
-                        "1인 게임과 대전에서 블록이 내려앉거나 줄을 지울 때 보드에 흔들림 효과를 적용합니다.",
-                        settings.isScreenShake(),
-                        settings::setScreenShake),
+                createScreenShakeSection(),
                 createToggleSection(
                         "데모 모드",
                         "ON: 6 한 줄 · 7 네 줄 삭제 · 8 종료 10초 전. 아이템 지급 간격도 조절합니다.",
@@ -132,6 +129,14 @@ public final class SettingsPanel extends VBox {
                 createNicknameSection(),
                 createScoreSection());
 
+    }
+
+    private VBox createScreenShakeSection() {
+        return createToggleSection(
+                "화면 흔들림",
+                "1인 게임과 대전에서 블록이 내려앉거나 줄을 지울 때 보드에 흔들림 효과를 적용합니다.",
+                settings.isScreenShake(),
+                settings::setScreenShake);
     }
 
     private VBox createDemoItemSection() {
