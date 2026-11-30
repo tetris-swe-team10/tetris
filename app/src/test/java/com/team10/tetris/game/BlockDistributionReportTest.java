@@ -27,7 +27,7 @@ class BlockDistributionReportTest {
     private static final String RULE = "  " + "-".repeat(82);
 
     @Test
-    @DisplayName("2-18~2-20: 실제 게임 생성기로 난이도별 10만 개를 뽑아 설정 확률 ±5% 이내")
+    @DisplayName("2-18~2-20: real game generator, 100,000 blocks per difficulty, within +/-5% of configured probability")
     void realGameGeneratorFollowsDifficultyProbabilities() {
         List<String> csv = new ArrayList<>(List.of("difficulty,block,expected_percent,observed_percent,relative_error_percent"));
         Map<Difficulty, int[]> countsByDifficulty = new EnumMap<>(Difficulty.class);
@@ -35,28 +35,28 @@ class BlockDistributionReportTest {
 
         System.out.println();
         System.out.println(LINE);
-        System.out.printf("  블럭 생성 확률 측정 · 실제 게임 생성기(new GameEngine) · 난이도마다 %,d개 · 시드 고정 없음%n", SAMPLES);
-        System.out.println("  판정: 블럭마다 설정 확률 대비 상대 오차 5% 이내 (허용 범위 = 설정 × 0.95 ~ 설정 × 1.05)");
+        System.out.printf("  Block probability measurement | real game generator (new GameEngine) | %,d blocks per difficulty | no fixed seed%n", SAMPLES);
+        System.out.println("  Rule: each block within 5% relative error of its configured probability (allowed = configured x 0.95 ~ x 1.05)");
         System.out.println(LINE);
 
         for (Difficulty difficulty : Difficulty.values()) {
             String requirement = requirementOf(difficulty);
-            NfrReport.begin(requirement, difficulty + " 난이도 · 블럭 " + String.format("%,d", SAMPLES) + "개 생성");
+            NfrReport.begin(requirement, difficulty + " difficulty | generating " + String.format("%,d", SAMPLES) + " blocks");
             GameEngine game = new GameEngine(new GameConfig(GameMode.NORMAL, difficulty));
             int[] counts = new int[TetrominoType.values().length];
             for (int i = 1; i <= SAMPLES; i++) {
                 counts[game.createRandomTetromino().getType().ordinal()]++;
-                if (i % 25_000 == 0) NfrReport.step(requirement, String.format("%,7d개 생성 · 지금까지 I %,6d개 (%.2f%%)",
+                if (i % 25_000 == 0) NfrReport.step(requirement, String.format("%,7d generated | I so far %,6d (%.2f%%)",
                         i, counts[TetrominoType.I.ordinal()], 100.0 * counts[TetrominoType.I.ordinal()] / i));
             }
             countsByDifficulty.put(difficulty, counts);
             int totalWeight = totalWeight(difficulty);
 
             System.out.println();
-            System.out.printf("  가중치  I %d : 다른 블럭 %d (합 %d)  →  I는 다른 블럭 하나의 ×%.1f%n",
+            System.out.printf("  Weights  I %d : other %d (sum %d)  ->  I = x%.1f of one other block%n",
                     difficulty.weight(TetrominoType.I), difficulty.weight(TetrominoType.O), totalWeight,
                     (double) difficulty.weight(TetrominoType.I) / difficulty.weight(TetrominoType.O));
-            System.out.println("  블럭  가중치      개수   설정(%)   실제(%)   차이(%p)    허용 범위(%)     상대 오차   판정");
+            System.out.println("  Block Weight     Count  Config(%)  Actual(%)  Diff(%p)   Allowed(%)       RelErr    Result");
             System.out.println(RULE);
             double worstRelative = 0;
             double worstPoints = 0;
@@ -70,18 +70,18 @@ class BlockDistributionReportTest {
                         + String.format("%.2f", observed) + "," + String.format("%.2f", relative));
                 System.out.printf("  %-4s  %6d  %,8d   %7.2f   %7.2f   %+7.2f   %6.2f ~ %6.2f     %5.2f%%     %s%s%n",
                         type, difficulty.weight(type), counts[type.ordinal()], expected, observed, observed - expected,
-                        expected * 0.95, expected * 1.05, relative, relative <= 5 ? "통과" : "실패",
-                        type == TetrominoType.I ? "   <- I 블럭" : "");
+                        expected * 0.95, expected * 1.05, relative, relative <= 5 ? "PASS" : "FAIL",
+                        type == TetrominoType.I ? "   <- I block" : "");
             }
             System.out.println(RULE);
             boolean pass = worstRelative <= 5;
             allPass &= pass;
             double expectedI = 100.0 * difficulty.weight(TetrominoType.I) / totalWeight;
             NfrReport.result(requirement,
-                    difficulty + " 블럭 분포(실제 생성기 " + SAMPLES / 10_000 + "만 개)",
-                    String.format("I %.2f%% (설정 %.2f%%), 최대 오차 %.2f%%p · 상대 %.1f%%",
+                    difficulty + " block distribution (real generator, " + String.format("%,d", SAMPLES) + " blocks)",
+                    String.format("I %.2f%% (configured %.2f%%), max diff %.2f%%p | relative %.1f%%",
                             100.0 * counts[TetrominoType.I.ordinal()] / SAMPLES, expectedI, worstPoints, worstRelative),
-                    "상대 오차 5% 이내", pass);
+                    "relative error <= 5%", pass);
         }
 
         printComparison(countsByDifficulty);
@@ -92,32 +92,32 @@ class BlockDistributionReportTest {
         boolean ratioPass = other == 10 && easyI == 12 && hardI == 8
                 && Difficulty.HARD.weight(TetrominoType.O) == 10 && Difficulty.NORMAL.weight(TetrominoType.I) == 10;
         System.out.println();
-        NfrReport.result("2-19·2-20", "I 블럭 가중치 (다른 블럭 10 기준, 요구사항 PDF 예시)",
-                String.format("Easy I %d(×%.1f) %.2f%% (설정 %.2f%%) · Hard I %d(×%.1f) %.2f%% (설정 %.2f%%)",
+        NfrReport.result("2-19/2-20", "I block weight (others = 10, as in the requirement example)",
+                String.format("Easy I %d(x%.1f) %.2f%% (configured %.2f%%) | Hard I %d(x%.1f) %.2f%% (configured %.2f%%)",
                         easyI, easyI / (double) other, observedPercent(countsByDifficulty, Difficulty.EASY, TetrominoType.I),
                         100.0 * easyI / (easyI + 6 * other),
                         hardI, hardI / (double) other, observedPercent(countsByDifficulty, Difficulty.HARD, TetrominoType.I),
                         100.0 * hardI / (hardI + 6 * other)),
-                "I 12:10 / 8:10, 실제 분포는 위 상대 오차 5% 이내", ratioPass);
+                "I 12:10 / 8:10, actual distribution within 5% relative error above", ratioPass);
         System.out.println(LINE);
         System.out.println(allPass && ratioPass
-                ? "  최종 결과: 통과 · 세 난이도 7종 블럭 모두 허용 범위 안, I 가중치 12 / 10 / 8"
-                : "  최종 결과: 실패 · 위 표에서 '실패' 줄을 확인하세요 (block-distribution.csv)");
+                ? "  FINAL RESULT: PASS | all 7 blocks within range for all 3 difficulties, I weight 12 / 10 / 8"
+                : "  FINAL RESULT: FAIL | check the FAIL rows above (block-distribution.csv)");
         System.out.println(LINE);
         System.out.println();
 
         NfrReport.csv("block-distribution.csv", csv);
-        assertTrue(allPass, "설정 확률과 5%를 넘게 차이 나는 블럭이 있음(block-distribution.csv 참고)");
-        assertTrue(ratioPass, "I 블럭 가중치가 요구사항 예시(다른 블럭 10일 때 Easy 12·Hard 8)와 다름");
+        assertTrue(allPass, "Some block differs from its configured probability by more than 5% (see block-distribution.csv)");
+        assertTrue(ratioPass, "I block weight differs from the requirement example (Easy 12 / Hard 8 when others are 10)");
     }
 
     /** 세 난이도를 한 표에 나란히 놓고, 마지막에 I 블럭 가중치와 배율을 요약한다. */
     private static void printComparison(Map<Difficulty, int[]> countsByDifficulty) {
         System.out.println();
         System.out.println(LINE);
-        System.out.println("  [난이도 나란히 비교]  칸마다 실제(%) / 설정(%)");
+        System.out.println("  [Side-by-side by difficulty]  each cell: actual(%) / configured(%)");
         System.out.println(LINE);
-        System.out.print("  블럭");
+        System.out.print("  Block");
         for (Difficulty difficulty : Difficulty.values()) System.out.printf("   %-15s", difficulty);
         System.out.println();
         System.out.println(RULE);
@@ -127,12 +127,12 @@ class BlockDistributionReportTest {
                 double expected = 100.0 * difficulty.weight(type) / totalWeight(difficulty);
                 System.out.printf("   %6.2f / %6.2f", observedPercent(countsByDifficulty, difficulty, type), expected);
             }
-            System.out.println(type == TetrominoType.I ? "   <- I 블럭" : "");
+            System.out.println(type == TetrominoType.I ? "   <- I block" : "");
         }
 
         System.out.println();
-        System.out.println("  [I 블럭 가중치 요약]  요구사항: 다른 블럭 10일 때 Easy I 12(20% 더) · Hard I 8(20% 덜)");
-        System.out.println("  난이도   I : 다른   합    I 설정(%)  I 실제(%)   다른 블럭 대비 I(설정 / 실제)");
+        System.out.println("  [I block weight summary]  requirement: with others = 10, Easy I 12 (20% more) | Hard I 8 (20% less)");
+        System.out.println("  Level   I : other  sum   I config(%) I actual(%)  I vs one other (config / actual)");
         System.out.println(RULE);
         for (Difficulty difficulty : Difficulty.values()) {
             int[] counts = countsByDifficulty.get(difficulty);
@@ -141,7 +141,7 @@ class BlockDistributionReportTest {
             int total = totalWeight(difficulty);
             int iCount = counts[TetrominoType.I.ordinal()];
             double observedRatio = iCount / ((SAMPLES - iCount) / 6.0);
-            System.out.printf("  %-6s  %3d : %-3d  %4d   %8.2f   %8.2f      ×%.2f / ×%.3f%n", difficulty,
+            System.out.printf("  %-6s  %3d : %-3d  %4d   %8.2f   %8.2f      x%.2f / x%.3f%n", difficulty,
                     iWeight, otherWeight, total, 100.0 * iWeight / total,
                     100.0 * iCount / SAMPLES, (double) iWeight / otherWeight, observedRatio);
         }

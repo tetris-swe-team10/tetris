@@ -24,12 +24,12 @@ class ScoringDifficultyTest {
         GameEngine automatic = engine(new Board(), new Tetromino(TetrominoType.T, 0, 3), Difficulty.NORMAL);
         GameEngine manual = engine(new Board(), new Tetromino(TetrominoType.T, 0, 3), Difficulty.NORMAL);
         automatic.tick(); manual.moveDown();
-        System.out.printf("[2-26] 1칸 자동 낙하 %d점 | 1칸 조작(아래 키) 낙하 %d점 → %s%n",
-                automatic.getScore(), manual.getScore(), automatic.getScore() == manual.getScore() ? "같음" : "다름");
+        System.out.printf("[2-26] 1-row automatic drop %d pt | 1-row manual (DOWN key) drop %d pt -> %s%n",
+                automatic.getScore(), manual.getScore(), automatic.getScore() == manual.getScore() ? "SAME" : "DIFFERENT");
         assertEquals(1, automatic.getScore());
         assertEquals(automatic.getScore(), manual.getScore());
         manual.moveLeft(); manual.rotateClockwise();
-        System.out.printf("[2-26] 이어서 왼쪽 이동·회전 후 점수 %d점 (낙하가 아니면 점수 없음)%n", manual.getScore());
+        System.out.printf("[2-26] after LEFT move and rotation, score is still %d pt (no points without dropping)%n", manual.getScore());
         assertEquals(1, manual.getScore());
     }
 
@@ -45,7 +45,7 @@ class ScoringDifficultyTest {
         GameEngine game = engine(new Board(), new Tetromino(TetrominoType.O, 0, 3), Difficulty.EASY);
         game.increaseSpeed();
         game.tick();
-        System.out.printf("[2-28] 가속 상태(낙하 간격 %dms < 기본 %dms) 1칸 낙하 → %d점 (기본 1점의 2배)%n",
+        System.out.printf("[2-28] accelerated (drop interval %dms < base %dms) 1-row drop -> %d pt (2x the base 1 pt)%n",
                 game.getDropIntervalMs(), GameEngine.INITIAL_DROP_INTERVAL_MS, game.getScore());
         assertEquals(2, game.getScore());
     }
@@ -159,8 +159,8 @@ class ScoringDifficultyTest {
         String line = "=".repeat(78);
         System.out.println();
         System.out.println(line);
-        System.out.printf("  [단위 테스트] 실제 게임 생성기 블럭 분포 · 난이도마다 %,d개 · 시드 20261009 고정%n", samples);
-        System.out.println("  판정: 설정 확률 대비 상대 오차 5% 이내 (허용 범위 = 설정 × 0.95 ~ 설정 × 1.05)");
+        System.out.printf("  [Unit test] real game generator block distribution | %,d blocks per difficulty | fixed seed 20261009%n", samples);
+        System.out.println("  Rule: within 5% relative error of configured probability (allowed = configured x 0.95 ~ x 1.05)");
         System.out.println(line);
         for (Difficulty difficulty : Difficulty.values()) {
             GameEngine game = new GameEngine(new Board(), null, new GameConfig(GameMode.NORMAL, difficulty),
@@ -169,9 +169,9 @@ class ScoringDifficultyTest {
             for (int i = 0; i < samples; i++) counts[game.createRandomTetromino().getType().ordinal()]++;
             int totalWeight = java.util.Arrays.stream(TetrominoType.values()).mapToInt(difficulty::weight).sum();
             System.out.println();
-            System.out.printf("[%s]  I 가중치 %d · 다른 블럭 가중치 %d · 가중치 합 %d%n", difficulty,
+            System.out.printf("[%s]  I weight %d | other block weight %d | total weight %d%n", difficulty,
                     difficulty.weight(TetrominoType.I), difficulty.weight(TetrominoType.O), totalWeight);
-            System.out.println("  블럭  가중치      개수   설정(%)   실제(%)    허용 범위(%)      상대 오차   판정");
+            System.out.println("  Block Weight     Count  Config(%)  Actual(%)  Allowed(%)        RelErr    Result");
             System.out.println("  " + "-".repeat(76));
             for (TetrominoType type : TetrominoType.values()) {
                 double expected = (double) difficulty.weight(type) / totalWeight;
@@ -180,13 +180,13 @@ class ScoringDifficultyTest {
                 boolean pass = relative <= 0.05;
                 System.out.printf("  %-4s  %6d  %,8d   %7.2f   %7.2f   %6.2f ~ %6.2f     %5.2f%%     %s%s%n",
                         type, difficulty.weight(type), counts[type.ordinal()], 100 * expected, 100 * observed,
-                        100 * expected * 0.95, 100 * expected * 1.05, 100 * relative, pass ? "통과" : "실패",
-                        type == TetrominoType.I ? "   <- I 블럭" : "");
+                        100 * expected * 0.95, 100 * expected * 1.05, 100 * relative, pass ? "PASS" : "FAIL",
+                        type == TetrominoType.I ? "   <- I block" : "");
                 if (!pass) failures.add(difficulty + " " + type + ": " + observed + " expected " + expected);
             }
         }
         System.out.println();
-        System.out.println(failures.isEmpty() ? "  결과: 세 난이도 7종 블럭 모두 통과" : "  결과: 실패 " + failures);
+        System.out.println(failures.isEmpty() ? "  RESULT: PASS | all 7 blocks for all 3 difficulties" : "  RESULT: FAIL " + failures);
         System.out.println(line);
         assertTrue(failures.isEmpty(), String.join("\n", failures));
     }

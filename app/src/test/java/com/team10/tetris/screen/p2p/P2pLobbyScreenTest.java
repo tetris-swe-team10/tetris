@@ -187,14 +187,14 @@ class P2pLobbyScreenTest {
                 // 랙이면 안내가 보이고, 정상으로 돌아오면 사라진다 (D-013).
                 channel.changeState(com.team10.tetris.net.ConnectionState.LAGGING);
                 settle(scene);
-                System.out.println("[8-25] 연결 상태 LAGGING → 대기실 화면 안내: " + labelTexts(screen).stream()
-                        .filter(text -> text.startsWith("연결이 느립니다")).findFirst().orElse("(안내 없음)"));
+                System.out.println("[8-25] connection state LAGGING -> lobby lag warning: " + (labelTexts(screen).stream()
+                        .anyMatch(text -> text.startsWith("연결이 느립니다")) ? "SHOWN" : "NOT shown"));
                 assertTrue(labelTexts(screen).stream().anyMatch(text -> text.startsWith("연결이 느립니다")));
                 capture(scene, "client-lagging");
                 channel.changeState(com.team10.tetris.net.ConnectionState.CONNECTED);
                 settle(scene);
-                System.out.println("[8-25] 연결 상태 CONNECTED → 느림 안내 " + (labelTexts(screen).stream()
-                        .anyMatch(text -> text.startsWith("연결이 느립니다")) ? "남아 있음" : "사라짐"));
+                System.out.println("[8-25] connection state CONNECTED -> lobby lag warning: " + (labelTexts(screen).stream()
+                        .anyMatch(text -> text.startsWith("연결이 느립니다")) ? "still shown" : "HIDDEN"));
                 assertFalse(labelTexts(screen).stream().anyMatch(text -> text.startsWith("연결이 느립니다")));
             } finally {
                 stage.close();

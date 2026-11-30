@@ -14,7 +14,7 @@ class ConnectionHealthTest {
     @Test
     void defaultsFollowDecisionD013() {
         var settings = ConnectionHealth.Settings.DEFAULT;
-        System.out.printf("[8-25·8-26] 연결 점검 기준: 핑 %dms마다 · 왕복 %dms 초과면 \"연결 느림\" · %d번 연속 정상이면 해제 · %dms 동안 아무 메시지 없으면 끊김%n",
+        System.out.printf("[8-25/8-26] health rules: ping every %dms | round trip over %dms = LAGGING | cleared after %d normal answers in a row | no message for %dms = DISCONNECTED%n",
                 settings.pingIntervalMs(), settings.lagThresholdMs(), settings.recoveryCount(), settings.timeoutMs());
         assertEquals(1_000, settings.pingIntervalMs());
         assertEquals(200, settings.lagThresholdMs());
@@ -56,17 +56,17 @@ class ConnectionHealthTest {
         health.start(0);
         health.tick(0);
         health.pong(0, 250 * MS);
-        System.out.printf("[8-25] 1번째 응답 왕복 %dms → %s%n", health.latencyMs(), health.lagging() ? "연결 느림(경고 표시)" : "정상");
+        System.out.printf("[8-25] answer #1 round trip %dms -> %s%n", health.latencyMs(), health.lagging() ? "LAGGING (warning shown)" : "normal");
         assertTrue(health.lagging(), "200ms 초과");
 
         health.tick(1_250 * MS);
         health.pong(1_250 * MS, 1_260 * MS);
-        System.out.printf("[8-25] 2번째 응답 왕복 %dms → %s%n", health.latencyMs(), health.lagging() ? "연결 느림(경고 유지, 정상 1회)" : "정상");
+        System.out.printf("[8-25] answer #2 round trip %dms -> %s%n", health.latencyMs(), health.lagging() ? "LAGGING (warning kept, 1 normal answer)" : "normal");
         assertTrue(health.lagging(), "한 번 정상으로는 아직 랙");
 
         health.tick(2_260 * MS);
         health.pong(2_260 * MS, 2_270 * MS);
-        System.out.printf("[8-25] 3번째 응답 왕복 %dms → %s%n", health.latencyMs(), health.lagging() ? "연결 느림" : "정상(2번 연속 정상 → 경고 해제)");
+        System.out.printf("[8-25] answer #3 round trip %dms -> %s%n", health.latencyMs(), health.lagging() ? "LAGGING" : "normal (2 normal answers in a row -> warning cleared)");
         assertFalse(health.lagging(), "2번 연속 정상이면 해제");
     }
 
@@ -105,8 +105,8 @@ class ConnectionHealthTest {
     @Test
     void noMessageForFiveSecondsIsTimeout() {
         health.start(0);
-        System.out.printf("[8-26] 마지막 수신 후 5000ms → 끊김 %s | 5001ms → 끊김 %s%n",
-                health.timedOut(5_000 * MS) ? "예" : "아니오", health.timedOut(5_001 * MS) ? "예" : "아니오");
+        System.out.printf("[8-26] 5000ms after last message -> disconnected: %s | 5001ms -> disconnected: %s%n",
+                health.timedOut(5_000 * MS) ? "YES" : "NO", health.timedOut(5_001 * MS) ? "YES" : "NO");
         assertFalse(health.timedOut(5_000 * MS));
         assertTrue(health.timedOut(5_001 * MS));
 

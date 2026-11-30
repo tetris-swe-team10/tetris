@@ -47,16 +47,16 @@ class P2pLocalhostLatencyTest {
     private static final long INPUT_PERIOD_MS = 334;
 
     @Test
-    @DisplayName("8-24: 두 프로세스의 실제 P2P 게임 화면에서 키 입력 → 상대 화면 그리기 → 응답 왕복이 200ms 이하")
+    @DisplayName("8-24: two processes with real P2P game screens, key input -> drawn on opponent screen -> answer round trip <= 200ms")
     void keyInputIsDrawnOnOpponentScreenWithinTwoHundredMs() throws Exception {
         int port;
         try (ServerSocket free = new ServerSocket(0)) { port = free.getLocalPort(); }
 
-        NfrReport.begin("8-24", "서버 프로세스(별도 JVM)와 이 테스트(클라이언트)에 실제 P2P 게임 화면을 띄우고, 양쪽이 초당 3회 좌우 키 입력");
+        NfrReport.begin("8-24", "Open real P2P game screens in a server process (separate JVM) and this test (client); both sides press LEFT/RIGHT 3 times per second");
         List<String> serverOutput = new CopyOnWriteArrayList<>();
         CountDownLatch listening = new CountDownLatch(1);
         Process server = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
+                "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Duser.language=en", "-Duser.country=US",
                 "-cp", System.getProperty("java.class.path"),
                 P2pLatencyBench.class.getName(), "server", String.valueOf(SAMPLES), String.valueOf(port))
                 .redirectErrorStream(true).start();
@@ -65,10 +65,10 @@ class P2pLocalhostLatencyTest {
                 String line;
                 while ((line = lines.readLine()) != null) {
                     serverOutput.add(line);
-                    if (line.contains("서버 대기 중")) listening.countDown();
-                    if (!line.isBlank() && !line.startsWith("상대에게 알려 줄") && !line.contains("WARNING")
+                    if (line.contains("Server listening")) listening.countDown();
+                    if (!line.isBlank() && !line.startsWith("My IP for the other player") && !line.contains("WARNING")
                             && !line.contains("경고") && !line.contains("PlatformImpl")) {
-                        NfrReport.step("8-24", "[서버 프로세스] " + line.strip());
+                        NfrReport.step("8-24", "[server process] " + line.strip());
                     }
                 }
             } catch (Exception ended) {
@@ -79,20 +79,20 @@ class P2pLocalhostLatencyTest {
         reader.start();
 
         try {
-            assertTrue(listening.await(30, TimeUnit.SECONDS), "서버 프로세스가 대기 상태가 되지 않음");
+            assertTrue(listening.await(30, TimeUnit.SECONDS), "server process did not start listening");
             List<String> csv = new ArrayList<>(List.of("index,round_trip_ms,ping_ms"));
             List<Double> roundTrips = new ArrayList<>();
             int lost = 0;
             try (P2pLatencyProbe client = new P2pLatencyProbe(executor -> SocketConnectionChannel.connect(
                     "127.0.0.1", port, SocketConnectionChannel.DEFAULT_CONNECT_TIMEOUT_MS, executor))) {
-                assertTrue(client.awaitConnected(10_000), "서버 프로세스에 연결하지 못함");
-                client.start(P2pRole.CLIENT, "8-24 측정 · 클라이언트 화면(테스트)", 560);
-                assertTrue(client.awaitOpponentDrawn(15_000), "상대(서버) 보드가 화면에 그려지지 않음");
+                assertTrue(client.awaitConnected(10_000), "could not connect to the server process");
+                client.start(P2pRole.CLIENT, "8-24 measurement | client screen (test)", 560);
+                assertTrue(client.awaitOpponentDrawn(15_000), "opponent (server) board was not drawn");
                 Thread.sleep(1_500);
                 for (int i = 1; i <= P2pLatencyBench.WARM_UP_INPUTS; i++) {
                     P2pLatencyProbe.Sample warmUp = client.measureOnce(0, 2_000);
-                    NfrReport.step("8-24", warmUp == null ? "[클라이언트] 준비 입력 " + i + ": 응답 없음(판정 제외)"
-                            : String.format("[클라이언트] 준비 입력 %d: 왕복 %.1fms (판정 제외)", i, warmUp.roundTripMs()));
+                    NfrReport.step("8-24", warmUp == null ? "[client] warm-up input " + i + ": no answer (not judged)"
+                            : String.format("[client] warm-up input %d: round trip %.1fms (not judged)", i, warmUp.roundTripMs()));
                     Thread.sleep(INPUT_PERIOD_MS);
                 }
                 for (int i = 1; i <= SAMPLES; i++) {
@@ -101,18 +101,18 @@ class P2pLocalhostLatencyTest {
                     if (sample == null) {
                         lost++;
                         csv.add(i + ",timeout,");
-                        NfrReport.step("8-24", String.format("[클라이언트] %2d번째 키 입력: 2초 안에 응답 없음", i));
+                        NfrReport.step("8-24", String.format("[client] key input #%2d: no answer within 2 seconds", i));
                     } else {
                         roundTrips.add(sample.roundTripMs());
                         csv.add(i + "," + String.format("%.2f", sample.roundTripMs()) + "," + sample.pingMs());
-                        NfrReport.step("8-24", String.format("[클라이언트] %2d번째 키 입력 → 서버 화면에 그려진 뒤 응답까지 왕복 %.1fms %s",
-                                i, sample.roundTripMs(), sample.roundTripMs() <= LIMIT_MS ? "(200ms 이하)" : "(200ms 초과)"));
+                        NfrReport.step("8-24", String.format("[client] key input #%2d -> drawn on server screen, answer received | round trip %.1fms %s",
+                                i, sample.roundTripMs(), sample.roundTripMs() <= LIMIT_MS ? "(<= 200ms)" : "(OVER 200ms)"));
                     }
                     long waitMs = INPUT_PERIOD_MS - (System.nanoTime() - started) / 1_000_000L;
                     if (waitMs > 0) Thread.sleep(waitMs);
                 }
                 client.sendDone();
-                assertTrue(server.waitFor(60, TimeUnit.SECONDS), "서버 프로세스가 측정을 마치지 않음");
+                assertTrue(server.waitFor(60, TimeUnit.SECONDS), "server process did not finish measuring");
             }
             reader.join(5_000);
             NfrReport.csv("p2p-localhost-latency.csv", csv);
@@ -120,16 +120,16 @@ class P2pLocalhostLatencyTest {
             double worst = roundTrips.stream().mapToDouble(Double::doubleValue).max().orElse(Double.NaN);
             double average = roundTrips.stream().mapToDouble(Double::doubleValue).average().orElse(Double.NaN);
             boolean clientPass = lost == 0 && worst <= LIMIT_MS;
-            boolean serverPass = serverOutput.stream().anyMatch(line -> line.startsWith("판정: 충족"));
-            String serverSummary = serverOutput.stream().filter(line -> line.startsWith("왕복(상한)")).findFirst()
-                    .map(line -> line.replace("왕복(상한)", "").strip()).orElse("결과 없음");
-            NfrReport.result("8-24", "P2P 키 입력 → 상대 화면(두 프로세스·127.0.0.1, 양방향 " + SAMPLES + "회씩, 왕복 상한)",
-                    String.format("클라이언트 입력 평균 %.1f · 최대 %.1fms / 서버 입력 %s", average, worst, serverSummary)
-                            + (lost > 0 ? " · 응답 없음 " + lost : ""),
-                    "왕복 200ms 이하(같은 LAN 두 PC는 p2pBench)", clientPass && serverPass);
-            assertTrue(lost == 0, "응답이 오지 않은 입력 " + lost + "회");
-            assertTrue(worst <= LIMIT_MS, "클라이언트 입력 왕복 최대 " + worst + "ms");
-            assertTrue(serverPass, "서버 프로세스 쪽 판정이 충족이 아님:\n" + String.join("\n", serverOutput));
+            boolean serverPass = serverOutput.stream().anyMatch(line -> line.startsWith("Verdict: PASS"));
+            String serverSummary = serverOutput.stream().filter(line -> line.startsWith("Round trip (upper bound)")).findFirst()
+                    .map(line -> line.replace("Round trip (upper bound)", "").strip()).orElse("no result");
+            NfrReport.result("8-24", "P2P key input -> opponent screen (two processes, 127.0.0.1, " + SAMPLES + " each way, round-trip upper bound)",
+                    String.format("client inputs avg %.1f | max %.1fms / server inputs %s", average, worst, serverSummary)
+                            + (lost > 0 ? " | no answer " + lost : ""),
+                    "round trip <= 200ms (two PCs on one LAN: p2pBench)", clientPass && serverPass);
+            assertTrue(lost == 0, lost + " inputs got no answer");
+            assertTrue(worst <= LIMIT_MS, "max client round trip " + worst + "ms");
+            assertTrue(serverPass, "server process verdict was not PASS:\n" + String.join("\n", serverOutput));
         } finally {
             if (server.isAlive()) server.destroyForcibly();
         }
