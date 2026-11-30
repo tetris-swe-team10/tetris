@@ -2,26 +2,28 @@
 
 Java21 / JavaFX21 / Gradle 기반 소프트웨어공학 팀 프로젝트.
 
+`docs/`는 로컬 문서 폴더입니다. 새로 복제한 저장소에는 포함되지 않습니다.
+
 Windows 11 x64 배포 ZIP 생성: `./gradlew.bat :app:packageWindowsZip`
 
 결과: `app/build/distributions/Tetris-Windows-x64.zip`. 전체를 압축 해제한 후 `Tetris/Tetris.exe`를 실행합니다.
 아이콘과 전용 Java 21 런타임이 포함되므로 받는 사람은 Java를 설치하지 않아도 됩니다.
 macOS·Linux에서는 해당 OS에서 `bash gradlew :app:packageZip`을 실행합니다. macOS ZIP을 풀고 Finder에서 `Tetris.app`을 엽니다.
 
-Windows 패키지 자동 검증: `./gradlew.bat :app:verifyWindowsPackage`. [배포 방법](docs/distribution.md)
+Windows 패키지 자동 검증: `./gradlew.bat :app:verifyWindowsPackage`. 배포 방법 (`docs/distribution.md`)
 
-프로젝트 관리·AI 작업 기준은 [문서 지도](docs/README.md)에서 시작합니다.
+프로젝트 관리·AI 작업 기준은 문서 지도 (`docs/README.md`)에서 시작합니다.
 사람과 AI의 읽는 순서·역할별 요청·리뷰 후 병합 기준은 [read.md](read.md)에 있습니다.
-[AI 지침](docs/ai-guide.md), [품질·평가 근거](docs/quality-and-evaluation.md), [노션 정리·원문](docs/notion/README.md)을 확인할 수 있습니다.
+AI 지침 (`docs/ai-guide.md`), 품질·평가 근거 (`docs/quality-and-evaluation.md`), 노션 정리·원문 (`docs/notion/README.md`)을 확인할 수 있습니다.
 
 ## 프로젝트 관리
 
-진행 관리는 GitHub 이슈·마일스톤·PR로 하고, 계획·회의 기록은 노션에서 작성해 [저장소에 보관](docs/notion/README.md)합니다.
+진행 관리는 GitHub 이슈·마일스톤·PR로 하고, 계획·회의 기록은 노션에서 작성해 저장소에 보관 (`docs/notion/README.md`)합니다.
 
 - 진행 보드: [tetris 진행 관리](https://github.com/orgs/tetris-swe-team10/projects/1) — 전체 이슈의 상태(Backlog~Done)
 - 개발 주기별 할 일: [마일스톤](https://github.com/tetris-swe-team10/tetris/milestones?state=all) — 1차 기본 게임, 2차 아이템 모드, 3차 대전 모드
 - 팀원별 업무: 역할 라벨 [A·혜원](https://github.com/tetris-swe-team10/tetris/issues?q=label%3A%22%EC%97%AD%ED%95%A0+A%C2%B7%ED%98%9C%EC%9B%90%22), [B·수연](https://github.com/tetris-swe-team10/tetris/issues?q=label%3A%22%EC%97%AD%ED%95%A0+B%C2%B7%EC%88%98%EC%97%B0%22), [C·서현](https://github.com/tetris-swe-team10/tetris/issues?q=label%3A%22%EC%97%AD%ED%95%A0+C%C2%B7%EC%84%9C%ED%98%84%22)과 이슈 담당자
-- 역할 배분과 이유: [역할별 시작점 · 역할 배분 이유](docs/tasks/README.md#역할-배분-이유), 노션 「Agile Planning」·「3차 요구사항 역할 분담 · 2주 계획」([노션 정리](docs/notion/README.md))
+- 역할 배분과 이유: 역할별 시작점 · 역할 배분 이유 (`docs/tasks/README.md`), 노션 「Agile Planning」·「3차 요구사항 역할 분담 · 2주 계획」(노션 정리 (`docs/notion/README.md`))
 - 코드 리뷰: [병합된 PR](https://github.com/tetris-swe-team10/tetris/pulls?q=is%3Apr+is%3Amerged)의 리뷰 기록
 - 평가 체크리스트 · [평가표 1](https://docs.google.com/spreadsheets/d/18-g-NM_S75c2fQZOrozNrFA0NFdGRgWq/edit?gid=1611964339#gid=1611964339) · [평가표 2](https://docs.google.com/spreadsheets/d/1lU2ikf1qotHD8JT0zaqvbOMcUpVqQS14cPfk2wiwH_Q/edit?gid=1911909482#gid=1911909482)
 
@@ -35,17 +37,17 @@ Windows 패키지 자동 검증: `./gradlew.bat :app:verifyWindowsPackage`. [배
 
 게임 시작 전에 난이도를 선택합니다. 한 판 동안 난이도를 변경할 수 없고, 기록은 모드·난이도별로 구분합니다.
 
-점수·난이도 규칙, MVC 책임 분리, 삭제 상태와 팀원 연동 계약은 [구현 설명](docs/scoring-difficulty.md)을 참고하세요.
+점수·난이도 규칙, MVC 책임 분리, 삭제 상태와 팀원 연동 계약은 구현 설명 (`docs/scoring-difficulty.md`)을 참고하세요.
 
 현재 블록의 착지 위치를 고스트 테두리로 표시하고, 좌우 끝에서 세로 점선으로 낙하 범위를 안내합니다.
-이동·회전 시 갱신하며 B 암전 중에는 숨깁니다. [고스트 블록 명세](docs/ghost-block.md)
+이동·회전 시 갱신하며 B 암전 중에는 숨깁니다. 고스트 블록 명세 (`docs/ghost-block.md`)
 
 아이템 모드에서 10줄마다 새 NEXT에 작은 폭탄 `E`가 붙습니다.
 고정 시 해당 칸 중심 3×3 안의 삭제 대상이 0.3초간 깜빡인 뒤 사라집니다.
 폭발 자체로 점수·줄 수를 올리거나 위 블록을 떨어뜨리지 않습니다.
-경계 조건과 추가 아이템 연동은 [작은 폭탄 명세](docs/small-bomb.md)를 참고하세요.
-줄 삭제 `L`은 고정 시 L이 있는 줄을 꽉 차지 않아도 삭제하며, 점수·줄 수는 일반 줄 삭제와 같습니다. [줄 삭제 명세](docs/line-clear-item.md)
-무게추 `W`는 너비 4칸 블록으로, 처음 닿으면 좌우가 잠기고 아래 4열을 한 칸씩 뚫으며 지운 뒤 바닥에서 사라집니다(파괴분 무득점). [무게추 명세](docs/weight-item.md)
+경계 조건과 추가 아이템 연동은 작은 폭탄 명세 (`docs/small-bomb.md`)를 참고하세요.
+줄 삭제 `L`은 고정 시 L이 있는 줄을 꽉 차지 않아도 삭제하며, 점수·줄 수는 일반 줄 삭제와 같습니다. 줄 삭제 명세 (`docs/line-clear-item.md`)
+무게추 `W`는 너비 4칸 블록으로, 처음 닿으면 좌우가 잠기고 아래 4열을 한 칸씩 뚫으며 지운 뒤 바닥에서 사라집니다(파괴분 무득점). 무게추 명세 (`docs/weight-item.md`)
 
 전체 코드의 Line Coverage 보고서는 아래 명령으로 생성합니다. `uiTest`는 데스크톱이 필요합니다.
 
@@ -62,19 +64,19 @@ Windows 패키지 자동 검증: `./gradlew.bat :app:verifyWindowsPackage`. [배
 | 문서 | 왜 읽나 |
 | --- | --- |
 | [평가표 1](https://docs.google.com/spreadsheets/d/18-g-NM_S75c2fQZOrozNrFA0NFdGRgWq/edit?gid=1611964339#gid=1611964339) · [평가표 2](https://docs.google.com/spreadsheets/d/1lU2ikf1qotHD8JT0zaqvbOMcUpVqQS14cPfk2wiwH_Q/edit?gid=1911909482#gid=1911909482) | 평가 체크리스트 원본 |
-| [역할별 시작점](docs/tasks/README.md) | A/B/C 책임, 공통 완료 기준, 역할 배분 이유 |
-| [3차 역할·인터페이스](docs/coordination/req3-roles.md) | 대전·P2P에서 서로 넘겨주는 클래스와 값 |
-| [작업 현황](docs/coordination/status.md) | 최근 인수인계와 남은 일 |
-| [품질·평가 근거](docs/quality-and-evaluation.md) | 테스트 선별 실행, 커버리지 측정 방법 |
+| 역할별 시작점 (`docs/tasks/README.md`) | A/B/C 책임, 공통 완료 기준, 역할 배분 이유 |
+| 3차 역할·인터페이스 (`docs/coordination/req3-roles.md`) | 대전·P2P에서 서로 넘겨주는 클래스와 값 |
+| 작업 현황 (`docs/coordination/status.md`) | 최근 인수인계와 남은 일 |
+| 품질·평가 근거 (`docs/quality-and-evaluation.md`) | 테스트 선별 실행, 커버리지 측정 방법 |
 | [진행 보드](https://github.com/orgs/tetris-swe-team10/projects/1) · [마일스톤](https://github.com/tetris-swe-team10/tetris/milestones?state=all) | 이슈 상태와 개발 주기별 할 일. 새 이슈는 마일스톤과 역할 라벨을 붙인다 |
 
 ### 역할별
 
 | 역할 | 먼저 읽을 문서 | 나에게 온 요청·의견 요청 |
 | --- | --- | --- |
-| A 혜원 | [A 할 일](docs/tasks/A-local-versus.md), [A 평가 시연](docs/tasks/A-evaluation.md)(PR #66 병합 후) | 없음 |
-| B 수연 | [B 할 일](docs/tasks/B-network-lobby.md) | [R-A-003 체크리스트 확인](https://github.com/tetris-swe-team10/tetris/issues/67), [P-A-002 리디자인 의견](docs/coordination/proposals/P-A-002.md) |
-| C 서현 | [C 할 일](docs/tasks/C-design-p2p-game.md) | [R-A-003 체크리스트 확인](https://github.com/tetris-swe-team10/tetris/issues/67), [P-A-002 리디자인 의견](docs/coordination/proposals/P-A-002.md), PR #66·#68 리뷰 |
+| A 혜원 | A 할 일 (`docs/tasks/A-local-versus.md`), A 평가 시연 (`docs/tasks/A-evaluation.md`)(PR #66 병합 후) | 없음 |
+| B 수연 | B 할 일 (`docs/tasks/B-network-lobby.md`) | [R-A-003 체크리스트 확인](https://github.com/tetris-swe-team10/tetris/issues/67), P-A-002 리디자인 의견 (`docs/coordination/proposals/P-A-002.md`) |
+| C 서현 | C 할 일 (`docs/tasks/C-design-p2p-game.md`) | [R-A-003 체크리스트 확인](https://github.com/tetris-swe-team10/tetris/issues/67), P-A-002 리디자인 의견 (`docs/coordination/proposals/P-A-002.md`), PR #66·#68 리뷰 |
 
 ### 지켜야 할 것
 
