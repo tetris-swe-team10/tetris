@@ -71,15 +71,16 @@ class VersusKeyDialogTest {
                 scene.getRoot().applyCss(); scene.getRoot().layout();
                 Node panel = scene.getRoot().lookup(".keys-panel");
                 var bounds = panel.localToScene(panel.getLayoutBounds());
-                double fit = bounds.getWidth() / 592; // 창 크기에 맞춰 시안 전체가 같은 비율로 줄고 늘어난다
+                double fit = Math.min(scene.getWidth() / 640, scene.getHeight() / 900);
+                assertEquals(592 * fit, bounds.getWidth(), 2, "실제 장면에 맞춘 판 너비");
                 assertEquals(580 * fit, bounds.getHeight(), 2, "판은 592:580 비율: " + bounds);
-                assertEquals(640 * fit, scene.getWidth() * (640 * fit) / scene.getWidth(), 1);
+                assertEquals((scene.getWidth() - 592 * fit) / 2, bounds.getMinX(), 2, "판 좌우 여백이 같다");
                 var a = cap(scene, "A").localToScene(cap(scene, "A").getLayoutBounds());
                 var left = cap(scene, "←").localToScene(cap(scene, "←").getLayoutBounds());
                 assertEquals(150, (a.getMinX() - bounds.getMinX()) / fit, 2, "PLAYER 1 키 열은 판 안 x=150");
                 assertEquals(350, (left.getMinX() - bounds.getMinX()) / fit, 2, "PLAYER 2 키 열은 판 안 x=350");
                 assertEquals(a.getMinY(), left.getMinY(), 1, "한 줄");
-                assertTrue(bounds.getHeight() > bounds.getWidth() * 0.9 && bounds.getWidth() > scene.getWidth() * 0.9,
+                assertTrue(bounds.getHeight() > bounds.getWidth() * 0.9 && bounds.getWidth() > 640 * fit * 0.9,
                         "세로 창에서는 판이 화면 너비를 쓴다: " + bounds + " / " + scene.getWidth());
                 long changeButtons = scene.getRoot().lookupAll(".keys-button").stream()
                         .filter(n -> ((Button) n).getText().equals("변경")).count();

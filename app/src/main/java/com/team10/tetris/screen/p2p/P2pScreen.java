@@ -151,7 +151,9 @@ abstract class P2pScreen extends BorderPane {
 
     /** 키 안내 한 줄(왼쪽 아래). */
     protected final Label guide(String text) {
-        return portrait ? at(label(text, "p2p-guide"), 24, 852) : at(label(text, "p2p-guide"), 56, 594);
+        Label guide = portrait ? at(label(text, "p2p-guide"), 24, 852) : at(label(text, "p2p-guide"), 56, 594);
+        guide.setVisible(false); // 키 안내 줄은 시작 화면에만 둔다
+        return guide;
     }
 
     /** 위쪽 하이라이트 선과 네 모서리 리벳이 있는 어두운 판. */
