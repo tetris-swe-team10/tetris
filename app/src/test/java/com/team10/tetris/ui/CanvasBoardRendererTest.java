@@ -58,6 +58,17 @@ class CanvasBoardRendererTest {
         return centerOf(expected.snapshot(null, null), cellSize, 0, 0);
     }
 
+    private static Color artworkOnBoard(javafx.scene.image.Image artwork, int cell, int col) {
+        Canvas expected = new Canvas(Board.WIDTH * cell, Board.HEIGHT * cell);
+        var gc = expected.getGraphicsContext2D();
+        gc.setFill(CanvasBoardRenderer.BOARD_BACKGROUND);
+        gc.fillRect(0, 0, expected.getWidth(), expected.getHeight());
+        gc.setImageSmoothing(false);
+        // 축소 이미지의 경계 픽셀은 그리는 위치에 따라 반올림되므로 같은 좌표에서 비교한다.
+        gc.drawImage(artwork, col * cell + 1, BOTTOM * cell + 1, cell - 2, cell - 2);
+        return centerOf(expected.snapshot(null, null), cell, BOTTOM, col);
+    }
+
     private static GameSnapshot withHold(GameSnapshot s, PieceSnapshot held, boolean used) {
         return new GameSnapshot(s.cells(), s.currentBlock(), s.nextBlock(), s.config(), s.state(), s.score(),
                 s.totalClearedLines(), s.dropIntervalMs(), s.clearingRows(), s.cellTypes(), s.blackoutActive(),
@@ -95,8 +106,8 @@ class CanvasBoardRendererTest {
             renderer.drawBoard(canvas, bottomRowSnapshot());
             WritableImage image = canvas.snapshot(null, null);
 
-            assertEquals(artworkCenter(BlockArtwork.GARBAGE, 28, CanvasBoardRenderer.BOARD_BACKGROUND), centerOf(image, 28, BOTTOM, 0), "공격 칸은 회색");
-            assertEquals(artworkCenter(BlockArtwork.tile(BlockPalette.NORMAL, TetrominoType.I), 28, CanvasBoardRenderer.BOARD_BACKGROUND), centerOf(image, 28, BOTTOM, 1), "일반 칸은 팔레트 색");
+            assertEquals(artworkOnBoard(BlockArtwork.GARBAGE, 28, 0), centerOf(image, 28, BOTTOM, 0), "공격 칸은 회색");
+            assertEquals(artworkOnBoard(BlockArtwork.tile(BlockPalette.NORMAL, TetrominoType.I), 28, 1), centerOf(image, 28, BOTTOM, 1), "일반 칸은 팔레트 색");
             assertEquals(CanvasBoardRenderer.BOARD_BACKGROUND, centerOf(image, 28, BOTTOM, 2), "빈칸은 배경");
         });
     }
@@ -109,8 +120,8 @@ class CanvasBoardRendererTest {
             renderer.drawBoard(canvas, bottomRowSnapshot());
             WritableImage image = canvas.snapshot(null, null);
 
-            assertEquals(artworkCenter(BlockArtwork.GARBAGE, 28, CanvasBoardRenderer.BOARD_BACKGROUND), centerOf(image, 28, BOTTOM, 0));
-            assertNotEquals(artworkCenter(BlockArtwork.tile(BlockPalette.NORMAL, TetrominoType.I), 28, CanvasBoardRenderer.BOARD_BACKGROUND), centerOf(image, 28, BOTTOM, 1), "색맹 팔레트로 바뀜");
+            assertEquals(artworkOnBoard(BlockArtwork.GARBAGE, 28, 0), centerOf(image, 28, BOTTOM, 0));
+            assertNotEquals(artworkOnBoard(BlockArtwork.tile(BlockPalette.NORMAL, TetrominoType.I), 28, 1), centerOf(image, 28, BOTTOM, 1), "색맹 팔레트로 바뀜");
         });
     }
 
@@ -121,8 +132,8 @@ class CanvasBoardRendererTest {
             renderer.drawBoard(canvas, bottomRowSnapshot());
             WritableImage image = canvas.snapshot(null, null);
 
-            assertEquals(artworkCenter(BlockArtwork.GARBAGE, 16, CanvasBoardRenderer.BOARD_BACKGROUND), centerOf(image, 16, BOTTOM, 0));
-            assertEquals(artworkCenter(BlockArtwork.tile(BlockPalette.NORMAL, TetrominoType.I), 16, CanvasBoardRenderer.BOARD_BACKGROUND), centerOf(image, 16, BOTTOM, 1));
+            assertEquals(artworkOnBoard(BlockArtwork.GARBAGE, 16, 0), centerOf(image, 16, BOTTOM, 0));
+            assertEquals(artworkOnBoard(BlockArtwork.tile(BlockPalette.NORMAL, TetrominoType.I), 16, 1), centerOf(image, 16, BOTTOM, 1));
         });
     }
 
