@@ -52,6 +52,7 @@ import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.LocalVersusView;
 import com.team10.tetris.ui.ScoreboardView;
 import com.team10.tetris.ui.StartupIntro;
+import com.team10.tetris.ui.BlockWallTransition;
 import com.team10.tetris.ui.CanvasBoardRenderer;
 
 import javafx.application.Platform;
@@ -320,11 +321,29 @@ public final class AppController {
     private void showModeSelection() {
         ModeSelectionScreen view = new ModeSelectionScreen(
                 (mode, difficulty) -> {
-                    settings.setDifficulty(difficulty);
-                    showScreen(createGameView(new GameConfig(mode, difficulty)));
+                    if (scene.getRoot() instanceof ModeSelectionScreen selection) {
+                        startSoloGame(selection, new GameConfig(mode, difficulty));
+                    }
                 }, this::showScoreboard, this::showStartMenu, settings.getDifficulty());
         showScreen(view);
         view.requestMenuFocus();
+    }
+
+    private void startSoloGame(ModeSelectionScreen selection, GameConfig config) {
+        settings.setDifficulty(config.difficulty());
+        StackPane entrance = new StackPane();
+        GameView game = createGameView(config);
+        game.deferStart();
+        BlockWallTransition wall = new BlockWallTransition(
+                () -> entrance.getChildren().set(0, game),
+                () -> {
+                    entrance.getChildren().remove(game);
+                    game.finishEntrance();
+                    showScreen(game);
+                });
+        scene.setRoot(entrance);
+        entrance.getChildren().addAll(selection, wall);
+        wall.play();
     }
 
     private GameView createGameView(GameConfig config) {
