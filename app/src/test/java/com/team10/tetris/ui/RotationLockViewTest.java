@@ -33,14 +33,14 @@ class RotationLockViewTest {
                 game.hardDrop(); game.advanceClear(300);
                 GameView view=new GameView(game);
                 scene=new Scene(view,960,720); view.applyCss(); view.layout();
-                assertTrue(hasLabel(view,"K 회전 잠금 · 이 블록은 회전 불가"));
+                assertTrue(hasLabel(view,"회전 잠금"));
                 game.hardDrop(); view.redraw();
-                assertTrue(hasLabel(view,"K 회전 잠금 · 현재 블록"));
+                assertTrue(hasLabel(view,"회전 잠금 · 현재 블록"));
                 PieceSnapshot before=game.snapshot().currentBlock();
                 view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,"","",KeyCode.UP,false,false,false,false));
                 assertEquals(before,game.snapshot().currentBlock());
                 game.hardDrop(); view.redraw();
-                assertFalse(hasLabel(view,"K 회전 잠금 · 현재 블록"));
+                assertFalse(hasLabel(view,"회전 잠금 · 현재 블록"));
                 var shape=game.snapshot().currentBlock().shape();
                 view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,"","",KeyCode.UP,false,false,false,false));
                 assertNotEquals(shape,game.snapshot().currentBlock().shape());

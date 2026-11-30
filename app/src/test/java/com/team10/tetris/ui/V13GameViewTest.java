@@ -48,17 +48,15 @@ class V13GameViewTest {
             view.applyCss(); view.layout();
             var board = view.getBoardCanvas();
             var at = board.localToScene(0, 0);
-            assertEquals(430, at.getX(), 1);
-            assertEquals(52, at.getY(), 1);
-            assertEquals(320, board.getWidth());
-            assertEquals(640, board.getHeight());
-            var logo = assertInstanceOf(javafx.scene.image.ImageView.class, view.lookup("#game-logo"));
-            assertTrue(logo.getImage().getUrl().endsWith("/wallsiege/logo-tetris.png"));
-            assertEquals(60, logo.localToScene(0, 0).getX(), 1);
-            assertEquals(22, logo.localToScene(0, 0).getY(), 1);
+            assertEquals(425.9375, at.getX(), 1); // Final v2 1인 화면(SoloHud)의 보드 자리
+            assertEquals(46.875, at.getY(), 1);
+            assertEquals(280, board.getWidth()); // Final v2 보드 칸 28px
+            assertEquals(560, board.getHeight());
             assertEquals(AppFonts.NUMERIC_FAMILY, ((Label) view.lookup(".v13-num-big")).getFont().getFamily());
-            assertEquals(AppFonts.HEADING_FAMILY, ((Label) view.lookup("#current-mode")).getFont().getFamily());
-            assertEquals(AppFonts.HEADING_FAMILY, ((javafx.scene.control.Button) view.lookup(".v13-button")).getFont().getFamily());
+            assertNotNull(view.lookup("#solo-speed-gauge"), "Final v2 속도 게이지");
+            assertNotNull(view.lookup("#play-time"), "Final v2 플레이 시간");
+            // Final v2 HUD의 일시정지·결과 버튼은 기본 본문 글꼴(12px)을 쓴다.
+            assertEquals(AppFonts.FAMILY, ((javafx.scene.control.Button) view.lookup(".v13-button")).getFont().getFamily());
             capture(scene, "v13-game-normal");
         });
     }
@@ -73,7 +71,7 @@ class V13GameViewTest {
             capture(scene, "v13-game-item-demo");
             engine.configureDemoItems(false, 10);
             view.redraw();
-            assertTrue(view.lookupAll(".v13-panel").stream().anyMatch(n -> n.isVisible()));
+            assertTrue(view.lookupAll(".solo-preview-card").stream().anyMatch(n -> n.isVisible()), "Final v2 다음 아이템 카드");
         });
     }
 
@@ -95,7 +93,7 @@ class V13GameViewTest {
             assertNotNull(view.lookup(".v13-modal-card"), "ESC로 일시정지 메뉴가 열린다");
             assertEquals(GameState.PAUSED, engine.getState());
             assertEquals(3, view.lookupAll(".v13-modal-button").size());
-            assertEquals(AppFonts.TITLE_FAMILY, ((Label) view.lookup(".v13-modal-title")).getFont().getFamily());
+            assertEquals(AppFonts.DISPLAY_FAMILY, ((Label) view.lookup(".v13-modal-title")).getFont().getFamily());
             capture(scene, "v13-pause-menu");
             press(view, javafx.scene.input.KeyCode.ESCAPE);
             assertNull(view.lookup(".v13-modal-card"), "ESC를 다시 누르면 닫히고");
@@ -152,18 +150,17 @@ class V13GameViewTest {
             Scene scene = new Scene(view, 640, 900);
             view.applyCss(); view.layout();
             var at = view.getBoardCanvas().localToScene(0, 0);
-            assertEquals(36, at.getX(), 1);
-            assertEquals(122, at.getY(), 1);
+            assertEquals(33, at.getX(), 1); // Final v2 세로 보드 자리
+            assertEquals(129, at.getY(), 1);
             var score = view.lookup(".v13-num-big").localToScene(0, 0);
-            assertTrue(score.getX() > 388, "점수 카드는 보드 오른쪽 위에 줄어들어 놓인다");
-            assertTrue(score.getY() < 200);
+            assertTrue(score.getX() < 100 && score.getY() < 100, "점수는 왼쪽 위(20, 38)에 놓인다: " + score);
             capture(scene, "v13-game-portrait");
             // 가운데 창도 세로 크기 가운데에 놓인다
             ((javafx.scene.control.Button) view.lookupAll(".v13-button").iterator().next()).fire();
             view.applyCss(); view.layout();
             var card = view.lookup(".v13-modal-card").localToScene(0, 0);
-            assertEquals((640 - 400) / 2.0, card.getX(), 2);
-            assertEquals((900 - 440) / 2.0, card.getY(), 2);
+            assertEquals(120, card.getX(), 2);
+            assertEquals(230, card.getY(), 2);
             capture(scene, "v13-result-portrait");
         });
     }
