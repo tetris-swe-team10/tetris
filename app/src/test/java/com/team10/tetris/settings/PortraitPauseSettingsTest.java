@@ -101,6 +101,7 @@ class PortraitPauseSettingsTest {
                     for (int i = 0; i < 4; i++) { pane.applyCss(); pane.layout(); }
                     var dialog = pane.lookup(".pause-settings-dialog");
                     var inner = dialog.localToScene(dialog.getLayoutBounds());
+                    assertTrue(inner.getMaxX() <= scene.getWidth() + 0.5, size[0] + "x" + size[1] + " 설정 창이 창 밖으로 넘친다: " + inner);
                     var footer = (javafx.scene.layout.HBox) pane.lookup("#settings-footer");
                     for (var node : footer.getChildren()) {
                         if (!(node instanceof javafx.scene.control.Button b)) continue;
