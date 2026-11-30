@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 import java.util.EnumMap;
+import java.util.Objects;
+import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.input.GameKeyBindings;
 import javafx.scene.input.KeyCode;
@@ -56,6 +58,24 @@ public class SettingsManager {
         );
 
         write(properties);
+    }
+
+    /** 마지막으로 고른 난이도 키. 값은 {@link Difficulty} 이름. */
+    public static final String DIFFICULTY_KEY = "difficulty";
+
+    /** 마지막으로 고른 난이도를 저장한다. 파일에 있던 다른 설정은 그대로 둔다. */
+    public void saveDifficulty(Difficulty difficulty) throws IOException {
+        Properties properties;
+        try { properties = load(); }
+        catch (IOException | IllegalArgumentException exception) { properties = new Properties(); }
+        properties.setProperty(DIFFICULTY_KEY, Objects.requireNonNull(difficulty).name());
+        write(properties);
+    }
+
+    /** 저장된 난이도. 파일이 없거나 값이 잘못됐으면 Normal. */
+    public Difficulty loadDifficulty() {
+        try { return readEnum(load(), DIFFICULTY_KEY, Difficulty.NORMAL); }
+        catch (IOException | IllegalArgumentException exception) { return Difficulty.NORMAL; }
     }
 
     public SettingsData loadSettings() {
@@ -111,9 +131,18 @@ public class SettingsManager {
     }
 
     public void saveSettings(SettingsData data) throws IOException {
+        saveSettings(data, null);
+    }
+
+    /**
+     * 설정과 난이도를 파일 한 번 쓰기로 함께 저장한다(설정 초기화가 반쯤만 저장되는 일을 막는다).
+     * {@code difficulty}가 null이면 저장된 난이도는 그대로 둔다.
+     */
+    public void saveSettings(SettingsData data, Difficulty difficulty) throws IOException {
         Properties properties;
         try { properties = load(); }
         catch (IOException | IllegalArgumentException exception) { properties = new Properties(); }
+        if (difficulty != null) properties.setProperty(DIFFICULTY_KEY, difficulty.name());
         properties.setProperty(COLOR_BLIND_MODE_KEY, Boolean.toString(data.colorBlindMode()));
         properties.setProperty("dropSpeed", data.dropSpeed().name());
         properties.setProperty("displayMode", data.displayMode().name());

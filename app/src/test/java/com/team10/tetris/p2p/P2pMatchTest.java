@@ -50,6 +50,13 @@ class P2pMatchTest {
         assertEquals(com.team10.tetris.game.GameState.GAME_OVER, match.mySnapshot().state());
     }
 
+    /** 자동 낙하를 사실상 끈 엔진(기권 테스트용, main의 같은 이름 도우미와 같다). */
+    private static com.team10.tetris.game.GameEngine slowEngine(VersusConfig config) {
+        var engine = P2pMatch.engineFor(config);
+        engine.setBaseDropIntervalMs(1_000_000);
+        return engine;
+    }
+
     private static AttackLines oneLine() {
         List<Boolean> row = new ArrayList<>(Collections.nCopies(Board.WIDTH, true));
         row.set(0, false);
@@ -280,5 +287,61 @@ class P2pMatchTest {
         link.server().send(new TopOutMessage(42));
         link.server().send(new MatchResultMessage(result));
         assertEquals(List.of(new TopOutMessage(42), new MatchResultMessage(result)), got);
+    }
+
+    // ---- 기권 ----
+
+    private static P2pMatch[] linkedMatch() {
+        LinkedFakeChannels link = new LinkedFakeChannels();
+        VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+        P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config, slowEngine(config));
+        P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config, slowEngine(config));
+        server.install();
+        client.install();
+        return new P2pMatch[] {server, client};
+    }
+
+    @Test void serverForfeitEndsAtOnceAndClientWins() {
+        P2pMatch[] both = linkedMatch();
+        assertTrue(both[0].forfeit());
+        assertEquals(new VersusResult(PlayerSide.PLAYER2, VersusResult.Reason.FORFEIT), both[0].result().orElseThrow());
+        assertEquals(P2pMatch.Outcome.LOSE, both[0].outcome().orElseThrow());
+        assertEquals(P2pMatch.Outcome.WIN, both[1].outcome().orElseThrow(), "서버가 보낸 결과로 클라이언트 승리");
+        assertEquals(VersusResult.Reason.FORFEIT, both[1].result().orElseThrow().reason());
+    }
+
+    @Test void clientForfeitEndsAtOnceAndServerWinsWithoutReplying() {
+        FakeConnectionChannel channel = new FakeConnectionChannel();
+        VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+        P2pMatch client = new P2pMatch(channel, P2pRole.CLIENT, config, slowEngine(config));
+        client.install();
+        assertTrue(client.forfeit());
+        assertEquals(P2pMatch.Outcome.LOSE, client.outcome().orElseThrow(), "결과를 기다리지 않고 바로 패배");
+        assertTrue(channel.sentMessages().stream().anyMatch(com.team10.tetris.net.ForfeitMessage.class::isInstance));
+
+        FakeConnectionChannel serverChannel = new FakeConnectionChannel();
+        P2pMatch server = new P2pMatch(serverChannel, P2pRole.SERVER, config, slowEngine(config));
+        server.install();
+        serverChannel.receiveFromPeer(new com.team10.tetris.net.ForfeitMessage());
+        assertEquals(new VersusResult(PlayerSide.PLAYER1, VersusResult.Reason.FORFEIT), server.result().orElseThrow());
+        assertEquals(P2pMatch.Outcome.WIN, server.outcome().orElseThrow());
+        assertTrue(serverChannel.sentMessages().stream().noneMatch(MatchResultMessage.class::isInstance),
+                "기권한 클라이언트는 이미 대기실이라 결과를 다시 보내지 않음");
+    }
+
+    @Test void gameKeepsRunningUntilForfeitAndForfeitAfterResultIsIgnored() {
+        P2pMatch[] both = linkedMatch();
+        both[1].handle(GameCommand.HARD_DROP);
+        both[1].advance(P2pMatch.BOARD_SEND_INTERVAL_MS);
+        assertTrue(both[0].opponentSnapshot().isPresent(), "기권 전에는 보드 동기화가 계속됨");
+        assertTrue(both[1].forfeit());
+        assertFalse(both[1].forfeit(), "두 번째 기권은 무시");
+        assertFalse(both[0].forfeit(), "이미 상대가 기권해 끝난 판");
+        assertEquals(P2pMatch.Outcome.WIN, both[0].outcome().orElseThrow());
+
+        P2pMatch[] ended = linkedMatch();
+        ended[0].forfeit();
+        assertFalse(ended[1].forfeit(), "결과를 받은 뒤 기권은 무시");
+        assertEquals(P2pMatch.Outcome.WIN, ended[1].outcome().orElseThrow());
     }
 }

@@ -21,7 +21,7 @@ Windows 11 x64 배포 ZIP 생성: `./gradlew.bat :app:packageWindowsZip`
 - 팀원별 업무: 역할 라벨 [A·혜원](https://github.com/tetris-swe-team10/tetris/issues?q=label%3A%22%EC%97%AD%ED%95%A0+A%C2%B7%ED%98%9C%EC%9B%90%22), [B·수연](https://github.com/tetris-swe-team10/tetris/issues?q=label%3A%22%EC%97%AD%ED%95%A0+B%C2%B7%EC%88%98%EC%97%B0%22), [C·서현](https://github.com/tetris-swe-team10/tetris/issues?q=label%3A%22%EC%97%AD%ED%95%A0+C%C2%B7%EC%84%9C%ED%98%84%22)과 이슈 담당자
 - 역할 배분과 이유: [역할별 시작점 · 역할 배분 이유](docs/tasks/README.md#역할-배분-이유), 노션 「Agile Planning」·「3차 요구사항 역할 분담 · 2주 계획」([노션 정리](docs/notion/README.md))
 - 코드 리뷰: [병합된 PR](https://github.com/tetris-swe-team10/tetris/pulls?q=is%3Apr+is%3Amerged)의 리뷰 기록
-- 최종 평가 점검: [시연 체크리스트](docs/tasks/demo-checklist.md)
+- 최종 평가 점검: [최종 평가 요구사항 체크리스트](docs/tasks/final-demo-checklist.md) (이전 점검 기록: [시연 체크리스트](docs/tasks/demo-checklist.md))
 
 ```powershell
 .\gradlew.bat :app:run
@@ -59,7 +59,8 @@ Windows 11 x64 배포 ZIP 생성: `./gradlew.bat :app:packageWindowsZip`
 
 | 문서 | 왜 읽나 |
 | --- | --- |
-| [시연 체크리스트](docs/tasks/demo-checklist.md) | 평가 항목 1-1~8-31별 구현 근거·부족한 부분. 시연 칸은 실제 실행한 결과만 채운다 |
+| [최종 평가 요구사항 체크리스트](docs/tasks/final-demo-checklist.md) | 요구사항 PDF 1~3차와 평가표(Final_25·Intermediate_26)를 합친 점검 기준. 1-1~8-31과 PDF 추가 항목 |
+| [시연 체크리스트](docs/tasks/demo-checklist.md) | 2026-11-24 기준 이전 점검 기록. 항목 기준은 위 체크리스트를 따른다 |
 | [역할별 시작점](docs/tasks/README.md) | A/B/C 책임, 공통 완료 기준, 역할 배분 이유 |
 | [3차 역할·인터페이스](docs/coordination/req3-roles.md) | 대전·P2P에서 서로 넘겨주는 클래스와 값 |
 | [작업 현황](docs/coordination/status.md) | 최근 인수인계와 남은 일 |

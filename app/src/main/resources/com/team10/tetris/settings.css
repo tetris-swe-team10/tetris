@@ -370,6 +370,16 @@
     -fx-font-size: 10px;
 }
 
+/* P2P 게임 중 설정 창: 게임이 계속 진행되므로 뒤 화면이 보이도록 옅게 가린다. */
+.p2p-settings-overlay {
+    -fx-background-color: rgba(3, 7, 18, 0.45);
+    -fx-alignment: center;
+}
+
+.p2p-settings-running {
+    -fx-text-fill: #fbbf24;
+    -fx-font-size: 13px;
+}
 /* Final v2 I-P20: 세로 창에서는 일시정지 설정 창이 가로 폭을 꽉 채운다(바깥 여백 8). */
 .pause-settings-overlay:portrait { -fx-padding: 8; }
 /* demo-main은 행이 더 많아(음량 3개·닉네임) 세로 창에서는 행 설명을 접고 행 높이를 줄여 아래 버튼까지 한 화면에 넣는다. */
