@@ -33,6 +33,12 @@
     -fx-background-radius: 4;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 8, 0, 0, 5);
 }
+.v13-panel.portrait-plain {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-effect: null;
+}
+.portrait-plain .v13-highlight, .portrait-plain .v13-rivet { -fx-opacity: 0; }
 .v13-highlight { -fx-background-color: #8a6a4a; }
 .v13-rivet { -fx-background-color: #8a6a4a; -fx-background-radius: 2; }
 
