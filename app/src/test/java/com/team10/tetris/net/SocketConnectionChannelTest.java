@@ -176,6 +176,15 @@ class SocketConnectionChannelTest {
     }
 
     @Test
+    void finalScorePassesTheSocketFilter() throws Exception {
+        SocketConnectionChannel[] pair = connectedPair();
+        BlockingQueue<NetMessage> atServer = new LinkedBlockingQueue<>();
+        pair[0].setOnMessage(atServer::add);
+        pair[1].send(new FinalScoreMessage(1234));
+        assertEquals(new FinalScoreMessage(1234), next(atServer));
+    }
+
+    @Test
     void connectsAndDeliversMessagesInOrderBothWays() throws Exception {
         SocketConnectionChannel[] pair = connectedPair();
         BlockingQueue<NetMessage> atServer = new LinkedBlockingQueue<>();

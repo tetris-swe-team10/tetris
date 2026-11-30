@@ -1,5 +1,13 @@
 # 팀 작업 현황과 인수인계
 
+## 2026-12-01 · A/Codex demo-main P2P 최종 점수 동기화
+
+- 사용자 요청으로 main #128/#127의 P2P 시간제한 최종 점수 확정 처리를 A-codex에 이식했다. 기준 demo-main `680cd01`. 데모 채팅·공격 연출·추가 점수 규칙은 유지한다.
+- 입력·낙하·공격 마감, 삭제 중인 행의 점수 정산, 첫 확정 점수 보관, 양쪽 준비 후 판정, 5초 미응답 연결 종료를 반영했다. 새 `FinalScoreMessage`를 사용하므로 양쪽 PC 모두 수정 빌드가 필요하다.
+- Windows 선별 검증 64건 통과: `P2pMatchTest` 25, `SocketConnectionChannelTest` 18, `SocketConnectionChannelHealthTest` 3, `P2pGameViewTest` 17, `P2pFinalScoreUiTest` 1.
+- 명령: `.\gradlew.bat :app:test --tests '*P2pMatchTest' --tests '*SocketConnectionChannel*Test' :app:uiTest --tests '*P2pGameViewTest' --tests '*P2pFinalScoreUiTest' --offline`.
+- 동료 리뷰·demo-main 병합 전이며 전체 회귀·커버리지·실제 두 PC LAN 검증은 미실행이다.
+
 ## 2026-11-29 · 전용 서버 제거
 
 - 사용자 요청으로 전용 서버와 온라인 계정·잔액·구매·MMR/랭킹, TLS/프레임 경로, 전용 실행/배포 작업을 제거한다(D-020).
