@@ -32,6 +32,8 @@ public final class DesignStage extends Pane {
     /** 시안 좌표(왼쪽 위 기준)로 배치할 층을 만들어 맨 위에 쌓는다. */
     public Pane layer(Node... children) {
         Pane layer = new Pane(children);
+        // 층의 빈 곳은 클릭을 아래 층으로 통과시킨다. 아니면 위에 쌓인 빈 층(설정 창 자리 등)이 아래 버튼을 가린다.
+        layer.setPickOnBounds(false);
         layer.setPrefSize(designWidth, designHeight);
         layer.setMinSize(designWidth, designHeight);
         layer.setMaxSize(designWidth, designHeight);
