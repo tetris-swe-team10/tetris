@@ -230,6 +230,7 @@ final class P2pLatencyProbe implements AutoCloseable {
         }
 
         @Override public void drawNext(Canvas canvas, GameSnapshot snapshot) { delegate.drawNext(canvas, snapshot); }
+        @Override public void drawHold(Canvas canvas, GameSnapshot snapshot) { delegate.drawHold(canvas, snapshot); }
         @Override public void drawPendingAttack(Canvas canvas, AttackLines pending) { delegate.drawPendingAttack(canvas, pending); }
         @Override public void setPalette(BlockPalette palette) { delegate.setPalette(palette); }
     }
