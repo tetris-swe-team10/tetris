@@ -7,6 +7,9 @@ import com.team10.tetris.game.GameEngine;
 import com.team10.tetris.game.GameMode;
 import com.team10.tetris.game.GameSnapshot;
 
+import javafx.animation.FadeTransition;
+import javafx.animation.ParallelTransition;
+import javafx.animation.TranslateTransition;
 import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
@@ -16,6 +19,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.util.Duration;
 
 import static com.team10.tetris.ui.GameView.text;
 
@@ -35,6 +39,7 @@ final class SoloHud {
     private final Label linesLabel = new Label();
     private final Label speedLabel = new Label();
     private final Label statusLabel = new Label();
+    private final ParallelTransition statusEntrance = statusEntrance();
     private final Label playTimeLabel = new Label("00:00");
     private final GiantApproach giantApproach = new GiantApproach();
     private final Region boardFrame = new Region();
@@ -82,13 +87,31 @@ final class SoloHud {
             }
         }
         if (items != null) items.update(engine, snapshot);
-        statusLabel.setText(switch (snapshot.state()) {
+        showStatus(switch (snapshot.state()) {
             case GAME_OVER -> "GAME OVER";
             case PAUSED -> "PAUSED";
             case ITEM_EFFECT -> "BOOM!";
             case CLEARING -> "LINE CLEAR";
             default -> "";
         });
+    }
+
+    private ParallelTransition statusEntrance() {
+        Duration duration = Duration.millis(180);
+        FadeTransition fade = new FadeTransition(duration, statusLabel);
+        fade.setFromValue(.35);
+        fade.setToValue(1);
+        TranslateTransition slide = new TranslateTransition(duration, statusLabel);
+        slide.setFromY(4);
+        slide.setToY(0);
+        return new ParallelTransition(fade, slide);
+    }
+
+    private void showStatus(String status) {
+        if (status.equals(statusLabel.getText())) return;
+        statusEntrance.stop();
+        statusLabel.setText(status);
+        if (!status.isEmpty()) statusEntrance.playFromStart();
     }
 
     void updateTime(long playTimeMs) {
@@ -139,10 +162,9 @@ final class SoloHud {
         place(hud, settingsButton, 821, 166, 426, 424);
         var resultStatus = new javafx.scene.layout.VBox(6, resultButton, statusLabel);
         resultStatus.setAlignment(javafx.geometry.Pos.TOP_CENTER);
-        resultStatus.setPrefWidth(99);
+        resultStatus.setPrefWidth(110);
         statusLabel.setId("solo-game-status");
-        statusLabel.setStyle("-fx-font-size: 13px;");
-        place(hud, resultStatus, 48, items == null ? 280 : 354, 535, 426);
+        place(hud, resultStatus, 42.5, items == null ? 280 : 354, 529.5, 426);
         place(hud, clearBanner, 340, 200, 33, 270);
         if (items != null) {
             place(hud, items.progress(), 48, 270, 426, 474);

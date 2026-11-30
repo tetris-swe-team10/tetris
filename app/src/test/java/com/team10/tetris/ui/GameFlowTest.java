@@ -208,6 +208,8 @@ class GameFlowTest {
         var status = (Label) view.lookup("#solo-game-status");
         var result = button(view, "결과 보기");
         assertEquals(expected, status.getText());
+        assertEquals(AppFonts.NUMERIC_FAMILY, status.getFont().getFamily());
+        assertEquals(18, status.getFont().getSize());
         assertTrue(status.localToScene(status.getLayoutBounds()).getMinY()
                 > result.localToScene(result.getLayoutBounds()).getMaxY());
     }
