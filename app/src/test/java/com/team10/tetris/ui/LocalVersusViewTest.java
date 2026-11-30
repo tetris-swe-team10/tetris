@@ -163,7 +163,7 @@ class LocalVersusViewTest {
             root.advanceFrame(1100); root.redraw(); root.redraw();
             assertEquals(1,root.lookupAll(".versus-result").size(),"결과 창은 한 번만 뜬다");
             var buttons=root.lookupAll(".versus-result .button").stream().map(n->(Button)n).toList();
-            assertEquals(List.of("▶ 재시작","메인 메뉴"),buttons.stream().map(Button::getText).toList());
+            assertEquals(List.of("다시 시작","메인 메뉴"),buttons.stream().map(Button::getText).toList());
             buttons.get(0).fire(); buttons.get(1).fire();
             assertArrayEquals(new int[]{1,1},clicks);
         }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
@@ -185,7 +185,7 @@ class LocalVersusViewTest {
             assertTrue(pauseTitle.getParent().getParent().isVisible(),"ESC로 일시정지 창이 뜬다");
             var buttons=root.lookupAll(".versus-pause-title").stream().findFirst().map(n->n.getParent().lookupAll(".button")).orElseThrow()
                     .stream().map(n->(Button)n).toList();
-            assertEquals(List.of("▶ 계속 (ESC)","재시작","메인 메뉴"),buttons.stream().map(Button::getText).toList());
+            assertEquals(List.of("게임 계속","재시작","메인 메뉴"),buttons.stream().map(Button::getText).toList());
             buttons.get(1).fire(); buttons.get(2).fire();
             assertArrayEquals(new int[]{1,1},clicks);
             buttons.get(0).fire();

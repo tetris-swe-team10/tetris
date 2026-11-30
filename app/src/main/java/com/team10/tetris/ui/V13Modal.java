@@ -30,22 +30,15 @@ final class V13Modal extends Pane {
     }
 
     /** 일시정지 메뉴: 게임 계속 · 설정 · 시작 화면. 첫 항목이 처음 선택돼 있다. */
-    static V13Modal pause(Runnable resume, Runnable settings, Runnable home, String controls) {
+    static V13Modal pause(Runnable resume, Runnable settings, Runnable home) {
         V13Modal modal = new V13Modal();
-        Pane card = modal.card();
+        Pane card = modal.card(344);
         Label title = centered("일시정지", "v13-modal-title", 52, 73);
         title.getStyleClass().add("solo-pause-title");
         card.getChildren().addAll(centered("PAUSE / SETTINGS", "v13-modal-eyebrow", 30, 16), title);
         String[] names = {"게임 계속", "설정", "시작 화면"};
         Runnable[] run = {resume, settings, home};
         for (int i = 0; i < names.length; i++) modal.button(card, names[i], 134 + 61 * i, run[i]);
-        Label keys = centered(controls, "v13-modal-hint", 316, 65);
-        keys.setPrefWidth(324);
-        keys.relocate(38, 316);
-        keys.setWrapText(true);
-        keys.setId("solo-key-guide");
-        Label hint = centered("↑ ↓ 항목 이동 · Enter 선택/확정 · ESC 복귀", "v13-modal-hint", 388, 31);
-        card.getChildren().addAll(keys, hint);
         modal.select(0);
         return modal;
     }
@@ -53,7 +46,7 @@ final class V13Modal extends Pane {
     /** 현재 결과: 점수·줄 수와 확인. 닫으면 멈췄던 게임이 이어진다. */
     static V13Modal result(int score, int lines, Runnable close) {
         V13Modal modal = new V13Modal();
-        Pane card = modal.card();
+        Pane card = modal.card(440);
         card.getChildren().addAll(centered("CURRENT RESULT", "v13-modal-eyebrow", 30, 16),
                 centered("현재 게임 기록", "v13-modal-title-small", 52, 58),
                 row("SCORE", String.format("%06d", score), 140), row("LINES", String.format("%02d", lines), 236));
@@ -77,7 +70,9 @@ final class V13Modal extends Pane {
         setMinSize(width, height);
         setMaxSize(width, height);
         if (getChildren().get(0) instanceof Region dim) dim.setPrefSize(width, height);
-        if (getChildren().size() > 1) getChildren().get(1).relocate((width - 400) / 2, (height - 440) / 2);
+        if (getChildren().size() > 1 && getChildren().get(1) instanceof Region card) {
+            card.relocate((width - card.getPrefWidth()) / 2, (height - card.getPrefHeight()) / 2);
+        }
     }
 
     int selectedIndex() { return selected; }
@@ -95,19 +90,19 @@ final class V13Modal extends Pane {
         }
     }
 
-    private Pane card() {
+    private Pane card(double height) {
         Pane card = new Pane();
         card.getStyleClass().add("v13-modal-card");
-        card.setPrefSize(400, 440);
-        card.setMinSize(400, 440);
-        card.setMaxSize(400, 440);
+        card.setPrefSize(400, height);
+        card.setMinSize(400, height);
+        card.setMaxSize(400, height);
         card.relocate(390, 150);
         Region highlight = new Region();
         highlight.getStyleClass().add("v13-highlight");
         highlight.setPrefSize(396, 1);
         highlight.relocate(2, 2);
         card.getChildren().add(highlight);
-        double[][] rivets = {{8, 8}, {388, 8}, {8, 428}, {388, 428}};
+        double[][] rivets = {{8, 8}, {388, 8}, {8, height - 12}, {388, height - 12}};
         for (double[] at : rivets) {
             Region rivet = new Region();
             rivet.getStyleClass().add("v13-rivet");

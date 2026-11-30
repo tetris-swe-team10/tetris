@@ -150,7 +150,7 @@ class P2pGameViewTest {
     }
 
     @Test
-    void controlsGuideShowsTheCurrentHardDropAndHoldKeys() throws Exception {
+    void customKeysStillWorkWithoutTheControlsGuide() throws Exception {
         onFx(() -> {
             LinkedFakeChannels link = new LinkedFakeChannels();
             VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
@@ -163,9 +163,12 @@ class P2pGameViewTest {
             new Scene(view, 960, 640);
             view.applyCss();
             view.layout();
-            String guide = ((Label) view.lookup(".p2p-controls")).getText();
-            assertTrue(guide.contains("F 바로 내리기") && guide.contains("R 보관"), guide);
-            assertFalse(guide.contains("SPACE") || guide.contains("C 보관"), "예전 고정 키 안내가 남지 않는다: " + guide);
+            assertNull(view.lookup(".p2p-controls"));
+            press(view.getScene(), KeyCode.R);
+            assertNotNull(match.mySnapshot().holdBlock());
+            int landed = match.myLandingCount();
+            press(view.getScene(), KeyCode.F);
+            assertEquals(landed + 1, match.myLandingCount());
         });
     }
 
@@ -214,7 +217,7 @@ class P2pGameViewTest {
             view.applyCss();
             view.layout();
             javafx.scene.canvas.Canvas mine = view.lookupAll("*").stream()
-                    .filter(n -> n instanceof javafx.scene.canvas.Canvas c && c.getWidth() == 240).map(n -> (javafx.scene.canvas.Canvas) n)
+                    .filter(n -> n instanceof javafx.scene.canvas.Canvas c && c.getWidth() == 280).map(n -> (javafx.scene.canvas.Canvas) n)
                     .findFirst().orElseThrow();
             view.redraw();
             assertEquals(0, mine.getTranslateY());
@@ -262,10 +265,10 @@ class P2pGameViewTest {
             view.applyCss();
             view.layout();
             javafx.scene.canvas.Canvas mine = view.lookupAll("*").stream()
-                    .filter(n -> n instanceof javafx.scene.canvas.Canvas c && c.getWidth() == 240).map(n -> (javafx.scene.canvas.Canvas) n)
+                    .filter(n -> n instanceof javafx.scene.canvas.Canvas c && c.getWidth() == 280).map(n -> (javafx.scene.canvas.Canvas) n)
                     .findFirst().orElseThrow();
             javafx.scene.canvas.Canvas theirs = view.lookupAll("*").stream()
-                    .filter(n -> n instanceof javafx.scene.canvas.Canvas c && c.getWidth() == 160 && c.getHeight() == 320)
+                    .filter(n -> n instanceof javafx.scene.canvas.Canvas c && c.getWidth() == 168 && c.getHeight() == 336)
                     .map(n -> (javafx.scene.canvas.Canvas) n).findFirst().orElseThrow();
             view.redraw();
             assertEquals(0, theirs.getTranslateY());
@@ -432,7 +435,7 @@ class P2pGameViewTest {
 
                 // 결과 창의 [처음 화면으로]도 눌러 볼 수 있다.
                 Button startButton = (Button) view.lookupAll(".button").stream()
-                        .filter(node -> ((Button) node).getText().equals("처음 화면으로")).findFirst().orElseThrow();
+                        .filter(node -> ((Button) node).getText().equals("P2P 나가기")).findFirst().orElseThrow();
                 startButton.fire();
                 assertEquals(1, start.get());
             } finally {
@@ -442,7 +445,74 @@ class P2pGameViewTest {
     }
 
     @Test
-    void portraitResultSitsWhereTheFigmaI_P19PutsIt() throws Exception {
+    void eachDisplayModeKeepsBoardsAndSettingsAccessibleByMouseAndKeyboard() throws Exception {
+        onFx(() -> {
+            for (var mode : com.team10.tetris.settings.DisplayMode.values()) {
+                for (var rule : VersusRule.values()) {
+                    var settings = settings();
+                    settings.setDisplayMode(mode);
+                    var link = new LinkedFakeChannels();
+                    var config = VersusConfig.of(rule, Difficulty.NORMAL);
+                    var match = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                    match.install();
+                    var chat = new com.team10.tetris.chat.ChatSession(link.server());
+                    var view = new P2pGameView(match, new CanvasBoardRenderer(true), settings, ignored -> {}, () -> {}, () -> {}, chat);
+                    int width = mode == com.team10.tetris.settings.DisplayMode.PORTRAIT ? 640
+                            : mode == com.team10.tetris.settings.DisplayMode.FULL_SCREEN ? 1920 : 960;
+                    int height = mode == com.team10.tetris.settings.DisplayMode.PORTRAIT ? 900 : width == 1920 ? 1080 : 640;
+                    var scene = new Scene(view, width, height);
+                    view.applyCss(); view.layout(); view.layout();
+                    var next = view.lookup(".battle-next-card");
+                    var hold = view.lookup(".battle-hold-card");
+                    var attack = view.lookup(".battle-attack-card");
+                    var nextBounds = next.localToScene(next.getLayoutBounds());
+                    var holdBounds = hold.localToScene(hold.getLayoutBounds());
+                    var attackBounds = attack.localToScene(attack.getLayoutBounds());
+                    double scale = height / (mode == com.team10.tetris.settings.DisplayMode.PORTRAIT ? 900.0 : 640.0);
+                    assertEquals(8 * scale, holdBounds.getMinY() - nextBounds.getMaxY(), .5);
+                    assertEquals(8 * scale, attackBounds.getMinY() - holdBounds.getMaxY(), .5);
+                    if (mode == com.team10.tetris.settings.DisplayMode.PORTRAIT) {
+                        Node chatPanel = view.lookup(".chat-panel");
+                        assertFalse(chatPanel.isVisible());
+                        ((Button) view.lookup("#battle-p2p-chat")).fire();
+                        assertTrue(chatPanel.isVisible());
+                        press(scene, KeyCode.ESCAPE);
+                        assertFalse(chatPanel.isVisible());
+                    }
+                    var boards = view.lookupAll("Canvas").stream().filter(n -> ((javafx.scene.canvas.Canvas) n).getHeight() > 250)
+                            .map(javafx.scene.canvas.Canvas.class::cast).toList();
+                    assertEquals(2, boards.size(), mode.toString());
+                    for (var board : boards) {
+                        var bounds = board.localToScene(board.getBoundsInLocal());
+                        assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= width + 1
+                                && bounds.getMinY() >= 0 && bounds.getMaxY() <= height + 1, bounds.toString());
+                    }
+                    var mine = boards.stream().filter(b -> b.getWidth() > 250).findFirst().orElseThrow();
+                    int before = match.mySnapshot().currentBlock().col();
+                    mine.getOnMouseClicked().handle(new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_CLICKED,
+                            1, 1, 1, 1, javafx.scene.input.MouseButton.PRIMARY, 1, false, false, false, false,
+                            false, false, false, false, false, true, null));
+                    assertEquals(before - 1, match.mySnapshot().currentBlock().col());
+                    ((Button) view.lookup("#battle-p2p-settings")).fire();
+                    assertTrue(view.menuOpen());
+                    press(scene, KeyCode.ESCAPE);
+                    assertFalse(view.menuOpen());
+                    press(scene, KeyCode.ESCAPE);
+                    assertTrue(view.menuOpen());
+                    view.applyCss(); view.layout(); view.layout();
+                    ((Button) view.lookup("#p2p-resume")).fire();
+                    assertFalse(view.menuOpen());
+                    press(scene, KeyCode.C);
+                    assertNotNull(match.mySnapshot().holdBlock());
+                    if (rule == VersusRule.ITEM) capture(scene, "final-v2-" + mode.name().toLowerCase());
+                    scene.setRoot(new javafx.scene.layout.Pane());
+                }
+            }
+        });
+    }
+
+    @Test
+    void portraitResultKeepsBothBoardsBehindTheCenteredCard() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();
             try {
@@ -464,80 +534,12 @@ class P2pGameViewTest {
                 view.applyCss(); view.layout(); view.applyCss(); view.layout();
                 Node title = view.lookupAll(".p2p-result-title").stream().findFirst().orElseThrow();
                 var panel = d(view, title.getParent().localToScene(title.getParent().getLayoutBounds()));
-                assertEquals(70, panel.getMinX(), 2, "I-P19 결과 창 x: " + panel);
-                assertEquals(220, panel.getMinY(), 2, "I-P19 결과 창 y: " + panel);
+                assertEquals(40, panel.getMinX(), 2, "V4-P 결과 창 x: " + panel);
+                assertEquals(285, panel.getMinY(), 2, "V4-P 결과 창 y: " + panel);
+                assertEquals(2, view.lookupAll(".battle-board-frame").stream().filter(Node::isVisible).count());
                 capture(scene, "result-portrait");
             } finally {
                 stage.close();
-            }
-        });
-    }
-
-    @Test
-    void portraitGameFollowsTheFigmaV3PLayout() throws Exception {
-        onFx(() -> {
-            Stage stage = new Stage();
-            try {
-                LinkedFakeChannels link = new LinkedFakeChannels();
-                VersusConfig config = VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.NORMAL);
-                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
-                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
-                server.install();
-                client.install();
-                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
-                        () -> { }, () -> { });
-                view.setFinishClip(null);
-                Scene scene = new Scene(view, 640, 900);
-                stage.setScene(scene);
-                stage.show();
-                server.advance(100);
-                view.redraw();
-                view.applyCss(); view.layout(); view.applyCss(); view.layout();
-                var canvases = view.lookupAll("Canvas").stream().map(n -> (javafx.scene.canvas.Canvas) n).toList();
-                var mine = canvases.stream().filter(c -> c.getHeight() == 480).findFirst().orElseThrow();
-                var m = d(view, mine.localToScene(mine.getBoundsInLocal()));
-                assertEquals(36, m.getMinX(), 2, "V3-P 내 보드 x: " + m);
-                assertEquals(122, m.getMinY(), 2);
-                assertEquals(300, m.getWidth(), 2);
-                var theirs = canvases.stream().filter(c -> c.getHeight() == 320).findFirst().orElseThrow();
-                var t = d(view, theirs.localToScene(theirs.getBoundsInLocal()));
-                assertTrue(t.getMinX() >= 360 && t.getMaxX() <= 640 && t.getMaxY() <= 840, "상대 보드는 오른쪽 열: " + t);
-                var pending = canvases.stream().filter(c -> c.getWidth() == 120 && c.getHeight() == 120).findFirst().orElseThrow();
-                var p = d(view, pending.localToScene(pending.getBoundsInLocal()));
-                assertTrue(p.getMinX() >= 364 && p.getMaxY() <= t.getMinY(), "받을 공격 그림은 상대 보드 위: " + p);
-                var texts = labels(view);
-                assertTrue(texts.contains("받을 공격") && texts.contains("0 / 10줄") && texts.contains("000000"), texts.toString());
-                assertTrue(view.lookupAll(".scroll-pane").isEmpty());
-                capture(scene, "game-portrait");
-            } finally {
-                stage.close();
-            }
-        });
-    }
-
-    @Test
-    void landscapeNoteComesBackAfterRotatingThroughPortrait() throws Exception {
-        onFx(() -> {
-            LinkedFakeChannels link = new LinkedFakeChannels();
-            VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
-            P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
-            client.install();
-            P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
-                    () -> { }, () -> { });
-            view.setFinishClip(null);
-            // 창 크기를 바꾸는 대신, 같은 장면 안에서 화면의 크기를 직접 바꿔 가로↔세로를 오간다.
-            javafx.scene.layout.Pane host = new javafx.scene.layout.Pane(view);
-            new Scene(host, 1000, 1000);
-            String note = "내 화면은 내 엔진, 상대 화면은 받은 스냅샷을 그립니다.";
-            java.util.function.BooleanSupplier noteShown = () -> view.lookupAll(".p2p-note").stream()
-                    .anyMatch(n -> n instanceof Label l && l.getText().equals(note) && l.isVisible());
-            int[][] sizes = {{960, 640}, {640, 900}, {960, 640}};
-            boolean[] expected = {true, false, true};
-            for (int i = 0; i < sizes.length; i++) {
-                view.setPrefSize(sizes[i][0], sizes[i][1]);
-                for (int pass = 0; pass < 3; pass++) { host.applyCss(); host.layout(); }
-                assertEquals(sizes[i][0], view.getWidth(), 1, "화면 크기가 실제로 바뀐다");
-                assertEquals(expected[i], noteShown.getAsBoolean(), "크기 " + sizes[i][0] + "x" + sizes[i][1] + "의 안내 문구");
             }
         });
     }
@@ -649,7 +651,7 @@ class P2pGameViewTest {
                 assertEquals(client.mySnapshot().currentBlock().row(),
                         server.opponentSnapshot().orElseThrow().currentBlock().row(), "상대 화면도 진행");
 
-                // 창에서 키를 바꾸고 저장하면 닫은 뒤 그 키로 조작한다.
+                // 창에서 키를 바꾸면 닫은 뒤 바로 그 키로 조작한다.
                 settings.setKeyBindings(new GameKeyBindings(java.util.Map.of(
                         GameCommand.LEFT, KeyCode.A, GameCommand.RIGHT, KeyCode.D,
                         GameCommand.ROTATE, KeyCode.W, GameCommand.DOWN, KeyCode.S,
@@ -660,7 +662,7 @@ class P2pGameViewTest {
                 int before = client.mySnapshot().currentBlock().col();
                 press(scene, KeyCode.A);
                 assertEquals(before - 1, client.mySnapshot().currentBlock().col(), "바꾼 키 적용");
-                assertTrue(labels(view).stream().anyMatch(text -> text.startsWith("A D 이동")), "키 안내도 갱신");
+                assertNull(view.lookup(".p2p-controls"));
             } finally {
                 stage.close();
             }

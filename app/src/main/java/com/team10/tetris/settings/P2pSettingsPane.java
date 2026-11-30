@@ -45,10 +45,6 @@ public final class P2pSettingsPane extends StackPane {
         running.setId("p2p-settings-running");
         running.getStyleClass().add("p2p-settings-running");
         running.setWrapText(true);
-        Label description = new Label("↑ ↓ 항목 이동 · ← → 옵션 이동 · Enter 선택/확정 · ESC 게임 계속");
-        description.getStyleClass().add("settings-description");
-        description.setWrapText(true);
-
         panel = SettingsPanel.forP2pGame(settings, onDisplayModeChanged);
 
         Button resumeButton = new Button("게임 계속");
@@ -62,7 +58,7 @@ public final class P2pSettingsPane extends StackPane {
 
         HBox actions = panel.createFooter(resumeButton, forfeitButton);
 
-        VBox content = new VBox(10, eyebrow, title, running, description, panel, actions);
+        VBox content = new VBox(10, eyebrow, title, running, panel, actions);
         content.getStyleClass().add("pause-settings-dialog");
         content.setMinWidth(0);
         content.setMinHeight(VBox.USE_PREF_SIZE);

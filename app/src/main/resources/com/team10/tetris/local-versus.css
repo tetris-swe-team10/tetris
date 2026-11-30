@@ -84,7 +84,7 @@
 .versus-primary { -fx-background-color: #8e2418; -fx-border-color: #e0b060; }
 .versus-pause-title { -fx-text-fill: #f2e6d0; -fx-font-size: 38px; }
 .versus-pause-sub { -fx-text-fill: #e0b060; -fx-font-size: 13px; -fx-font-weight: bold; }
-.versus-result-title { -fx-text-fill: #f2e6d0; -fx-font-size: 52px; }
+.versus-result-title { -fx-text-fill: #f2e6d0; -fx-font-size: 44px; }
 .versus-result-row { -fx-background-radius: 3; -fx-border-radius: 3; }
 .versus-result-win { -fx-background-color: #2a1410; -fx-border-color: #e0b060; -fx-border-width: 2; }
 .versus-result-other { -fx-background-color: #120c0a; -fx-border-color: #6a5240; -fx-border-width: 1; }

@@ -154,12 +154,15 @@ class GameFlowTest {
             pause.fire();
             view.applyCss();
             assertEquals(AppFonts.DISPLAY_FAMILY, ((Label) view.lookup(".solo-pause-title")).getFont().getFamily());
-            assertTrue(((Label) view.lookup("#solo-key-guide")).getText().contains("보관"));
+            assertTrue(view.lookup(".v13-modal-card").lookupAll(".v13-modal-hint").isEmpty());
             assertTrue(engine.isPaused());
+            assertStatusBelowResult(view, "PAUSED");
             view.updateGame(1000);
             assertEquals("00:01", clock.getText());
             assertNotNull(view.lookup(".v13-modal-card"));
             view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
+
+            assertFalse(engine.isPaused());
 
             settings.setDisplayMode(DisplayMode.WINDOWED);
             view.returnFromSettings();
@@ -199,6 +202,22 @@ class GameFlowTest {
         });
     }
 
+    private void assertStatusBelowResult(GameView view, String expected) {
+        view.applyCss();
+        view.layout();
+        var status = (Label) view.lookup("#solo-game-status");
+        var result = button(view, "결과 보기");
+        assertEquals(expected, status.getText());
+        assertEquals(AppFonts.NUMERIC_FAMILY, status.getFont().getFamily());
+        assertEquals(18, status.getFont().getSize());
+        var fullText = new javafx.scene.text.Text(expected);
+        fullText.setFont(status.getFont());
+        assertTrue(status.getWidth() >= Math.floor(fullText.getLayoutBounds().getWidth()),
+                "상태 문구 전체가 한 줄에 들어가야 한다");
+        assertTrue(status.localToScene(status.getLayoutBounds()).getMinY()
+                > result.localToScene(result.getLayoutBounds()).getMaxY());
+    }
+
     private static boolean filled(Node node) {
         return node.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("filled"));
     }
@@ -217,7 +236,7 @@ class GameFlowTest {
             try {
                 engine.moveDown(); view.redraw();
                 assertEquals(GameState.CLEARING, engine.getState());
-                assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("LINE CLEAR")));
+                assertStatusBelowResult(view, "LINE CLEAR");
                 capture(scene, "line-clear");
                 button(view, "결과 보기").fire();
                 assertNotNull(view.lookup(".v13-modal-card"));
@@ -310,6 +329,7 @@ class GameFlowTest {
                 piece.rotateClockwise(); engine.setCurrentBlock(piece);
                 engine.moveDown(); engine.advanceClear(300);
             }
+            engine.configureDemoItems(true, 10);
             GameView view = new GameView(engine);
             Stage stage = new Stage();
             Scene scene = new Scene(view, 960, 640);
@@ -319,6 +339,13 @@ class GameFlowTest {
                 assertEquals(10, engine.getTotalClearedLines());
                 assertEquals("작은 폭탄", ((Label) view.lookup("#next-item-name")).getText());
                 assertTrue(((Label) view.lookup("#next-item-description")).getText().contains("주변 3×3 삭제"));
+                view.applyCss();
+                view.layout();
+                Node itemName = view.lookup("#next-item-name");
+                Node itemDescription = view.lookup("#next-item-description");
+                double nameBottom = itemName.localToScene(itemName.getLayoutBounds()).getMaxY();
+                double descriptionTop = itemDescription.localToScene(itemDescription.getLayoutBounds()).getMinY();
+                assertTrue(descriptionTop - nameBottom >= 4, "아이템 이름과 설명 사이에 여백이 있어야 한다");
                 capture(scene, "small-bomb-next");
                 view.setColorBlindMode(true);
                 capture(scene, "small-bomb-next-colorblind");
@@ -346,7 +373,7 @@ class GameFlowTest {
                 view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.SPACE, false, false, false, false));
                 assertEquals(GameState.ITEM_EFFECT, engine.getState());
                 assertEquals(1, board.getCell(18, 4), "Wait for the flash before removing cells");
-                assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("BOOM!")));
+                assertStatusBelowResult(view, "BOOM!");
                 capture(scene, "small-bomb-flash-on");
                 var canvas = view.getBoardCanvas();
                 assertNull(engine.snapshot().currentBlock());

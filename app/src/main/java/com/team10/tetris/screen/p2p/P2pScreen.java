@@ -104,11 +104,14 @@ abstract class P2pScreen extends BorderPane {
         layer.getChildren().setAll(build());
         if (getScene() == null) return;
         if (typingChat) {
-            owner.requestFocus();
-            ((TextField) owner).end();
-        } else {
-            focusDefault();
+            Node input = owner.getScene() == getScene() ? owner : layer.lookup(".chat-input");
+            if (input instanceof TextField field) {
+                field.requestFocus();
+                field.end();
+                return;
+            }
         }
+        focusDefault();
     }
 
     /** 화면을 붙인 뒤 기본 포커스를 둔다. */
@@ -284,7 +287,7 @@ abstract class P2pScreen extends BorderPane {
     }
 
     private void fireFocused() {
-        if (getScene() != null && getScene().getFocusOwner() instanceof Button button && navigation.contains(button)) {
+        if (getScene() != null && getScene().getFocusOwner() instanceof javafx.scene.control.ButtonBase button && !button.isDisabled()) {
             button.fire();
         }
     }

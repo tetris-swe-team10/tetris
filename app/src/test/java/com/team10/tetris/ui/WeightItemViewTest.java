@@ -38,9 +38,11 @@ class WeightItemViewTest {
                 GameView view = new GameView(game);
                 scene = new Scene(view, 960, 720); view.applyCss(); view.layout();
 
-                assertTrue(hasLabel(view, "W 무게추 · 닿으면 아래 4열을 뚫고 내려가며 삭제"));
-                assertTrue(view.lookupAll(".label").stream()
-                        .anyMatch(n -> ((Label) n).getText().equals("무게추")));
+                Label name = (Label) view.lookup("#next-item-name");
+                Label description = (Label) view.lookup("#next-item-description");
+                assertEquals("무게추", name.getText());
+                assertEquals("닿으면 아래 4열을 뚫고 내려가며 삭제", description.getText());
+                assertTrue(description.getBoundsInParent().getMinY() >= name.getBoundsInParent().getMaxY());
                 view.fireEvent(key(KeyCode.DIGIT4));
                 assertEquals("W", game.demoRequestedSymbol());
 
@@ -66,7 +68,4 @@ class WeightItemViewTest {
         return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false);
     }
 
-    private boolean hasLabel(GameView view, String text) {
-        return view.lookupAll(".label").stream().anyMatch(node -> ((Label) node).getText().equals(text));
-    }
 }
