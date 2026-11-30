@@ -46,7 +46,7 @@ class InputLatencyUiTest {
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Platform.runLater(() -> { try { body.run(); } catch (Throwable t) { failure.set(t); } finally { done.countDown(); } });
-        assertTrue(done.await(30, TimeUnit.SECONDS), "JavaFX 작업이 끝나지 않음");
+        assertTrue(done.await(30, TimeUnit.SECONDS), "JavaFX task did not finish");
         if (failure.get() != null) throw new AssertionError(failure.get());
     }
 
@@ -59,7 +59,7 @@ class InputLatencyUiTest {
     }
 
     @Test
-    @DisplayName("2-12·2-13: 초당 3회 키 입력마다 새로 차지한 칸이 화면에 그려지고 각각 1초 미만")
+    @DisplayName("2-12/2-13: at 3 key presses per second, each newly occupied cell is drawn on screen in under 1 second")
     void threeKeyPressesPerSecondAreDrawnWithinOneSecond() throws Exception {
         GameEngine engine = new GameEngine(new Board(), new Tetromino(TetrominoType.O, 0, 3));
         engine.setBaseDropIntervalMs(60_000); // 자동 낙하와 섞이지 않게 키 입력만 본다.
@@ -81,7 +81,7 @@ class InputLatencyUiTest {
             List<String> csv = new ArrayList<>(List.of("index,expected_row,actual_row,new_cell_drawn,changed_pixels,latency_ms"));
             List<long[]> checks = new ArrayList<>(); // {기대 행, 실제 행, 새 칸 그려짐(1/0)}
             double worst = 0;
-            NfrReport.begin("2-12·2-13", "실제 게임 화면에 아래 키 이벤트를 초당 3회 보냄 → 새로 차지한 칸이 그려질 때까지 1초 미만");
+            NfrReport.begin("2-12/2-13", "Send DOWN key events to the real game screen at 3 per second -> newly occupied cell must be drawn in under 1 second");
             for (int expectedRow = 1; expectedRow <= INPUTS; expectedRow++) {
                 if (previous != 0) {
                     long remaining = previous + ONE_SECOND_NS / 3 - System.nanoTime();
@@ -112,19 +112,19 @@ class InputLatencyUiTest {
                 checks.add(new long[]{expectedRow, measured[0], measured[1]});
                 csv.add(expectedRow + "," + expectedRow + "," + measured[0] + "," + (measured[1] == 1) + ","
                         + measured[2] + "," + String.format("%.3f", latencyMs));
-                NfrReport.step("2-12·2-13", String.format("%d번째 키 이벤트 → 블럭 %d행 (기대 %d행), 새로 차지한 칸 %s (전체 픽셀 %d개 변화) · %.1fms",
-                        expectedRow, measured[0], expectedRow, measured[1] == 1 ? "그려짐" : "안 그려짐", measured[2], latencyMs));
+                NfrReport.step("2-12/2-13", String.format("key event #%d -> block row %d (expected %d), new cell %s (%d pixels changed) | %.1fms",
+                        expectedRow, measured[0], expectedRow, measured[1] == 1 ? "drawn" : "NOT drawn", measured[2], latencyMs));
             }
             long drawnAll = checks.stream().filter(c -> c[0] == c[1] && c[2] == 1).count();
             NfrReport.csv("input-latency-screen.csv", csv);
             boolean pass = drawnAll == INPUTS && worst < 1000;
-            NfrReport.result("2-12·2-13", "초당 3회 키 이벤트 → 게임 화면에 새 칸 그리기", "최대 " + NfrReport.ms(worst)
-                    + ", " + drawnAll + "/" + INPUTS + "회 화면 반영", "1000ms 미만·모두 반영", pass);
+            NfrReport.result("2-12/2-13", "3 key events/s -> new cell drawn on game screen", "max " + NfrReport.ms(worst)
+                    + ", " + drawnAll + "/" + INPUTS + " drawn", "< 1000ms, all drawn", pass);
             for (long[] check : checks) {
-                assertEquals(check[0], check[1], check[0] + "번째 입력이 반영되지 않음");
-                assertEquals(1, check[2], check[0] + "번째 입력 뒤 새로 차지한 칸이 화면에 그려지지 않음");
+                assertEquals(check[0], check[1], "input #" + check[0] + " was not applied");
+                assertEquals(1, check[2], "new cell was not drawn after input #" + check[0]);
             }
-            assertTrue(worst < 1000, "입력→화면 지연 최대 " + worst + "ms");
+            assertTrue(worst < 1000, "max input-to-screen latency " + worst + "ms");
         } finally {
             onFx(() -> {
                 if (stage.get() != null) {

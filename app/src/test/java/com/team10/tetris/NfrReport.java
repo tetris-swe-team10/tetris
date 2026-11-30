@@ -28,7 +28,7 @@ public final class NfrReport {
     public static synchronized void begin(String requirement, String title) {
         startedNanos = System.nanoTime();
         System.out.println();
-        System.out.println("── [" + requirement + "] " + title + " ──");
+        System.out.println("-- [" + requirement + "] " + title + " --");
     }
 
     /**
@@ -44,8 +44,8 @@ public final class NfrReport {
     /** 요구사항 하나의 측정 결과를 기록한다. 같은 내용을 테스트 표준 출력에도 남긴다. */
     public static synchronized void result(String requirement, String what, String measured, String limit,
             boolean pass) {
-        String line = String.format("[%s] %s | 측정: %s | 기준: %s | %s",
-                requirement, what, measured, limit, pass ? "통과" : "실패");
+        String line = String.format("[%s] %s | measured: %s | limit: %s | %s",
+                requirement, what, measured, limit, pass ? "PASS" : "FAIL");
         System.out.println(line);
         try {
             Files.createDirectories(DIRECTORY);

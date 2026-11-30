@@ -268,16 +268,16 @@ class SmallBombTest {
         assertEquals(9, game.getTotalClearedLines());
         assertNull(game.getNextBlock().getItem());
         Tetromino oldNext = game.getNextBlock();
-        System.out.printf("[5-1] 누적 %d줄 삭제 → NEXT 아이템: %s%n", game.getTotalClearedLines(),
-                PieceSnapshot.of(game.getNextBlock()).item() == null ? "없음" : PieceSnapshot.of(game.getNextBlock()).item().symbol());
+        System.out.printf("[5-1] %d lines cleared in total -> NEXT item: %s%n", game.getTotalClearedLines(),
+                PieceSnapshot.of(game.getNextBlock()).item() == null ? "none" : PieceSnapshot.of(game.getNextBlock()).item().symbol());
         clear(game, 1);
         assertEquals(10, game.getTotalClearedLines());
         assertSame(oldNext, game.getCurrentBlock());
         assertNull(game.getCurrentBlock().getItem());
         Tetromino awarded = game.getNextBlock();
         var announced = PieceSnapshot.of(awarded).item();
-        System.out.printf("[5-1] 누적 %d줄 삭제 → NEXT 아이템: %s (아이템 모드, 10줄마다 지급)%n",
-                game.getTotalClearedLines(), announced == null ? "없음" : announced.symbol());
+        System.out.printf("[5-1] %d lines cleared in total -> NEXT item: %s (item mode, one item every 10 lines)%n",
+                game.getTotalClearedLines(), announced == null ? "none" : announced.symbol());
         assertNotNull(announced);
         assertEquals("E", announced.symbol());
         game.hardDrop();

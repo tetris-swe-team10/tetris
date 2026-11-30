@@ -11,12 +11,12 @@ class MenuSelectionModelTest {
     void startMenuItemsComeFromTheEnumInOrder() {
         StartMenuAction[] actions = StartMenuAction.values();
         for (int i = 0; i < actions.length; i++)
-            System.out.printf("[1-10] 메뉴 %d번: %s (%s)%n", i + 1, actions[i].label(), actions[i].name());
+            System.out.printf("[1-10] menu item %d: %s%n", i + 1, actions[i].name());
         MenuSelectionModel selection = new MenuSelectionModel(actions.length);
         selection.select(actions.length - 1);
         selection.moveNext();
-        System.out.printf("[1-10] 항목 %d개 · 마지막에서 아래로 이동 → %d번(%s)%n",
-                actions.length, selection.selectedIndex() + 1, actions[selection.selectedIndex()].label());
+        System.out.printf("[1-10] %d items | DOWN from the last item -> item %d (%s)%n",
+                actions.length, selection.selectedIndex() + 1, actions[selection.selectedIndex()].name());
         assertEquals(0, selection.selectedIndex());
     }
 

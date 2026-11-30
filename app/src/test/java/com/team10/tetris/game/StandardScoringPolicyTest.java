@@ -8,7 +8,7 @@ class StandardScoringPolicyTest {
     private final ScoringPolicy policy = new StandardScoringPolicy();
 
     @Test void dropIsOnePointPerCellAndTwoWhenFasterThanTheInitialInterval() {
-        System.out.printf("[2-28] 7칸 낙하: 기본 속도 %d점 | 가속(간격 %dms) %d점%n",
+        System.out.printf("[2-28] 7-row drop: base speed %d pt | accelerated (interval %dms) %d pt%n",
                 policy.dropPoints(7, GameEngine.INITIAL_DROP_INTERVAL_MS),
                 GameEngine.INITIAL_DROP_INTERVAL_MS - 1, policy.dropPoints(7, GameEngine.INITIAL_DROP_INTERVAL_MS - 1));
         assertEquals(0, policy.dropPoints(0, 1000));
@@ -17,7 +17,7 @@ class StandardScoringPolicyTest {
     }
 
     @Test void lineClearIsOneTwoThreeFourLinesTimesTheLevel() {
-        System.out.printf("[2-28] 줄 삭제 점수(레벨 1): 1줄 %d | 2줄 %d | 3줄 %d | 4줄 %d | 4줄·레벨 3 → %d%n",
+        System.out.printf("[2-28] line clear points (level 1): 1 line %d | 2 lines %d | 3 lines %d | 4 lines %d | 4 lines at level 3 -> %d%n",
                 policy.linePoints(1, 1), policy.linePoints(2, 1), policy.linePoints(3, 1), policy.linePoints(4, 1),
                 policy.linePoints(4, 3));
         assertEquals(0, policy.linePoints(0, 3));
@@ -29,14 +29,14 @@ class StandardScoringPolicyTest {
     }
 
     @Test void moreThanFourLinesCanOnlyHappenWithItemsAndAddThreeHundredEach() {
-        System.out.printf("[2-28] 4줄 초과(아이템): 4줄 %d → 5줄 %d → 6줄 %d (줄당 +300)%n",
+        System.out.printf("[2-28] more than 4 lines (items): 4 lines %d -> 5 lines %d -> 6 lines %d (+300 per line)%n",
                 policy.linePoints(4, 1), policy.linePoints(5, 1), policy.linePoints(6, 1));
         assertEquals(1100, policy.linePoints(5, 1));
         assertEquals(1400, policy.linePoints(6, 1));
     }
 
     @Test void allClearBonusDependsOnTheClearedLinesAndLevel() {
-        System.out.printf("[2-28] 올 클리어 보너스(레벨 1): 1줄 %d | 2줄 %d | 3줄 %d | 4줄 %d | 4줄·레벨 2 → %d%n",
+        System.out.printf("[2-28] all-clear bonus (level 1): 1 line %d | 2 lines %d | 3 lines %d | 4 lines %d | 4 lines at level 2 -> %d%n",
                 policy.allClearPoints(1, 1), policy.allClearPoints(2, 1), policy.allClearPoints(3, 1),
                 policy.allClearPoints(4, 1), policy.allClearPoints(4, 2));
         assertEquals(0, policy.allClearPoints(0, 1));

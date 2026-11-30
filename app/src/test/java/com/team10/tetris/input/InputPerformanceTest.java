@@ -32,13 +32,13 @@ class InputPerformanceTest {
     private static final int INPUTS_PER_RATE = 6;
 
     @Test
-    @DisplayName("2-12: 초당 1·2·3회로 반복한 아래 키 입력이 모두 한 칸씩 반영된다")
+    @DisplayName("2-12: repeated DOWN inputs at 1, 2 and 3 per second each move the block one row")
     void repeatedInputsUpToThreePerSecondAreAllApplied() {
         List<String> csv = new ArrayList<>(List.of("inputs_per_second,index,expected_row,actual_row,latency_ms"));
         int applied = 0;
         double worst = 0;
         int total = 0;
-        NfrReport.begin("2-12", "아래 키를 초당 1·2·3회 간격으로 " + INPUTS_PER_RATE + "번씩 누름 → 매번 한 칸씩 내려가야 함");
+        NfrReport.begin("2-12", "Press DOWN " + INPUTS_PER_RATE + " times at 1, 2 and 3 presses per second -> block must move down one row each time");
         for (int rate = 1; rate <= 3; rate++) {
             GameController controller = newController();
             GameCommand down = GameKeyBindings.defaults().commandFor(KeyCode.DOWN).orElseThrow();
@@ -54,20 +54,20 @@ class InputPerformanceTest {
                 if (row == i) applied++;
                 worst = Math.max(worst, latencyMs);
                 csv.add(rate + "," + i + "," + i + "," + row + "," + String.format("%.3f", latencyMs));
-                NfrReport.step("2-12", String.format("초당 %d회 · %d번째 입력 → 블럭 %d행 (기대 %d행) %s · %.3fms",
-                        rate, i, row, i, row == i ? "반영" : "누락", latencyMs));
+                NfrReport.step("2-12", String.format("%d/s | input #%d -> block row %d (expected %d) %s | %.3fms",
+                        rate, i, row, i, row == i ? "applied" : "MISSED", latencyMs));
             }
         }
         NfrReport.csv("input-repeat.csv", csv);
         boolean pass = applied == total && worst < 1000;
-        NfrReport.result("2-12", "초당 1·2·3회 반복 입력이 모두 반영", applied + "/" + total + "회 반영, 최대 " + NfrReport.ms(worst),
-                "모두 반영·각 1000ms 미만", pass);
-        assertTrue(applied == total, "반복 입력 중 " + (total - applied) + "회가 반영되지 않음");
-        assertTrue(worst < 1000, "반복 입력 지연 최대 " + worst + "ms");
+        NfrReport.result("2-12", "repeated inputs at 1/2/3 per second all applied", applied + "/" + total + " applied, max " + NfrReport.ms(worst),
+                "all applied, each < 1000ms", pass);
+        assertTrue(applied == total, (total - applied) + " repeated inputs were not applied");
+        assertTrue(worst < 1000, "max repeated-input latency " + worst + "ms");
     }
 
     @Test
-    @DisplayName("2-13: 초당 3회 반복 입력마다 입력부터 블럭 이동까지 1초 미만")
+    @DisplayName("2-13: at 3 inputs per second, each input moves the block in under 1 second")
     void eachInputAtThreePerSecondIsReflectedWithinOneSecond() {
         GameController controller = newController();
         long period = (ONE_SECOND_NS + 2) / 3;
@@ -76,7 +76,7 @@ class InputPerformanceTest {
         List<String> csv = new ArrayList<>(List.of("index,key,moved,latency_ms"));
         double worst = 0;
         int moved = 0;
-        NfrReport.begin("2-13", "아래·왼쪽·오른쪽 키를 초당 3회 간격으로 누름 → 입력마다 블럭 이동까지 1초 미만");
+        NfrReport.begin("2-13", "Press DOWN/LEFT/RIGHT at 3 per second -> each input must move the block in under 1 second");
         for (int i = 0; i < keys.length; i++) {
             previous = waitUntil(previous, period);
             var before = controller.snapshot().currentBlock();
@@ -88,16 +88,16 @@ class InputPerformanceTest {
             if (didMove) moved++;
             worst = Math.max(worst, latencyMs);
             csv.add((i + 1) + "," + keys[i] + "," + didMove + "," + String.format("%.3f", latencyMs));
-            NfrReport.step("2-13", String.format("%d번째 %s 입력 → 블럭 (%d행,%d열)→(%d행,%d열) %s · %.3fms",
+            NfrReport.step("2-13", String.format("input #%d %s -> block (row %d,col %d)->(row %d,col %d) %s | %.3fms",
                     i + 1, keys[i], before.row(), before.col(), after.row(), after.col(),
-                    didMove ? "이동" : "이동 안 함", latencyMs));
+                    didMove ? "moved" : "NOT moved", latencyMs));
         }
         NfrReport.csv("input-latency-engine.csv", csv);
         boolean pass = moved == keys.length && worst < 1000;
-        NfrReport.result("2-13", "초당 3회 입력 → 블럭 이동(게임 로직)", "최대 " + NfrReport.ms(worst)
-                + ", " + moved + "/" + keys.length + "회 이동", "1000ms 미만", pass);
-        assertTrue(moved == keys.length, "반영되지 않은 입력이 있음");
-        assertTrue(worst < 1000, "입력 지연 최대 " + worst + "ms");
+        NfrReport.result("2-13", "3 inputs/s -> block movement (game logic)", "max " + NfrReport.ms(worst)
+                + ", " + moved + "/" + keys.length + " moved", "< 1000ms", pass);
+        assertTrue(moved == keys.length, "some inputs were not applied");
+        assertTrue(worst < 1000, "max input latency " + worst + "ms");
     }
 
     private static GameController newController() {

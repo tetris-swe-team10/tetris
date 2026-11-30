@@ -148,7 +148,8 @@ class P2pConnectFlowTest {
         flow.openServer();
         connector.last().changeState(ConnectionState.CONNECTED);
         connector.last().changeState(ConnectionState.DISCONNECTED);
-        System.out.printf("[8-26·8-27] 연결 끊김 → 화면 단계 %s(P2P 대전 첫 화면) · 안내 \"%s\"%n", flow.step(), flow.notice());
+        System.out.printf("[8-26/8-27] connection lost -> screen step %s (P2P first screen) | error message: %s%n", flow.step(),
+                P2pConnectFlow.CONNECTION_LOST.equals(flow.notice()) ? "CONNECTION_LOST shown" : "NOT shown");
 
         assertEquals(Step.CHOOSE, flow.step());
         assertEquals(P2pConnectFlow.CONNECTION_LOST, flow.notice());
