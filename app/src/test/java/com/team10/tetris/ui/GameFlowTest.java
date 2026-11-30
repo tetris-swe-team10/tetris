@@ -295,6 +295,36 @@ class GameFlowTest {
         });
     }
 
+    @Test void portraitGameOverStacksTheResultNameEntryButtonsAndTopFiveRecords() throws Exception {
+        onFx(() -> {
+            ScoreboardManager manager = new ScoreboardManager(temp.resolve("portrait-over.tsv"));
+            for (int i = 1; i <= 7; i++) manager.saveAndGetRank("P" + i, 10_000 * i, i, GameMode.NORMAL, Difficulty.NORMAL);
+            GameOverView result = new GameOverView(manager);
+            java.util.concurrent.atomic.AtomicInteger quit = new java.util.concurrent.atomic.AtomicInteger();
+            result.setOnQuit(quit::incrementAndGet);
+            Scene scene = new Scene(result, 640, 900);
+            result.showResult(45_000, 12, GameConfig.DEFAULT);
+            result.applyCss(); result.layout(); result.applyCss(); result.layout();
+            assertTrue(result.portrait());
+            Button restart = button(result, "다시 시작"), menu = button(result, "시작 화면으로"), exit = button(result, "게임 종료");
+            assertTrue(exit.isVisible(), "세로 화면에는 게임 종료 버튼이 있다");
+            double y = restart.localToScene(restart.getBoundsInLocal()).getMinY();
+            assertEquals(y, menu.localToScene(menu.getBoundsInLocal()).getMinY(), 1, "세 버튼이 한 줄에 있다");
+            assertEquals(y, exit.localToScene(exit.getBoundsInLocal()).getMinY(), 1);
+            exit.fire();
+            assertEquals(1, quit.get());
+            TextField name = (TextField) result.lookup(".text-field");
+            assertTrue(name.getParent().isVisible(), "순위에 들면 이름 입력이 있다");
+            long records = labels(result).stream().filter(text -> text.matches("P[0-9]")).count();
+            assertEquals(5, records, "세로 화면의 순위표는 위쪽 5개만 보인다: " + labels(result));
+            capture(scene, "game-over-640x900");
+            name.setText("ME");
+            button(result, "저장").fire();
+            capture(scene, "game-over-saved-640x900");
+            scene.setRoot(new javafx.scene.layout.Pane());
+        });
+    }
+
     private static java.util.List<String> labels(Parent root) {
         return root.lookupAll(".label").stream().map(node -> ((Label) node).getText()).toList();
     }

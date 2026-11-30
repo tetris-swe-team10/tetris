@@ -399,6 +399,7 @@ public final class AppController {
         GameOverView view = new GameOverView(scoreboardManager);
         view.setOnRestart(() -> showScreen(createGameView(config)));
         view.setOnMainMenu(this::showStartMenu);
+        view.setOnQuit(Platform::exit);
         showScreen(view);
         view.showResult(score, clearedLines, config, finalBoard);
         AchievementToast.showAll(stage, achievements.recordScore(score));

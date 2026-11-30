@@ -105,4 +105,34 @@ class LocalVersusSetupScreenTest {
             scene.setRoot(new StackPane());
         });
     }
+
+    @Test
+    void aPortraitWindowStacksTheModesAndALandscapeWindowPutsThemSideBySide() throws Exception {
+        fx(() -> {
+            LocalVersusSetupScreen root = new LocalVersusSetupScreen(config -> { }, () -> { }, Difficulty.NORMAL);
+            Scene scene = new Scene(root, 640, 900);
+            root.applyCss(); root.layout(); root.applyCss(); root.layout();
+            var modes = new java.util.ArrayList<>(root.lookupAll(".setup-mode"));
+            assertEquals(3, modes.size());
+            var first = modes.get(0).localToScene(modes.get(0).getLayoutBounds());
+            var second = modes.get(1).localToScene(modes.get(1).getLayoutBounds());
+            var third = modes.get(2).localToScene(modes.get(2).getLayoutBounds());
+            assertTrue(second.getMinY() >= first.getMaxY() && third.getMinY() >= second.getMaxY(),
+                    "세로 창에서는 모드 카드가 위아래로 쌓인다");
+            assertTrue(first.getWidth() > 500, "카드가 화면 너비를 쓴다: " + first);
+            var keys = root.lookupAll(".setup-key");
+            assertEquals(12, keys.size(), "2인 키 12개(HOLD 포함)가 모두 보인다");
+            for (Node key : keys) {
+                var bounds = key.localToScene(key.getBoundsInLocal());
+                assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= 641, "키가 화면 안에 있다: " + bounds);
+            }
+            scene.setRoot(new StackPane());
+            Scene wide = new Scene(root, 960, 640);
+            root.applyCss(); root.layout(); root.applyCss(); root.layout();
+            first = modes.get(0).localToScene(modes.get(0).getLayoutBounds());
+            second = modes.get(1).localToScene(modes.get(1).getLayoutBounds());
+            assertTrue(second.getMinX() > first.getMaxX() - 1, "가로 창에서는 나란히 놓인다: " + first + " / " + second);
+            assertNotNull(wide);
+        });
+    }
 }
