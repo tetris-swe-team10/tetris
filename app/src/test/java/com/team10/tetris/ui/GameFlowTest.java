@@ -312,6 +312,7 @@ class GameFlowTest {
                 piece.rotateClockwise(); engine.setCurrentBlock(piece);
                 engine.moveDown(); engine.advanceClear(300);
             }
+            engine.configureDemoItems(true, 10);
             GameView view = new GameView(engine);
             Stage stage = new Stage();
             Scene scene = new Scene(view, 960, 640);
@@ -321,6 +322,13 @@ class GameFlowTest {
                 assertEquals(10, engine.getTotalClearedLines());
                 assertEquals("작은 폭탄", ((Label) view.lookup("#next-item-name")).getText());
                 assertTrue(((Label) view.lookup("#next-item-description")).getText().contains("주변 3×3 삭제"));
+                view.applyCss();
+                view.layout();
+                Node itemName = view.lookup("#next-item-name");
+                Node itemDescription = view.lookup("#next-item-description");
+                double nameBottom = itemName.localToScene(itemName.getLayoutBounds()).getMaxY();
+                double descriptionTop = itemDescription.localToScene(itemDescription.getLayoutBounds()).getMinY();
+                assertTrue(descriptionTop - nameBottom >= 4, "아이템 이름과 설명 사이에 여백이 있어야 한다");
                 capture(scene, "small-bomb-next");
                 view.setColorBlindMode(true);
                 capture(scene, "small-bomb-next-colorblind");
