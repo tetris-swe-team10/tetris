@@ -109,7 +109,7 @@ public final class P2pGameScreenLauncher implements P2pGameLauncher {
     public void start(ConnectionChannel channel, P2pRole role, VersusConfig config, Exit exit) {
         P2pMatch match = new P2pMatch(channel, role, config);
         match.install();
-        CanvasBoardRenderer renderer = new CanvasBoardRenderer();
+        CanvasBoardRenderer renderer = new CanvasBoardRenderer(true);
         renderer.setPalette(BlockPalette.of(colorBlind));
         P2pGameView view = settings == null
                 ? new P2pGameView(match, renderer, keys, exit::returnToLobby, exit::returnToP2pStart, chat)

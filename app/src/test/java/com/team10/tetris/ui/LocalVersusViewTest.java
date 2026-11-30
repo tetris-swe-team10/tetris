@@ -163,7 +163,7 @@ class LocalVersusViewTest {
             root.advanceFrame(1100); root.redraw(); root.redraw();
             assertEquals(1,root.lookupAll(".versus-result").size(),"결과 창은 한 번만 뜬다");
             var buttons=root.lookupAll(".versus-result .button").stream().map(n->(Button)n).toList();
-            assertEquals(List.of("▶ 재시작","메인 메뉴"),buttons.stream().map(Button::getText).toList());
+            assertEquals(List.of("다시 시작","메인 메뉴"),buttons.stream().map(Button::getText).toList());
             buttons.get(0).fire(); buttons.get(1).fire();
             assertArrayEquals(new int[]{1,1},clicks);
         }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
@@ -185,7 +185,7 @@ class LocalVersusViewTest {
             assertTrue(pauseTitle.getParent().getParent().isVisible(),"ESC로 일시정지 창이 뜬다");
             var buttons=root.lookupAll(".versus-pause-title").stream().findFirst().map(n->n.getParent().lookupAll(".button")).orElseThrow()
                     .stream().map(n->(Button)n).toList();
-            assertEquals(List.of("▶ 계속 (ESC)","재시작","메인 메뉴"),buttons.stream().map(Button::getText).toList());
+            assertEquals(List.of("게임 계속","재시작","메인 메뉴"),buttons.stream().map(Button::getText).toList());
             buttons.get(1).fire(); buttons.get(2).fire();
             assertArrayEquals(new int[]{1,1},clicks);
             buttons.get(0).fire();
@@ -244,5 +244,20 @@ class LocalVersusViewTest {
     private static void key(LocalVersusView view,KeyCode code) {
         view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,"","",code,false,false,false,false));
         view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED,"","",code,false,false,false,false));
+    }
+    @Test void aiSideIgnoresKeyboardAndPlaysByItself() throws Exception {
+        try {Platform.startup(()->Platform.setImplicitExit(false));}catch(IllegalStateException ready){}
+        CountDownLatch done=new CountDownLatch(1); AtomicReference<Throwable> failure=new AtomicReference<>();
+        Platform.runLater(()->{try {
+            var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL));
+            var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
+            root.setAi(new com.team10.tetris.game.versus.VersusAi(PlayerSide.PLAYER2,com.team10.tetris.game.versus.AiLevel.HARD,new java.util.Random(1)));
+            new Scene(root,960,640); root.applyCss(); root.layout();
+            key(root,KeyCode.SLASH);
+            assertNull(match.snapshot(PlayerSide.PLAYER2).holdBlock(),"AI 쪽 키보드 입력은 무시");
+            root.advanceFrame(2000);
+            assertTrue(match.snapshot(PlayerSide.PLAYER2).score()>0,"AI가 스스로 블록을 내린다");
+        }catch(Throwable t){failure.set(t);}finally{done.countDown();}});
+        assertTrue(done.await(30,TimeUnit.SECONDS)); if(failure.get()!=null) throw new AssertionError(failure.get());
     }
 }

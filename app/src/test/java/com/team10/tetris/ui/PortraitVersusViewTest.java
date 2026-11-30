@@ -67,7 +67,7 @@ class PortraitVersusViewTest {
     }
 
     @Test
-    void portraitGameFollowsTheFigmaI_P3Layout() throws Exception {
+    void portraitGameFollowsTheFigmaV1Layout() throws Exception {
         fx(() -> {
             var first = new GameEngine(new GameConfig(GameMode.NORMAL, Difficulty.NORMAL));
             var second = new GameEngine(new GameConfig(GameMode.NORMAL, Difficulty.NORMAL));
@@ -83,32 +83,25 @@ class PortraitVersusViewTest {
             settle(view);
 
             List<String> texts = labels(view);
-            assertTrue(texts.containsAll(List.of("PLAYER 1", "PLAYER 2", "SCORE", "LINES", "NEXT", "000000")), texts.toString());
-            assertTrue(texts.contains("3 / 10") && texts.contains("2 / 10"), "받은 공격 숫자: " + texts);
-            assertTrue(texts.contains("남은 시간") && texts.contains("02:00") && texts.contains("VS"), texts.toString());
-            assertTrue(texts.stream().anyMatch(t -> t.startsWith("A D 이동")), "PLAYER 1 키 안내: " + texts);
+            assertTrue(texts.containsAll(List.of("PLAYER 1", "PLAYER 2", "NEXT", "000000")), texts.toString());
+            assertTrue(texts.contains("3 / 10줄") && texts.contains("2 / 10줄"), "받은 공격 숫자: " + texts);
+            assertTrue(texts.contains("02:00"), texts.toString());
+            assertFalse(texts.stream().anyMatch(t -> t.contains("ESC") || t.startsWith("A D 이동")));
 
             var boards = view.lookupAll("Canvas").stream().filter(n -> ((javafx.scene.canvas.Canvas) n).getHeight() > 200).toList();
             assertEquals(2, boards.size());
             var b1 = boards.get(0).localToScene(boards.get(0).getBoundsInLocal());
             var b2 = boards.get(1).localToScene(boards.get(1).getBoundsInLocal());
-            assertEquals(20 + 5.48, b1.getMinX(), 2, "PLAYER 1 보드: " + b1);
-            assertEquals(210 + 5.48, b1.getMinY(), 2);
-            assertEquals(408 + 5.48, b2.getMinX(), 2, "PLAYER 2 보드: " + b2);
-            assertEquals(201, b1.getWidth(), 2);
+            assertEquals(33, b1.getMinX(), 2, "PLAYER 1 보드: " + b1);
+            assertEquals(261, b1.getMinY(), 2);
+            assertEquals(349, b2.getMinX(), 2, "PLAYER 2 보드: " + b2);
+            assertEquals(257.6, b1.getWidth(), 2);
 
-            // demo-main에는 「다음 공격」 그림 칸이 없고 HOLD가 있다. 시안에 없는 HOLD는 NEXT 옆 빈 자리(y 150~182)에 둔다.
             assertTrue(texts.contains("HOLD"), texts.toString());
-            var holds = view.lookupAll("Canvas").stream().filter(n -> n.isVisible() && ((javafx.scene.canvas.Canvas) n).getWidth() == 84).toList();
-            assertEquals(4, holds.size(), "NEXT·HOLD 캔버스 4개");
-            for (Node canvas : holds) {
-                var bounds = canvas.localToScene(canvas.getBoundsInLocal());
-                assertTrue(bounds.getMinY() >= 100 && bounds.getMaxY() <= 215 && bounds.getMinX() >= 0 && bounds.getMaxX() <= 640, "화면 안, 보드 위: " + bounds);
-            }
+            assertSeparatePreviewCards(view, 2, 7);
             assertTrue(view.lookupAll(".scroll-pane").isEmpty());
 
-            // 가로 부품(옆 칸·키캡)은 세로에서 숨는다.
-            assertTrue(view.lookupAll(".versus-score").stream().noneMatch(Node::isVisible), "가로용 점수 줄은 숨는다");
+            assertEquals(2, view.lookupAll(".battle-board-frame").size());
             capture(scene, "game");
         });
     }
@@ -137,21 +130,77 @@ class PortraitVersusViewTest {
             Node result = view.lookup(".versus-result");
             assertNotNull(result);
             var bounds = result.localToScene(result.getLayoutBounds());
-            assertEquals(70, bounds.getMinX(), 2, "I-P18 결과 창 x: " + bounds);
-            assertEquals(260, bounds.getMinY(), 2);
+            assertEquals(40, bounds.getMinX(), 2, "I-P18 결과 창 x: " + bounds);
+            assertEquals(285, bounds.getMinY(), 2);
             capture(scene, "result");
         });
     }
 
     @Test
-    void landscapeKeepsTheOriginalLayoutAndHidesPortraitParts() throws Exception {
+    void keyboardAndMouseCanPlayAndPauseInEveryDisplayMode() throws Exception {
+        fx(() -> {
+            for (var mode : com.team10.tetris.settings.DisplayMode.values()) {
+                for (var rule : VersusRule.values()) {
+                    var match = new LocalVersusMatch(VersusConfig.of(rule, Difficulty.NORMAL));
+                    var view = new LocalVersusView(match, new CanvasBoardRenderer(true), () -> {}, () -> {}, VersusKeyBindings.defaults());
+                    view.setDisplayMode(() -> mode);
+                    int width = mode == com.team10.tetris.settings.DisplayMode.PORTRAIT ? 640
+                            : mode == com.team10.tetris.settings.DisplayMode.FULL_SCREEN ? 1920 : 960;
+                    int height = mode == com.team10.tetris.settings.DisplayMode.PORTRAIT ? 900 : width == 1920 ? 1080 : 640;
+                    var scene = new Scene(view, width, height);
+                    settle(view);
+                    double scale = height / (mode == com.team10.tetris.settings.DisplayMode.PORTRAIT ? 900.0 : 640.0);
+                    assertSeparatePreviewCards(view, 2, (mode == com.team10.tetris.settings.DisplayMode.PORTRAIT ? 7 : 8) * scale);
+                    var side = com.team10.tetris.game.versus.PlayerSide.PLAYER1;
+                    var board = view.lookupAll("Canvas").stream().map(javafx.scene.canvas.Canvas.class::cast)
+                            .filter(canvas -> canvas.getHeight() > 200).findFirst().orElseThrow();
+                    int before = match.snapshot(side).currentBlock().col();
+                    board.getOnMouseClicked().handle(new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_CLICKED,
+                            1, 1, 1, 1, javafx.scene.input.MouseButton.PRIMARY, 1, false, false, false, false,
+                            false, false, false, false, false, true, null));
+                    assertEquals(before - 1, match.snapshot(side).currentBlock().col());
+                    view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.D, false, false, false, false));
+                    assertEquals(before, match.snapshot(side).currentBlock().col());
+                    ((javafx.scene.control.Button) view.lookup("#battle-pause")).fire();
+                    assertEquals(com.team10.tetris.game.GameState.PAUSED, match.snapshot(side).state());
+                    view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
+                    assertEquals(com.team10.tetris.game.GameState.PLAYING, match.snapshot(side).state());
+                    view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.Q, false, false, false, false));
+                    assertNotNull(match.snapshot(side).holdBlock());
+                    if (rule == VersusRule.ITEM) capture(scene, "final-v2-" + mode.name().toLowerCase());
+                    scene.setRoot(new javafx.scene.layout.Pane());
+                }
+            }
+        });
+    }
+
+    private static void assertSeparatePreviewCards(Node view, int players, double gap) {
+        var next = view.lookupAll(".battle-next-card").stream().toList();
+        var hold = view.lookupAll(".battle-hold-card").stream().toList();
+        assertEquals(players, next.size());
+        assertEquals(players, hold.size());
+        for (int i = 0; i < players; i++) {
+            var a = next.get(i).localToScene(next.get(i).getLayoutBounds());
+            var b = hold.get(i).localToScene(hold.get(i).getLayoutBounds());
+            assertEquals(a.getMinX(), b.getMinX(), .5);
+            assertEquals(gap, b.getMinY() - a.getMaxY(), .5);
+        }
+    }
+
+    @Test
+    void windowedAndFullscreenUseDistinctLayouts() throws Exception {
         fx(() -> {
             var match = new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL));
             var view = new LocalVersusView(match, new CanvasBoardRenderer(), () -> { }, () -> { }, VersusKeyBindings.defaults());
             Scene scene = new Scene(view, 960, 640);
             settle(view);
-            assertTrue(labels(view).contains("공격 규칙"), "가로 화면에는 공격 규칙 판이 있다");
-            assertTrue(view.lookupAll(".versus-p-cap").stream().noneMatch(Node::isVisible), "세로용 글자는 가로에서 숨는다");
+            assertTrue(labels(view).contains("받을 공격"));
+            assertFalse(labels(view).stream().anyMatch(t -> t.contains("ESC")));
+            var frames = view.lookupAll(".battle-board-frame").stream().toList();
+            double right = frames.get(1).getLayoutX();
+            view.setDisplayMode(() -> com.team10.tetris.settings.DisplayMode.FULL_SCREEN);
+            settle(view);
+            assertTrue(frames.get(1).getLayoutX() > right);
             assertTrue(labels(view).contains("HOLD"), "가로 화면에는 HOLD 칸이 있다");
             capture(scene, "landscape");
         });

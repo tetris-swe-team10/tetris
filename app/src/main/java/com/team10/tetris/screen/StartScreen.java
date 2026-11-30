@@ -18,6 +18,9 @@ import javafx.geometry.Pos;
 import javafx.scene.transform.Scale;
 import com.team10.tetris.ui.AppFonts;
 import javafx.scene.paint.Color;
+import javafx.scene.layout.Region;
+import java.util.function.Consumer;
+import com.team10.tetris.game.versus.AiLevel;
 import javafx.scene.shape.Circle;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -53,10 +56,12 @@ public final class StartScreen extends BorderPane {
         menuButtons = menuActions.stream().map(this::createMenuButton).toList();
         Pane menu = new Pane();
         menu.getStyleClass().add("menu");
-        menu.setPrefSize(284, 372);
         menu.getChildren().addAll(menuButtons);
-        double buttonHeight = menuButtons.size() > 6 ? 42 : 48;
-        double rowPitch = menuButtons.size() > 6 ? 50 : 58;
+        // 버튼이 6개 넘으면 줄이고, 7개 넘으면(AI 대전이 들어가 8개) 더 줄여 같은 판 안에 들어가게 한다. 판 높이는 버튼 수에 맞춘다.
+        double buttonHeight = menuButtons.size() > 7 ? 36 : menuButtons.size() > 6 ? 42 : 48;
+        double rowPitch = menuButtons.size() > 7 ? 44 : menuButtons.size() > 6 ? 50 : 58;
+        double menuHeight = menuButtons.size() > 6 ? 14 + rowPitch * (menuButtons.size() - 1) + buttonHeight + 14 : 372;
+        menu.setPrefSize(284, menuHeight);
         for (int i = 0; i < menuButtons.size(); i++) {
             Button button = menuButtons.get(i);
             button.setMinSize(260, buttonHeight);
@@ -64,7 +69,7 @@ public final class StartScreen extends BorderPane {
             button.setMaxSize(260, buttonHeight);
             button.relocate(12, 14 + rowPitch * i);
         }
-        for (double[] corner : new double[][] {{10, 10}, {274, 10}, {10, 362}, {274, 362}}) {
+        for (double[] corner : new double[][] {{10, 10}, {274, 10}, {10, menuHeight - 10}, {274, menuHeight - 10}}) {
             Circle rivet = new Circle(corner[0], corner[1], 2, Color.web("#8a6a4a"));
             rivet.setMouseTransparent(true);
             menu.getChildren().add(rivet);
@@ -93,6 +98,11 @@ public final class StartScreen extends BorderPane {
         private final Pane controls;
         private final Scale scale = new Scale();
         private final Rectangle clip = new Rectangle();
+        /** 난이도 선택 카드를 띄울 때만 쓴다: 화면 전체를 어둡게 덮는 막과, 메뉴와 같은 배율로 그리는 카드 층. */
+        private final Region dim = new Region();
+        private final Pane dialogLayer = new Pane();
+        private final Scale dialogScale = new Scale();
+        private Pane dialog;
 
         MenuLayout(Pane menu) {
             this.menu = menu;
@@ -109,7 +119,14 @@ public final class StartScreen extends BorderPane {
             controls.setManaged(false);
             controls.getTransforms().add(scale);
             controls.setPickOnBounds(false);
-            getChildren().addAll(sky, character, wall, hand, controls);
+            dim.setStyle("-fx-background-color: rgba(8, 5, 4, 0.62);");
+            dim.setManaged(false);
+            dim.setVisible(false);
+            dialogLayer.setManaged(false);
+            dialogLayer.setVisible(false);
+            dialogLayer.setPickOnBounds(false);
+            dialogLayer.getTransforms().add(dialogScale);
+            getChildren().addAll(sky, character, wall, hand, controls, dim, dialogLayer);
             setClip(clip);
             setMinSize(0, 0);
         }
@@ -147,6 +164,15 @@ public final class StartScreen extends BorderPane {
             double controlScale = wide ? 1.6875 : 1;
             scale.setX(fit * controlScale);
             scale.setY(fit * controlScale);
+            dialogScale.setX(fit * controlScale);
+            dialogScale.setY(fit * controlScale);
+            dim.resizeRelocate(0, 0, width, height);
+            dialogLayer.resizeRelocate(left, top, designWidth / controlScale, designHeight / controlScale);
+            if (dialog != null) {
+                // 카드는 시안(960×640)처럼 화면 가운데에 놓는다.
+                dialog.relocate((designWidth / controlScale - AiLevelDialog.WIDTH) / 2,
+                        (designHeight / controlScale - AiLevelDialog.HEIGHT) / 2);
+            }
             controls.resizeRelocate(left, top, designWidth / controlScale, designHeight / controlScale);
             place(logo, portrait ? 133 : wide ? 147 / controlScale : 28,
                     portrait ? 90 : wide ? 77 / controlScale : 22, 374, 104);
@@ -165,6 +191,25 @@ public final class StartScreen extends BorderPane {
             double menuBottom = menu.getLayoutY() + menu.getPrefHeight();
             keyHint.resizeRelocate(portrait ? 140 : menu.getLayoutX(), Math.max(guideY - 30, menuBottom + 6),
                     portrait ? 360 : 324, 56);
+        }
+
+        boolean dialogOpen() {
+            return dialog != null;
+        }
+
+        void showDialog(Pane card) {
+            dialog = card;
+            dialogLayer.getChildren().setAll(card);
+            dim.setVisible(true);
+            dialogLayer.setVisible(true);
+            requestLayout();
+        }
+
+        void closeDialog() {
+            dialog = null;
+            dialogLayer.getChildren().clear();
+            dim.setVisible(false);
+            dialogLayer.setVisible(false);
         }
 
         /** 아래 안내 문구 대신 「누른 키 + 사용 가능한 키」를 보여 준다. */
@@ -209,6 +254,7 @@ public final class StartScreen extends BorderPane {
     }
 
     private void onKeyPressed(KeyEvent event) {
+        if (layout.dialogOpen()) return; // 난이도 선택 카드가 열려 있으면 메뉴는 움직이지 않는다
         var command = keyBindings.commandFor(event.getCode());
         if (command.isPresent()) {
             hideKeyHint.stop();
@@ -228,6 +274,30 @@ public final class StartScreen extends BorderPane {
         if (code == KeyCode.UNDEFINED || code.isModifierKey() || code.isMediaKey()) return false;
         if (code == KeyCode.WINDOWS || code == KeyCode.COMMAND || code == KeyCode.CONTEXT_MENU) return false;
         return !(event.isAltDown() || event.isControlDown() || event.isMetaDown() || event.isShortcutDown());
+    }
+
+    /**
+     * AI 대전 난이도 선택 카드(Final v2 J2)를 시작 화면 위에 띄운다. [대전 시작]을 누르면 고른 난이도를 넘기고,
+     * [취소]·ESC는 카드만 닫는다.
+     */
+    public void openAiDialog(Consumer<AiLevel> onStart) {
+        Objects.requireNonNull(onStart);
+        if (layout.dialogOpen()) return;
+        AiLevelDialog dialog = new AiLevelDialog(level -> {
+            layout.closeDialog();
+            requestFocus();
+            onStart.accept(level);
+        }, () -> {
+            layout.closeDialog();
+            requestFocus();
+        });
+        layout.showDialog(dialog);
+        dialog.focusStart();
+    }
+
+    /** 난이도 선택 카드가 떠 있는지(테스트용). */
+    boolean aiDialogOpen() {
+        return layout.dialogOpen();
     }
 
     /** 안내가 보이는지(테스트용). */
@@ -253,6 +323,7 @@ public final class StartScreen extends BorderPane {
         Runnable handler = actionHandlers.get(action);
 
         button.getStyleClass().add("menu-button");
+        if (action == StartMenuAction.AI_VERSUS) button.getStyleClass().add("menu-button-sub"); // 도전 과제: 시안(J1)처럼 작고 어둡게
         // fonts.css의 * 규칙이 CSS 파일의 글꼴 지정보다 우선하므로 기존 화면처럼 인라인으로 지정한다.
         button.setStyle("-fx-font-family: '" + AppFonts.DISPLAY_FAMILY + "';");
         button.setMaxWidth(Double.MAX_VALUE);

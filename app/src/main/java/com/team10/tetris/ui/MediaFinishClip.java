@@ -58,25 +58,13 @@ public final class MediaFinishClip implements FinishClip {
         view.setVisible(false);
     }
 
-    /** V13 6-1: 오른쪽 위 건너뛰기 안내(Enter·Esc·Space)와 아래 재생 진행 막대. */
+    /** Video skip action and progress bar. */
     private void buildOverlay() {
-        javafx.scene.layout.HBox hint = new javafx.scene.layout.HBox(6);
-        hint.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        hint.setMaxSize(javafx.scene.layout.Region.USE_PREF_SIZE, javafx.scene.layout.Region.USE_PREF_SIZE);
-        hint.setPadding(new javafx.geometry.Insets(8, 12, 8, 12));
-        hint.setStyle("-fx-background-color: rgba(8, 5, 4, 0.7); -fx-background-radius: 4;");
-        for (String key : new String[] {"Enter", "Esc", "Space"}) {
-            javafx.scene.control.Label cap = new javafx.scene.control.Label(key);
-            cap.getStyleClass().add("v13-key");
-            cap.setAlignment(javafx.geometry.Pos.CENTER);
-            cap.setMinSize(key.length() * 8 + 16, 28);
-            hint.getChildren().add(cap);
-        }
-        javafx.scene.control.Label text = new javafx.scene.control.Label("건너뛰기");
-        text.getStyleClass().add("v13-body");
-        hint.getChildren().add(text);
-        StackPane.setAlignment(hint, javafx.geometry.Pos.TOP_RIGHT);
-        StackPane.setMargin(hint, new javafx.geometry.Insets(12, 24, 0, 0));
+        javafx.scene.control.Button skipButton = new javafx.scene.control.Button("건너뛰기");
+        skipButton.getStyleClass().add("v13-button");
+        skipButton.setOnAction(event -> skip());
+        StackPane.setAlignment(skipButton, javafx.geometry.Pos.TOP_RIGHT);
+        StackPane.setMargin(skipButton, new javafx.geometry.Insets(12, 24, 0, 0));
 
         Region track = new Region();
         track.setStyle("-fx-background-color: rgba(242, 230, 208, 0.18); -fx-background-radius: 2;");
@@ -91,9 +79,9 @@ public final class MediaFinishClip implements FinishClip {
         progress.setMaxWidth(0);
         StackPane.setAlignment(progress, javafx.geometry.Pos.BOTTOM_LEFT);
         StackPane.setMargin(progress, new javafx.geometry.Insets(0, 0, 26, 40));
-        view.getChildren().addAll(track, progress, hint);
+        view.getChildren().addAll(track, progress, skipButton);
         AppFonts.apply(view);
-        GameView.applyV13Fonts(hint);
+        GameView.applyV13Fonts(skipButton);
     }
 
     private void updateProgress() {

@@ -47,6 +47,7 @@
 | 도전과제(업적) 알림 | [achievements.md](achievements.md) |
 | 다인 대전 모드(도전 과제, demo-main) | [multi-versus.md](multi-versus.md) |
 | P2P 다인전 채팅 중계 | [room-chat.md](room-chat.md) |
+| AI 대전(도전 과제, demo-main) | [ai-versus.md](ai-versus.md) |
 
 ## 자료를 판단하는 기준
 
