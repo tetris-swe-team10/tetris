@@ -1,5 +1,6 @@
 package com.team10.tetris.screen;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -8,12 +9,14 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 import com.team10.tetris.game.Difficulty;
+import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.versus.PlayerSide;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.input.VersusKeyBindings;
 import com.team10.tetris.ui.AppFonts;
 import com.team10.tetris.ui.DesignStage;
+import com.team10.tetris.ui.KeyText;
 import com.team10.tetris.ui.LocalVersusView;
 import com.team10.tetris.ui.VersusKeyDialog;
 
@@ -51,13 +54,20 @@ public final class LocalVersusSetupScreen extends BorderPane {
     private VersusRule rule = VersusRule.NORMAL;
     private Difficulty difficulty;
     private VersusKeyBindings keys;
+    private final Path keyFile;
+    private final Pane keySummary = new Pane();
 
     public LocalVersusSetupScreen(Consumer<VersusConfig> onStart, Runnable onBack, Difficulty initialDifficulty) {
+        this(onStart, onBack, initialDifficulty, LocalVersusView.KEY_FILE);
+    }
+
+    public LocalVersusSetupScreen(Consumer<VersusConfig> onStart, Runnable onBack, Difficulty initialDifficulty, Path keyFile) {
         AppFonts.apply(this);
         this.onStart = Objects.requireNonNull(onStart);
         this.difficulty = Objects.requireNonNull(initialDifficulty);
         Objects.requireNonNull(onBack);
-        this.keys = VersusKeyBindings.load(LocalVersusView.KEY_FILE);
+        this.keyFile = Objects.requireNonNull(keyFile);
+        this.keys = VersusKeyBindings.load(this.keyFile);
         getStyleClass().add("versus-setup-screen");
         getStylesheets().add(Objects.requireNonNull(getClass().getResource("/com/team10/tetris/versus-setup.css")).toExternalForm());
 
@@ -93,8 +103,11 @@ public final class LocalVersusSetupScreen extends BorderPane {
 
         configure = button("2인 키 설정", "setup-secondary", 412, 44, 18);
         configure.setId("versus-configure-keys");
-        configure.setOnAction(event -> VersusKeyDialog.show(getScene().getWindow(), keys, LocalVersusView.KEY_FILE)
-                .ifPresent(changed -> keys = changed));
+        configure.setOnAction(event -> VersusKeyDialog.show(getScene().getWindow(), keys, this.keyFile)
+                .ifPresent(changed -> {
+                    keys = changed;
+                    drawKeySummary();
+                }));
         start.getStyleClass().add("setup-start");
         start.setStyle(DISPLAY_FONT);
         start.setOnAction(event -> onStart.accept(VersusConfig.of(rule, difficulty)));
@@ -102,7 +115,9 @@ public final class LocalVersusSetupScreen extends BorderPane {
         note.getStyleClass().add("setup-note");
         back = button("시작 화면으로", "setup-secondary", 180, 44, 18);
         back.setOnAction(event -> onBack.run());
-        nodes.addAll(List.of(configure, start, note, back));
+        keySummary.setId("versus-key-summary");
+        keySummary.getStyleClass().add("setup-panel");
+        nodes.addAll(List.of(keySummary, configure, start, note, back));
 
         Region wall = new Region();
         wall.getStyleClass().add("setup-wall");
@@ -226,6 +241,7 @@ public final class LocalVersusSetupScreen extends BorderPane {
         portrait = wantPortrait;
         stage.setDesignSize(wantPortrait ? 640 : DesignStage.WIDTH, wantPortrait ? 900 : DesignStage.HEIGHT);
         if (wantPortrait) layoutPortrait(); else layoutLandscape();
+        drawKeySummary();
         update();
     }
 
@@ -255,6 +271,7 @@ public final class LocalVersusSetupScreen extends BorderPane {
             at(chip, 16 + 112 * value.ordinal(), 42);
         }
         size(configure, 412, 44);
+        at(keySummary, 484, 304);
         at(configure, 56, 412);
         size(start, 412, 48);
         at(start, 56, 468);
@@ -289,11 +306,51 @@ public final class LocalVersusSetupScreen extends BorderPane {
             at(chip, 18 + 188 * value.ordinal(), 44);
         }
         size(configure, 288, 48);
-        at(configure, 24, 548);
+        at(keySummary, 24, 540);
+        at(configure, 24, 728);
         size(start, 288, 48);
-        at(start, 328, 548);
+        at(start, 328, 728);
         at(note, 24, 852);
         at(back, 436, 838);
+    }
+
+    private void drawKeySummary() {
+        double width = portrait ? 592 : 420;
+        size(keySummary, width, 172);
+        keySummary.getChildren().clear();
+        decorate(keySummary, width, 172);
+        Label title = at(new Label("현재 2인 조작 키"), 16, 12);
+        title.getStyleClass().add("setup-panel-title");
+        keySummary.getChildren().add(title);
+
+        GameCommand[] actions = {GameCommand.LEFT, GameCommand.RIGHT, GameCommand.ROTATE,
+                GameCommand.DOWN, GameCommand.HARD_DROP, GameCommand.HOLD};
+        String[] headings = {"왼쪽", "오른쪽", "회전", "내리기", "바로", "보관"};
+        double column = (width - 110) / actions.length;
+        for (int i = 0; i < actions.length; i++) {
+            Label heading = keySummaryLabel(headings[i], "setup-key-caption", column - 5);
+            keySummary.getChildren().add(at(heading, 94 + column * i, 41));
+        }
+        for (PlayerSide side : PlayerSide.values()) {
+            double y = 65 + 42 * side.ordinal();
+            Label player = display(new Label((side.ordinal() + 1) + "P"), "setup-player");
+            keySummary.getChildren().add(at(player, 18, y + 2));
+            for (int i = 0; i < actions.length; i++) {
+                String value = KeyText.of(keys.keyFor(new VersusKeyBindings.Input(side, actions[i])));
+                Label key = keySummaryLabel(value, "setup-key", column - 5);
+                key.setId("versus-key-" + side.name() + "-" + actions[i].name());
+                key.setTooltip(new javafx.scene.control.Tooltip(value));
+                keySummary.getChildren().add(at(key, 94 + column * i, y));
+            }
+        }
+    }
+
+    private static Label keySummaryLabel(String text, String style, double width) {
+        Label label = new Label(text);
+        label.getStyleClass().add(style);
+        size(label, width, 28);
+        label.setAlignment(Pos.CENTER);
+        return label;
     }
 
     private void update() {
