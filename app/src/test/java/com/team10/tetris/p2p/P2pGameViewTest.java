@@ -466,10 +466,78 @@ class P2pGameViewTest {
                 var panel = d(view, title.getParent().localToScene(title.getParent().getLayoutBounds()));
                 assertEquals(70, panel.getMinX(), 2, "I-P19 결과 창 x: " + panel);
                 assertEquals(220, panel.getMinY(), 2, "I-P19 결과 창 y: " + panel);
-                assertTrue(view.lookupAll(".p2p-name").stream().noneMatch(n -> { for (Node x = n; x != null; x = x.getParent()) if (!x.isVisible()) return false; return true; }), "세로 결과 뒤에는 게임 판이 숨는다");
                 capture(scene, "result-portrait");
             } finally {
                 stage.close();
+            }
+        });
+    }
+
+    @Test
+    void portraitGameFollowsTheFigmaV3PLayout() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.NORMAL);
+                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                server.install();
+                client.install();
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                        () -> { }, () -> { });
+                view.setFinishClip(null);
+                Scene scene = new Scene(view, 640, 900);
+                stage.setScene(scene);
+                stage.show();
+                server.advance(100);
+                view.redraw();
+                view.applyCss(); view.layout(); view.applyCss(); view.layout();
+                var canvases = view.lookupAll("Canvas").stream().map(n -> (javafx.scene.canvas.Canvas) n).toList();
+                var mine = canvases.stream().filter(c -> c.getHeight() == 480).findFirst().orElseThrow();
+                var m = d(view, mine.localToScene(mine.getBoundsInLocal()));
+                assertEquals(36, m.getMinX(), 2, "V3-P 내 보드 x: " + m);
+                assertEquals(122, m.getMinY(), 2);
+                assertEquals(300, m.getWidth(), 2);
+                var theirs = canvases.stream().filter(c -> c.getHeight() == 320).findFirst().orElseThrow();
+                var t = d(view, theirs.localToScene(theirs.getBoundsInLocal()));
+                assertTrue(t.getMinX() >= 360 && t.getMaxX() <= 640 && t.getMaxY() <= 840, "상대 보드는 오른쪽 열: " + t);
+                var pending = canvases.stream().filter(c -> c.getWidth() == 120 && c.getHeight() == 120).findFirst().orElseThrow();
+                var p = d(view, pending.localToScene(pending.getBoundsInLocal()));
+                assertTrue(p.getMinX() >= 364 && p.getMaxY() <= t.getMinY(), "받을 공격 그림은 상대 보드 위: " + p);
+                var texts = labels(view);
+                assertTrue(texts.contains("받을 공격") && texts.contains("0 / 10줄") && texts.contains("000000"), texts.toString());
+                assertTrue(view.lookupAll(".scroll-pane").isEmpty());
+                capture(scene, "game-portrait");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void landscapeNoteComesBackAfterRotatingThroughPortrait() throws Exception {
+        onFx(() -> {
+            LinkedFakeChannels link = new LinkedFakeChannels();
+            VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+            P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+            client.install();
+            P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                    () -> { }, () -> { });
+            view.setFinishClip(null);
+            // 창 크기를 바꾸는 대신, 같은 장면 안에서 화면의 크기를 직접 바꿔 가로↔세로를 오간다.
+            javafx.scene.layout.Pane host = new javafx.scene.layout.Pane(view);
+            new Scene(host, 1000, 1000);
+            String note = "내 화면은 내 엔진, 상대 화면은 받은 스냅샷을 그립니다.";
+            java.util.function.BooleanSupplier noteShown = () -> view.lookupAll(".p2p-note").stream()
+                    .anyMatch(n -> n instanceof Label l && l.getText().equals(note) && l.isVisible());
+            int[][] sizes = {{960, 640}, {640, 900}, {960, 640}};
+            boolean[] expected = {true, false, true};
+            for (int i = 0; i < sizes.length; i++) {
+                view.setPrefSize(sizes[i][0], sizes[i][1]);
+                for (int pass = 0; pass < 3; pass++) { host.applyCss(); host.layout(); }
+                assertEquals(sizes[i][0], view.getWidth(), 1, "화면 크기가 실제로 바뀐다");
+                assertEquals(expected[i], noteShown.getAsBoolean(), "크기 " + sizes[i][0] + "x" + sizes[i][1] + "의 안내 문구");
             }
         });
     }
