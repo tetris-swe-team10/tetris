@@ -742,7 +742,7 @@ public final class P2pGameView extends BorderPane {
         layout = selected;
         battleDesign.fit(designStage, layout);
         boolean portrait = layout.portrait();
-        character.layoutForBattle(portrait);
+        character.layoutFor(portrait);
         double offset = layout.offset();
         double sideX = portrait ? 400 : 600 + offset;
         double myBoardX = portrait ? 24 : 260 + offset;

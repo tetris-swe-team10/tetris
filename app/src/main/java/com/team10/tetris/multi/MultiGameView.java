@@ -231,7 +231,7 @@ public final class MultiGameView extends BorderPane {
         stage.fullBleed(dim);
         stage.layer(nodes.toArray(new Node[0]));
         character.setVolumeSupplier(() -> effectVolume.getAsInt());
-        character.layoutForBattle(false);
+        character.layoutFor(false);
         stage.clippedLayer(character).setMouseTransparent(true);
         stage.fullBleed(overlayDim);
         // 맨 위 층이 빈 곳에서 마우스를 가로채면 아래 채팅 버튼(끄기·이모티콘·보내기)을 누를 수 없다.
@@ -306,7 +306,7 @@ public final class MultiGameView extends BorderPane {
         }
         orientationApplied = true;
         portrait = wantPortrait;
-        character.layoutForBattle(portrait);
+        character.layoutFor(portrait);
         double width = portrait ? 640 : 960, height = portrait ? 900 : 640;
         designStage.setDesignSize(width, height);
         overlay.setPrefSize(width, height);
