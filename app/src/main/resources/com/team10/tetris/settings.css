@@ -384,3 +384,7 @@
 .pause-settings-overlay:portrait { -fx-padding: 8; }
 /* demo-main은 행이 더 많아(음량 3개·닉네임) 세로 창에서는 행 설명을 접고 행 높이를 줄여 아래 버튼까지 한 화면에 넣는다. */
 .pause-settings-overlay:portrait .settings-row { -fx-min-height: 38px; }
+/* 좁은 세로 창(폭 약 400px)에서도 아래 버튼 4개가 한 줄에 들어가도록 여백·글자를 줄인다. */
+.pause-settings-overlay:portrait .pause-settings-dialog { -fx-padding: 16px 12px; }
+.pause-settings-overlay:portrait .settings-actions { -fx-spacing: 6px; }
+.pause-settings-overlay:portrait .settings-actions .button { -fx-font-size: 13px; -fx-padding: 4px 8px; }
