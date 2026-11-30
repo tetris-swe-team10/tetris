@@ -110,8 +110,8 @@ public record GameSnapshot(List<List<Integer>> cells, PieceSnapshot currentBlock
             for (int c = 0; c < currentBlock.shape().get(r).size(); c++) {
                 if (currentBlock.shape().get(r).get(c) == 0) continue;
                 int row = originRow + r, col = currentBlock.col() + c;
-                if (row < 0 || row >= Board.HEIGHT || col < 0 || col >= Board.WIDTH
-                        || cells.get(row).get(col) != 0) return false;
+                if (row < -Board.HIDDEN_ROWS || row >= Board.HEIGHT || col < 0 || col >= Board.WIDTH
+                        || (row >= 0 && cells.get(row).get(col) != 0)) return false;
             }
         }
         return true;

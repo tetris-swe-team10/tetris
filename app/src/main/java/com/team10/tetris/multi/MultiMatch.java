@@ -106,6 +106,17 @@ public final class MultiMatch {
         afterLocalChange();
     }
 
+    public void configureDemo(boolean enabled) { engine.configureDemoItems(enabled, engine.getItemLineInterval()); }
+
+    public boolean requestDemo(int number) {
+        if (!engine.isDemoEnabled() || finished() || iAmOut() || timeExpired) return false;
+        if (number == 6 || number == 7) return engine.requestDemoClear(number == 6 ? 1 : 4);
+        boolean host = players.stream().anyMatch(player -> player.id() == myId && player.host());
+        if (number != 8 || !host || config.rule() != VersusRule.TIME_LIMIT || remainingMs <= 10_000) return false;
+        channel.send(new com.team10.tetris.net.DemoTimeSkip());
+        return true;
+    }
+
     /** 경과 시간만큼 내 엔진·남은 시간·공격 표시를 진행하고, 주기에 맞춰 보드 상태를 보낸다. */
     public void advance(int elapsedMs) {
         if (elapsedMs < 0) throw new IllegalArgumentException("Negative elapsed time");
@@ -242,7 +253,10 @@ public final class MultiMatch {
     }
 
     private void onMessage(NetMessage message) {
-        if (message instanceof PlayerBoard board) {
+        if (message instanceof com.team10.tetris.net.DemoTimeSkip) {
+            if (!finished() && !timeExpired && config.rule() == VersusRule.TIME_LIMIT)
+                remainingMs = Math.min(remainingMs, 10_000);
+        } else if (message instanceof PlayerBoard board) {
             long last = sequences.getOrDefault(board.playerId(), -1L);
             if (board.sequence() > last) {
                 sequences.put(board.playerId(), board.sequence());

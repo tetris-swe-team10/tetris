@@ -132,6 +132,13 @@ public class GameView extends BorderPane {
                 return;
             }
             boolean modifierDown = event.isAltDown() || event.isControlDown() || event.isMetaDown() || event.isShiftDown();
+            int shortcut = GameKeyInput.demoShortcut(event.getCode(), modifierDown);
+            if (engine.isDemoEnabled() && (shortcut == 6 || shortcut == 7)) {
+                engine.requestDemoClear(shortcut == 6 ? 1 : 4);
+                redraw();
+                event.consume();
+                return;
+            }
             var bindings = gameSettings == null ? GameKeyBindings.defaults() : gameSettings.getKeyBindings();
             var action = GameKeyInput.resolve(event.getCode(), modifierDown, bindings, engine.isItemDemoEnabled());
             if (action.isEmpty()) return;
@@ -466,6 +473,7 @@ public class GameView extends BorderPane {
         var effectItem = item == null ? null : new com.team10.tetris.game.PieceSnapshot.ItemMarker(
                 item.item().symbol(), item.item().description(), piece.getRow() + item.row(), piece.getCol() + item.col());
         renderer.drawBoard(boardCanvas, snapshot, effectItem);
+        renderer.drawOverflow(hud.overflowCanvas, snapshot);
         renderer.drawNext(nextCanvas, snapshot);
         renderer.drawHold(holdCanvas, snapshot);
         String speedName = gameSettings == null ? "보통" : gameSettings.getDropSpeed().label();

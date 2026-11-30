@@ -26,6 +26,8 @@ public class GameEngine {
     private static final int LINES_PER_SPEED_UP = 5;
     private static final int LINES_PER_ITEM = 10;
     private final PenaltyController penalties = new PenaltyController();
+    /** 보드 위로 튀어나온 채 굳어 끝났는지. 게임 오버 스냅샷에 그 블록을 남긴다. */
+    private boolean toppedOutAbove;
     private final Board board;
     private final GameConfig config;
     private final PieceGenerator generator;
@@ -49,6 +51,23 @@ public class GameEngine {
     public int getLinesUntilNextItem() { return pendingItems > 0 ? 0 : itemLineInterval - itemProgress; }
 
     public boolean isItemDemoEnabled() { return demoMode && config.mode() == GameMode.ITEM; }
+    public boolean isDemoEnabled() { return demoMode; }
+
+    /** 시연용 완성 행을 만들고 실제 착지·줄 삭제 경로로 처리한다. */
+    public boolean requestDemoClear(int lines) {
+        if (!demoMode || state != GameState.PLAYING || (lines != 1 && lines != 4)) return false;
+        currentBlock = new Tetromino(TetrominoType.I, Board.HEIGHT - lines, 3);
+        if (lines == 4) currentBlock.rotateClockwise();
+        for (int row = Board.HEIGHT - lines; row < Board.HEIGHT; row++)
+            for (int col = 0; col < Board.WIDTH; col++) board.setCell(row, col, 1);
+        int[][] shape = currentBlock.getShape();
+        for (int row = 0; row < shape.length; row++)
+            for (int col = 0; col < shape[row].length; col++)
+                if (shape[row][col] != 0) board.setCell(currentBlock.getRow() + row, currentBlock.getCol() + col, 0);
+        lastMoveRotation = false;
+        resolveLanding();
+        return true;
+    }
     public String demoRequestedSymbol() { return demoRequestedItem == null ? "" : demoRequestedItem.symbol(); }
     public boolean requestDemoItem(int number) {
         if (!isItemDemoEnabled() || state != GameState.PLAYING) return false;
@@ -175,7 +194,7 @@ public class GameEngine {
             pushedBack.addFirst(nextBlock);
             nextBlock = keep;
             currentBlock = out;
-            placed = board.canPlace(out);
+            placed = placeAtSpawn(out);
         }
         holdUsed = true;
         lastMoveRotation = false;
@@ -244,7 +263,8 @@ public class GameEngine {
             cellTypes.add(typeLine);
         }
         boolean active = state == GameState.PLAYING
-                || (state == GameState.PAUSED && stateBeforePause == GameState.PLAYING);
+                || (state == GameState.PAUSED && stateBeforePause == GameState.PLAYING)
+                || (state == GameState.GAME_OVER && toppedOutAbove);
         return new GameSnapshot(cells, active ? PieceSnapshot.of(currentBlock) : null,
                 PieceSnapshot.of(nextBlock), config, state, score, totalClearedLines,
                 dropIntervalMs, clearingRows, cellTypes, penalties.blackoutActive(), penalties.rotationLocked(),
@@ -313,6 +333,15 @@ public class GameEngine {
     }
     private void resolveLanding() {
         landingCount++;
+        if (abovePlayfield(currentBlock)) {
+            // shortcut: 같은 착지로 줄이 지워질 수 있어도 보드 위로 튀어나온 채 굳으면 바로 게임 오버다.
+            // 블록은 보드에 굳히지 않고 조작 블록으로 남겨 튀어나온 모양이 화면에 보이게 한다.
+            toppedOutAbove = true;
+            state = GameState.GAME_OVER;
+            penalties.reset();
+            demoRequestedItem = null;
+            return;
+        }
         naturalAttackEligible = currentBlock.getItem() == null
                 || currentBlock.getItem().item() instanceof Blackout
                 || currentBlock.getItem().item() instanceof RotationLock;
@@ -494,7 +523,7 @@ public class GameEngine {
     }
     public int getClearRemainingMs() { return LINE_CLEAR_DURATION_MS - clearingElapsedMs; }
     public boolean spawnBlock() {
-        if (state != GameState.PLAYING || !board.canPlace(nextBlock)) return false;
+        if (state != GameState.PLAYING || !placeAtSpawn(nextBlock)) return false;
         currentBlock = nextBlock;
         lastMoveRotation = false;
         penalties.activatePending();
@@ -503,6 +532,27 @@ public class GameEngine {
         }
         nextBlock = createNextTetromino();
         return true;
+    }
+    /**
+     * 생성 자리가 막혔으면 보드 위 숨은 줄로 한 칸씩 올려 본다. 맨 아래 줄은 보드 안에 남는 높이까지만 올린다.
+     * 놓을 수 없으면 원래 자리로 돌리고 false.
+     */
+    private boolean placeAtSpawn(Tetromino piece) {
+        int maxLift = Math.min(Board.HIDDEN_ROWS, piece.getShape().length - 1);
+        for (int lift = 0; lift <= maxLift; lift++) {
+            if (board.canPlace(piece)) return true;
+            if (lift < maxLift) piece.move(-1, 0);
+        }
+        piece.move(maxLift, 0);
+        return false;
+    }
+    /** 블록 칸 중 하나라도 보드 위 숨은 줄에 있는지. */
+    private static boolean abovePlayfield(Tetromino piece) {
+        int[][] shape = piece.getShape();
+        for (int r = 0; r < shape.length; r++)
+            for (int c = 0; c < shape[r].length; c++)
+                if (shape[r][c] != 0 && piece.getRow() + r < 0) return true;
+        return false;
     }
     public int hardDrop() {
         if (state != GameState.PLAYING) return 0;

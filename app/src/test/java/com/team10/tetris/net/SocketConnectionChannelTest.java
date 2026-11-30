@@ -182,6 +182,8 @@ class SocketConnectionChannelTest {
         pair[0].setOnMessage(atServer::add);
         pair[1].send(new FinalScoreMessage(1234));
         assertEquals(new FinalScoreMessage(1234), next(atServer));
+        pair[1].send(new DemoTimeSkip());
+        assertEquals(new DemoTimeSkip(), next(atServer));
     }
 
     @Test

@@ -32,6 +32,7 @@ public final class LocalVersusView extends BorderPane {
     private final VersusMatch match;
     private final BoardRenderer renderer;
     private final Canvas[] boards = {new Canvas(), new Canvas()};
+    private final Canvas[] overflows = {CanvasBoardRenderer.overflowAbove(boards[0]), CanvasBoardRenderer.overflowAbove(boards[1])};
     private final BattleDesign.Preview[] previews = {new BattleDesign.Preview(), new BattleDesign.Preview()};
     private final BattleDesign.Queue[] queues = {new BattleDesign.Queue(), new BattleDesign.Queue()};
     private final BattleDesign.ItemCard[] items = {new BattleDesign.ItemCard(), new BattleDesign.ItemCard()};
@@ -92,7 +93,7 @@ public final class LocalVersusView extends BorderPane {
             scores[i].setStyle(DISPLAY_FONT);
             lines[i] = BattleDesign.label("", "battle-detail");
             seenAttack[i] = match.attackSeq(side);
-            nodes.addAll(List.of(frames[i], boards[i], names[i], scores[i], lines[i], previews[i], queues[i], items[i], banners[i]));
+            nodes.addAll(List.of(frames[i], boards[i], overflows[i], names[i], scores[i], lines[i], previews[i], queues[i], items[i], banners[i]));
             BattleDesign.mouseControls(boards[i], command -> {
                 if (!paused && match.result().isEmpty()) {
                     match.handle(side, command);
@@ -141,6 +142,9 @@ public final class LocalVersusView extends BorderPane {
                 if (!actions.isEmpty() && BattleDesign.navigate(actions, e.getCode(), getScene())) e.consume();
                 return;
             }
+            int demo = com.team10.tetris.input.GameKeyInput.demoShortcut(e.getCode(),
+                    e.isAltDown() || e.isControlDown() || e.isMetaDown() || e.isShiftDown());
+            if (demo != 0 && match.requestDemo(demo)) { redraw(); e.consume(); return; }
             var input=this.keys.inputFor(e.getCode());
             if(input.isPresent()) {
                 var action=input.get();
@@ -412,6 +416,7 @@ public final class LocalVersusView extends BorderPane {
             landingSounds[i].observe(match.landingCount(side));
             banners[i].update(match.clearBannerSeq(side),match.clearBanner(side));
             renderer.drawBoard(boards[i], s);
+            renderer.drawOverflow(overflows[i], s);
             previews[i].draw(renderer, s);
             queues[i].draw(renderer, s.pendingAttack());
             if (match.config().rule() == VersusRule.ITEM) items[i].update(s);

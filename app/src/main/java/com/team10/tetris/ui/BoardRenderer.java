@@ -16,6 +16,9 @@ public interface BoardRenderer {
     /** 고정 블록, 현재 블록, 고스트, 회색(공격) 칸, 줄 삭제·아이템 연출을 그린다. */
     void drawBoard(Canvas canvas, GameSnapshot snapshot);
 
+    /** 보드 위 숨은 줄로 튀어나온 조작 블록 칸을 그린다({@link CanvasBoardRenderer#overflowAbove}로 만든 캔버스). */
+    default void drawOverflow(Canvas canvas, GameSnapshot snapshot) { }
+
     /** NEXT 블록을 그린다. */
     void drawNext(Canvas canvas, GameSnapshot snapshot);
 

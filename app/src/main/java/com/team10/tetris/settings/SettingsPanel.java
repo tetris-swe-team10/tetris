@@ -116,7 +116,7 @@ public final class SettingsPanel extends VBox {
                         settings::setScreenShake),
                 createToggleSection(
                         "데모 모드",
-                        "ON이면 아래 지정한 줄 간격으로 아이템을 지급합니다.",
+                        "ON: 6 한 줄 · 7 네 줄 삭제 · 8 종료 10초 전. 아이템 지급 간격도 조절합니다.",
                         settings.isDemoMode(),
                         enabled -> {
                             settings.setDemoMode(enabled);

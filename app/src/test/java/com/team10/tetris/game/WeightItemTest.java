@@ -235,6 +235,7 @@ class WeightItemTest {
         assertEquals(0, next.getRow()); assertEquals(3, next.getCol());
         assertTrue(game.snapshot().nextBlock().isItemPiece());
         game.getBoard().setCell(1, 6, 1); // 무게추 아랫줄(1행 3~6열)을 막음
+        game.getBoard().setCell(0, 6, 1); // 한 줄 올린 자리(0행 3~6열)도 막아 생성할 수 없게 함
         game.hardDrop();
         assertTrue(game.isGameOver());
         assertFalse(game.moveDown());

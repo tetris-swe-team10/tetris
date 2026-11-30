@@ -241,6 +241,7 @@ public final class AppController {
                 settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume)
                 .withCharacterSkin(() -> com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
         MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
+        launcher.withDemoMode(settings::isDemoMode);
         launcher.withChat(new com.team10.tetris.multi.RoomChatFeed(lobby.chat()));
         MultiLobbyScreen view = new MultiLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {
