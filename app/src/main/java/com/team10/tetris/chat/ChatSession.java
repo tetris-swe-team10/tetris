@@ -24,7 +24,7 @@ import com.team10.tetris.net.NicknameMessage;
  * 받는 글은 제어 문자를 지우고 길이·이모티콘 id를 다시 확인한 뒤 틀리면 버린다. 기록은 최근 {@value #MAX_LOG}개만 둔다.
  * 채팅을 끄면({@link #setMuted}) 상대의 글·이모티콘을 기록하지 않는다. 게임 진행·공격 안내와는 상관없다.
  */
-public final class ChatSession implements ConnectionChannel {
+public final class ChatSession implements ConnectionChannel, ChatFeed {
     public static final int MAX_TEXT = 100;
     public static final int MIN_INTERVAL_MS = 1_000;
     public static final int MAX_LOG = 100;
@@ -65,6 +65,7 @@ public final class ChatSession implements ConnectionChannel {
 
     // ---- 보내기 ----
 
+    @Override
     public Result sendText(String raw) {
         String text = clean(raw);
         if (text.isEmpty()) return Result.EMPTY;
@@ -76,6 +77,7 @@ public final class ChatSession implements ConnectionChannel {
         return Result.SENT;
     }
 
+    @Override
     public Result sendEmoji(ChatEmoji emoji) {
         Objects.requireNonNull(emoji);
         Result blocked = blocked();
@@ -150,22 +152,32 @@ public final class ChatSession implements ConnectionChannel {
     /** 오래된 것부터 최근 {@value #MAX_LOG}개. */
     public List<Entry> entries() { return List.copyOf(log); }
 
+    @Override
+    public List<Line> lines() {
+        return log.stream().map(e -> new Line(e.mine(), e.mine() ? myName() : peerName(), e.text(), e.emoji(), e.atMs())).toList();
+    }
+
+    @Override
     public boolean isMuted() { return muted; }
 
     /** 이 세션이 쓰는 현재 시각(ms). 기록의 시각과 같은 시계다. */
+    @Override
     public long nowMs() { return clock.getAsLong(); }
 
+    @Override
     public void setMuted(boolean muted) {
         this.muted = muted;
         updateListeners.forEach(Runnable::run);
     }
 
     /** 기록이나 끄기 상태가 바뀔 때 부른다(여러 곳이 등록할 수 있다). */
+    @Override
     public void addOnUpdate(Runnable listener) {
         if (!updateListeners.contains(Objects.requireNonNull(listener))) updateListeners.add(listener);
     }
 
     /** 화면이 사라질 때 등록을 지운다(안 지우면 재대전할 때마다 지난 화면이 계속 다시 그려진다). */
+    @Override
     public void removeOnUpdate(Runnable listener) { updateListeners.remove(listener); }
 
     /** 등록된 갱신 알림 수(테스트용). */

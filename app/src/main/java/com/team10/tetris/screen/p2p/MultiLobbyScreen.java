@@ -4,12 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import com.team10.tetris.chat.ChatPanel;
 import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.multi.MultiLobbyFlow;
 import com.team10.tetris.multi.MultiProtocol;
 import com.team10.tetris.multi.MultiProtocol.PlayerInfo;
+import com.team10.tetris.multi.RoomChatFeed;
 import com.team10.tetris.net.LocalAddresses;
 import com.team10.tetris.net.LocalAddresses.LocalAddress;
 
@@ -20,6 +22,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.util.Duration;
 
@@ -30,12 +33,14 @@ import javafx.util.Duration;
 public final class MultiLobbyScreen extends P2pScreen {
 
     private final MultiLobbyFlow flow;
+    private final ChatPanel chat;
     private Button mainButton;
     private Label latencyLabel;
     private final Timeline latencyRefresh = new Timeline(new KeyFrame(Duration.seconds(1), event -> refreshLatency()));
 
     public MultiLobbyScreen(MultiLobbyFlow flow) {
         this.flow = Objects.requireNonNull(flow);
+        this.chat = ChatPanel.lobby(new RoomChatFeed(flow.chat()), this::requestFocus);
         flow.setOnChange(this::render);
         render();
         latencyRefresh.setCycleCount(Animation.INDEFINITE);
@@ -69,8 +74,21 @@ public final class MultiLobbyScreen extends P2pScreen {
                 : "방장이 고른 방식으로 대전합니다. 준비를 누르고 방장이 시작하기를 기다리세요."));
         nodes.add(settingsPanel(host));
         nodes.add(playersPanel());
-        nodes.add(guide(host ? "← → 방식·난이도  ·  Enter 선택  ·  Esc 방 닫기" : "Enter 준비  ·  Esc 나가기"));
+        nodes.add(at(chat, 56, 502));
+        nodes.add(at(label((host ? "← → 방식·난이도  ·  Enter 선택  ·  Esc 방 닫기" : "Enter 준비  ·  Esc 나가기") + "  ·  T 채팅", "p2p-guide"), 56, 612));
         return nodes;
+    }
+
+    @Override
+    protected boolean onExtraKey(KeyEvent event) {
+        if (event.getCode() == javafx.scene.input.KeyCode.T) {
+            chat.focusInput();
+            return true;
+        }
+        int emoji = ChatPanel.emojiIndexOf(event.getCode());
+        if (emoji < 0) return false;
+        chat.sendEmoji(emoji);
+        return true;
     }
 
     @Override
@@ -79,7 +97,7 @@ public final class MultiLobbyScreen extends P2pScreen {
     }
 
     private Pane settingsPanel(boolean host) {
-        Pane panel = at(panel(440, 400), 56, 124);
+        Pane panel = at(panel(440, 372), 56, 124);
         double y = 20;
         if (host) {
             List<LocalAddress> addresses = LocalAddresses.ipv4();
@@ -119,8 +137,8 @@ public final class MultiLobbyScreen extends P2pScreen {
                     ? MultiProtocol.MIN_PLAYERS + "명 이상 모이면 시작" : "모두 준비하면 시작";
             mainButton = primary(text, flow::requestStart);
             mainButton.setDisable(!flow.canStart());
-            panel.getChildren().add(place(mainButton, 22, 326, 244, 48));
-            panel.getChildren().add(place(secondary("방 닫기", this::goBack), 278, 326, 136, 48));
+            panel.getChildren().add(place(mainButton, 22, 304, 244, 48));
+            panel.getChildren().add(place(secondary("방 닫기", this::goBack), 278, 304, 136, 48));
         } else {
             panel.getChildren().add(at(label("대전 방식 (방장이 선택)", "p2p-card-overline"), 22, y));
             panel.getChildren().add(at(label(P2pLobbyScreen.describe(flow.config()), "p2p-setting-value"), 22, 46));
@@ -130,28 +148,28 @@ public final class MultiLobbyScreen extends P2pScreen {
             boolean inLobby = flow.me().map(PlayerInfo::inLobby).orElse(true);
             mainButton = primary(flow.myReady() ? "준비 취소" : "게임 시작 준비", flow::toggleReady);
             mainButton.setDisable(!inLobby);
-            panel.getChildren().add(place(mainButton, 22, 326, 244, 48));
-            panel.getChildren().add(place(secondary("나가기", this::goBack), 278, 326, 136, 48));
+            panel.getChildren().add(place(mainButton, 22, 304, 244, 48));
+            panel.getChildren().add(place(secondary("나가기", this::goBack), 278, 304, 136, 48));
         }
         return panel;
     }
 
     private Pane playersPanel() {
-        Pane panel = at(panel(388, 400), 516, 124);
+        Pane panel = at(panel(388, 372), 516, 124);
         List<PlayerInfo> players = flow.players();
         panel.getChildren().add(at(label("참가자 " + players.size() + "/" + MultiProtocol.MAX_PLAYERS, "p2p-card-overline"), 22, 20));
         for (int i = 0; i < MultiProtocol.MAX_PLAYERS; i++) {
-            double y = 46 + 66 * i;
+            double y = 46 + 60 * i;
             panel.getChildren().add(i < players.size() ? playerRow(players.get(i), i + 1, y) : emptyRow(i + 1, y));
         }
         latencyLabel = pill(P2pLobbyScreen.latencyText(flow.latencyMs()), flow.lagging() ? "lag" : "ok");
-        panel.getChildren().add(at(latencyLabel, 22, 320));
+        panel.getChildren().add(at(latencyLabel, 22, 294));
         if (flow.lagging()) {
             Label warning = label("연결이 느립니다.", "p2p-notice");
             warning.getStyleClass().addAll("error", "lag");
-            panel.getChildren().add(at(warning, 170, 326));
+            panel.getChildren().add(at(warning, 170, 300));
         }
-        panel.getChildren().add(at(wrap(label("결과 화면에 남은 사람은 '돌아오는 중'으로 표시되고, 모두 돌아와야 시작할 수 있습니다.", "p2p-help-small"), 344), 22, 358));
+        panel.getChildren().add(at(wrap(label("결과 화면에 남은 사람은 '돌아오는 중'으로 표시되고, 모두 돌아와야 시작할 수 있습니다.", "p2p-help-small"), 344), 22, 332));
         return panel;
     }
 

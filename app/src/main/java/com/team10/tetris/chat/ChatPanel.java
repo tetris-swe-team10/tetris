@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import com.team10.tetris.chat.ChatFeed.Line;
 import com.team10.tetris.chat.ChatSession.Entry;
 import com.team10.tetris.chat.ChatSession.Result;
 
@@ -33,7 +34,7 @@ public final class ChatPanel extends Pane {
     private static final long STATUS_MS = 2_000;
     private static final double LINE_FONT = 13;
 
-    private final ChatSession session;
+    private final ChatFeed session;
     private final boolean gameMode;
     private final Runnable returnFocus;
     private final Pane messages = new Pane();
@@ -49,7 +50,7 @@ public final class ChatPanel extends Pane {
     private long statusUntilMs;
     private boolean open;
 
-    private ChatPanel(ChatSession session, boolean gameMode, Runnable returnFocus, double width, double height,
+    private ChatPanel(ChatFeed session, boolean gameMode, Runnable returnFocus, double width, double height,
             double messageWidth, double messageHeight) {
         this.session = Objects.requireNonNull(session);
         this.gameMode = gameMode;
@@ -83,6 +84,11 @@ public final class ChatPanel extends Pane {
             session.setMuted(mute.isSelected());
             returnFocus.run();
         });
+        if (gameMode) {
+            // 게임 중에는 안내 글을 눌러도 입력칸이 열린다(Enter를 몰라도 보낼 수 있게).
+            hint.setCursor(javafx.scene.Cursor.HAND);
+            hint.setOnMouseClicked(event -> { if (!open) open(); });
+        }
         getChildren().addAll(messages, input, send, hint, mute);
         for (ChatEmoji emoji : ChatEmoji.values()) {
             Button button = new Button(emoji.glyph());
@@ -112,7 +118,7 @@ public final class ChatPanel extends Pane {
     }
 
     /** 대기실용: 848×104 띠. */
-    public static ChatPanel lobby(ChatSession session, Runnable returnFocus) {
+    public static ChatPanel lobby(ChatFeed session, Runnable returnFocus) {
         ChatPanel panel = new ChatPanel(session, false, returnFocus, 848, 104, 560, 66);
         place(panel.input, 10, 74, 466, 24);
         place(panel.send, 484, 74, 84, 24);
@@ -125,7 +131,7 @@ public final class ChatPanel extends Pane {
     }
 
     /** 게임용: 520×126. 입력칸은 {@link #open}으로 열 때만 보인다. */
-    public static ChatPanel game(ChatSession session, Runnable returnFocus) {
+    public static ChatPanel game(ChatFeed session, Runnable returnFocus) {
         ChatPanel panel = new ChatPanel(session, true, returnFocus, 520, 126, 500, 51);
         place(panel.input, 10, 58, 410, 24);
         place(panel.send, 426, 58, 84, 24);
@@ -134,6 +140,18 @@ public final class ChatPanel extends Pane {
         place(panel.mute, 10, 90, 94, 28);
         panel.hint.setLayoutX(112);
         place(panel.hint, 112, 94, 196, 22);
+        panel.render();
+        return panel;
+    }
+
+    /** 게임용 좁은 판(다인 대전): 304×126. 글은 2줄, 입력칸은 {@link #open}으로 열 때만 보인다. */
+    public static ChatPanel compact(ChatFeed session, Runnable returnFocus) {
+        ChatPanel panel = new ChatPanel(session, true, returnFocus, 304, 126, 284, 44);
+        place(panel.input, 10, 52, 200, 24);
+        place(panel.send, 214, 52, 80, 24);
+        place(panel.mute, 10, 82, 88, 26);
+        panel.placeEmojis(102, 82, 33, 31, 26);
+        place(panel.hint, 10, 106, 284, 18);
         panel.render();
         return panel;
     }
@@ -235,20 +253,22 @@ public final class ChatPanel extends Pane {
         boolean statusShown = !status.isEmpty() && session.nowMs() < statusUntilMs;
         hint.getStyleClass().remove("chat-hint-error");
         if (statusShown) hint.getStyleClass().add("chat-hint-error");
-        hint.setText(statusShown ? status : gameMode ? (open ? "Enter 보내기 · Esc 닫기" : "Enter 채팅 · F1~F6 이모티콘")
+        hint.setText(statusShown ? status : session.isMuted() ? "채팅 끄는 중 · 상대 글이 안 보여요" : gameMode ? (open ? "Enter 보내기 · Esc 닫기" : "Enter 채팅 · F1~F6 이모티콘")
                 : "이모티콘 (F1~F6) · T 입력");
         messages.getChildren().setAll(visibleLines());
     }
 
     private List<Node> visibleLines() {
-        List<Entry> entries = session.entries();
+        List<Line> entries = session.lines();
         long now = session.nowMs();
+        boolean muted = session.isMuted();
         List<Node> lines = new ArrayList<>();
         double used = 0;
         for (int i = entries.size() - 1; i >= 0; i--) {
-            Entry entry = entries.get(i);
+            Line entry = entries.get(i);
+            if (muted && !entry.mine()) continue; // 채팅을 끄면 이미 와 있던 상대 글도 숨긴다(켜면 다시 보인다)
             if (gameMode && now - entry.atMs() > GAME_VISIBLE_MS) break;
-            String text = describe(entry, session.myName(), session.peerName());
+            String text = describe(entry);
             double height = measure(text);
             if (used + height > messageHeight) break;
             Label line = new Label(text);
@@ -266,6 +286,10 @@ public final class ChatPanel extends Pane {
             y += ((Label) line).getMinHeight();
         }
         return lines;
+    }
+
+    static String describe(Line line) {
+        return line.isEmoji() ? line.who() + " : " + line.emoji().glyph() : line.who() + " : " + line.text();
     }
 
     static String describe(Entry entry, String myName, String peerName) {
