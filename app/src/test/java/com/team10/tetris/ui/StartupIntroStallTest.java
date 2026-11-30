@@ -42,4 +42,15 @@ class StartupIntroStallTest {
         ran.tick(500, true);
         for (int i = 0; i < 20; i++) assertFalse(ran.tick(900, false), "한 번 재생된 뒤 멈춘 상태는 끝 처리가 따로 한다");
     }
+
+    @Test
+    void endIsReachedOnlyAtTheEndOrWhenThePositionFreezesInTheLast150Ms() {
+        assertFalse(StartupIntro.endReached(3000, 6042, 2500), "중간은 끝이 아니다");
+        assertFalse(StartupIntro.endReached(5950, 6042, 5700), "마지막 150ms 안이어도 위치가 움직이면 정상 재생이다");
+        assertTrue(StartupIntro.endReached(6042, 6042, 5800), "길이에 닿으면 끝");
+        assertTrue(StartupIntro.endReached(5950, 6042, 5950), "마지막 150ms 안에서 멈추면 끝 이벤트 누락");
+        assertFalse(StartupIntro.endReached(5000, 6042, 5000), "중간에서 멈춘 것은 끝이 아니다(정지 감시가 따로 처리)");
+        assertFalse(StartupIntro.endReached(100, Double.NaN, -1));
+        assertFalse(StartupIntro.endReached(100, Double.POSITIVE_INFINITY, -1));
+    }
 }

@@ -37,6 +37,7 @@ public final class StartupIntro extends StackPane {
     private final StallDetector stall = new StallDetector(STALL_TICKS, START_TICKS);
     private final Timeline watchdog = new Timeline(new KeyFrame(Duration.millis(500), event -> checkProgress()));
     private boolean closed;
+    private double lastPosition = -1;
 
     public StartupIntro(Runnable onFinished) throws IOException {
         this.onFinished = onFinished;
@@ -100,7 +101,9 @@ public final class StartupIntro extends StackPane {
         double current = player.getCurrentTime().toMillis();
         // 마지막 프레임에서 끝 이벤트(onEndOfMedia)가 안 오는 경우가 있다(PLAYING, 6042ms로 멈춘 실측). 끝에 닿았으면 끝으로 처리한다.
         double total = media.getDuration().toMillis();
-        if (total > 0 && !Double.isInfinite(total) && current >= total - 150) {
+        boolean ended = endReached(current, total, lastPosition);
+        lastPosition = current;
+        if (ended) {
             holdBlack();
             return;
         }
@@ -145,6 +148,16 @@ public final class StartupIntro extends StackPane {
         if (closed) return;
         close();
         onFinished.run();
+    }
+
+    /**
+     * 영상이 끝났는지. 위치가 영상 길이에 닿았거나, 마지막 150ms 안에서 위치가 멈춰 있으면(끝 이벤트 누락) 끝으로 본다.
+     * 마지막 150ms 안이라도 위치가 계속 움직이면 정상 재생 중이므로 자르지 않는다.
+     */
+    static boolean endReached(double currentMs, double totalMs, double previousMs) {
+        if (!(totalMs > 0) || Double.isInfinite(totalMs)) return false;
+        if (currentMs >= totalMs) return true;
+        return currentMs >= totalMs - 150 && currentMs == previousMs;
     }
 
     /** 재생 위치가 오래 그대로인지 센다. 재생 중이 아니면 센 횟수를 지우되, 시작 전 대기는 따로 센다. */
