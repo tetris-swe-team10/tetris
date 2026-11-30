@@ -33,3 +33,6 @@ build
 
 # IDE가 만드는 빌드 산출물
 app/bin/
+
+# Local project documentation and checklists
+/docs/

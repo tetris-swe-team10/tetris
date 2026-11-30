@@ -124,8 +124,6 @@ public class GameEngine {
     public int getDropIntervalMs() { return dropIntervalMs; }
     public int getTotalClearedLines() { return totalClearedLines; }
 
-    /** 5줄을 지울 때마다 1씩 오르는 레벨(1부터). 낙하 속도 단계와 같다. */
-    public int getLevel() { return 1 + totalClearedLines / LINES_PER_SPEED_UP; }
     public int getLastClearedLines() { return lastClearedLines; }
     /** 블록이 바닥·쌓인 블록에 닿아 굳은 횟수. 화면 연출이 착지 순간을 알아채는 데 쓴다. */
     public int getLandingCount() { return landingCount; }

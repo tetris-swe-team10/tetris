@@ -50,7 +50,7 @@ public final class LocalVersusView extends BorderPane {
     private final Pane pauseOverlay = new Pane(), resultOverlay = new Pane();
     private final Button resume = new Button("▶ 계속 (ESC)");
     private final Runnable restartAction, menuAction;
-    private VersusKeyBindings keys;
+    private final VersusKeyBindings keys;
     private boolean paused;
     private boolean resultShown;
     private final AnimationTimer timer;
@@ -441,11 +441,6 @@ public final class LocalVersusView extends BorderPane {
 
     private static Label display(Label label,String styleClass) {
         label.getStyleClass().add(styleClass); label.setStyle(DISPLAY_FONT); return label;
-    }
-
-    /** 키 설정이 바뀐 뒤 화면 아래 키캡을 다시 그린다. */
-    public void setKeys(VersusKeyBindings changed) {
-        keys=Objects.requireNonNull(changed); held.clear(); repeatAfterMs.clear(); drawKeyRow();
     }
 
     /** 테스트용: 해당 플레이어의 「다음 공격」 그림 칸. */
