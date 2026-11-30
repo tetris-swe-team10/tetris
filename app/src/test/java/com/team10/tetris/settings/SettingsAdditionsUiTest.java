@@ -219,6 +219,23 @@ class SettingsAdditionsUiTest {
             assertEquals(javafx.scene.input.KeyCombination.NO_MATCH, stage.getFullScreenExitKeyCombination());
         });
     }
+    @Test void portraitWindowFitsTheScreenAndMaximizingIsUndone() throws Exception {
+        fx(() -> {
+            settings.setDisplayMode(DisplayMode.PORTRAIT);
+            new com.team10.tetris.controller.AppController(stage, settings,
+                    new com.team10.tetris.score.ScoreboardManager(temp.resolve("scores-p.tsv"))).start();
+            var area = javafx.stage.Screen.getPrimary().getVisualBounds();
+            assertTrue(stage.getHeight() <= area.getHeight() + 1, "세로 창은 화면 작업 영역보다 낮다: " + stage.getHeight() + " / " + area.getHeight());
+            stage.setMaximized(true); // 세로 모드에서 최대화하면 되돌려야 한다
+        });
+        Thread.sleep(800);
+        fx(() -> {
+            assertFalse(stage.isMaximized(), "세로 모드에서는 최대화가 풀린다");
+            double sceneHeight = stage.getScene().getHeight(), sceneWidth = stage.getScene().getWidth();
+            assertEquals(640.0 / 900, sceneWidth / sceneHeight, 0.02, "장면은 시안 비율(640:900): " + sceneWidth + "×" + sceneHeight);
+            assertTrue(stage.getHeight() > stage.getWidth(), "다시 세로 창이다: " + stage.getWidth() + "×" + stage.getHeight());
+        });
+    }
     private static void capture(Scene scene, String name) {
         try {
             scene.getRoot().applyCss(); scene.getRoot().layout();

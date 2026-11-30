@@ -57,6 +57,8 @@ public final class AppController {
 
     private final Stage stage;
     private final GameSettings settings;
+    /** 세로 모드 창(장면)의 높이 범위. 화면이 매우 낮거나 매우 커도 이 안에서 맞춘다. */
+    private static final double PORTRAIT_MIN_HEIGHT = 560, PORTRAIT_MAX_HEIGHT = 1200;
     private final ScoreboardManager scoreboardManager;
     private Scene scene;
 
@@ -77,6 +79,12 @@ public final class AppController {
         stage.setScene(scene);
         stage.show();
         applyDisplayMode(settings.getDisplayMode());
+        // 세로 모드에서 창을 최대화하면 가로로 넓어져 세로 화면이 깨지므로, 최대화를 풀고 세로 크기로 되돌린다.
+        stage.maximizedProperty().addListener((observable, was, maximized) -> {
+            if (maximized && settings.getDisplayMode() == DisplayMode.PORTRAIT) {
+                Platform.runLater(() -> applyDisplayMode(DisplayMode.PORTRAIT));
+            }
+        });
         startScreen.requestMenuFocus();
     }
 
@@ -205,10 +213,35 @@ public final class AppController {
         stage.setFullScreenExitKeyCombination(javafx.scene.input.KeyCombination.NO_MATCH);
         stage.setFullScreen(mode == DisplayMode.FULL_SCREEN);
         if (mode == DisplayMode.FULL_SCREEN) return;
-        stage.setMinWidth(mode == DisplayMode.PORTRAIT ? 600 : 800);
-        stage.setWidth(mode == DisplayMode.PORTRAIT ? 640 : WINDOW_WIDTH);
-        stage.setHeight(mode == DisplayMode.PORTRAIT ? 900 : WINDOW_HEIGHT);
+        if (mode == DisplayMode.PORTRAIT) {
+            fitPortraitWindow();
+            return;
+        }
+        stage.setMaximized(false);
+        stage.setMinWidth(800);
+        stage.setWidth(WINDOW_WIDTH);
+        stage.setHeight(WINDOW_HEIGHT);
         stage.centerOnScreen();
+    }
+
+    /**
+     * 세로 모드 창: 고정 크기(640×900) 대신 이 화면의 작업 영역 높이에 맞춰 시안 비율(640:900)로 만들어 가운데에 놓는다.
+     * 노트북처럼 화면이 낮으면 창도 그만큼 작아진다.
+     */
+    private void fitPortraitWindow() {
+        stage.setMaximized(false);
+        var areas = javafx.stage.Screen.getScreensForRectangle(stage.getX(), stage.getY(),
+                Math.max(1, stage.getWidth()), Math.max(1, stage.getHeight()));
+        var area = (areas.isEmpty() ? javafx.stage.Screen.getPrimary() : areas.get(0)).getVisualBounds();
+        double frameWidth = scene == null ? 0 : Math.max(0, stage.getWidth() - scene.getWidth());
+        double frameHeight = scene == null ? 0 : Math.max(0, stage.getHeight() - scene.getHeight());
+        double sceneHeight = Math.min(PORTRAIT_MAX_HEIGHT, Math.max(PORTRAIT_MIN_HEIGHT, area.getHeight() - frameHeight));
+        double sceneWidth = sceneHeight * 640 / 900;
+        stage.setMinWidth(PORTRAIT_MIN_HEIGHT * 640 / 900 + frameWidth);
+        stage.setWidth(sceneWidth + frameWidth);
+        stage.setHeight(sceneHeight + frameHeight);
+        stage.setX(area.getMinX() + (area.getWidth() - stage.getWidth()) / 2);
+        stage.setY(area.getMinY() + (area.getHeight() - stage.getHeight()) / 2);
     }
 
     private void resetScores() {
