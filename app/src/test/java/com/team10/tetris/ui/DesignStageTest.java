@@ -17,6 +17,32 @@ import javafx.scene.layout.Region;
 /** 시안 크기와 가로세로 비율이 다른 창에서 시안이 왼쪽 위로 쏠리지 않고 가운데에 놓이는지. */
 @Tag("ui")
 class DesignStageTest {
+    @Test void clippedEffectsStayOutOfWideWindowMarginsAndFollowOrientation() throws Exception {
+        fx(() -> {
+            DesignStage stage = new DesignStage();
+            var left = new javafx.scene.shape.Rectangle(-50, 100, 100, 100);
+            var right = new javafx.scene.shape.Rectangle(930, 100, 100, 100);
+            left.setFill(javafx.scene.paint.Color.RED);
+            right.setFill(javafx.scene.paint.Color.RED);
+            Pane layer = stage.clippedLayer(left, right);
+            Scene scene = new Scene(stage, 1920, 640);
+            stage.applyCss(); stage.layout();
+            var pixels = scene.snapshot(null).getPixelReader();
+            assertEquals(javafx.scene.paint.Color.RED, pixels.getColor(500, 150));
+            assertNotEquals(javafx.scene.paint.Color.RED, pixels.getColor(450, 150), "왼쪽 여백은 잘라낸다");
+            assertEquals(javafx.scene.paint.Color.RED, pixels.getColor(1430, 150));
+            assertNotEquals(javafx.scene.paint.Color.RED, pixels.getColor(1450, 150), "오른쪽 여백은 잘라낸다");
+            var clip = (javafx.scene.shape.Rectangle)layer.getClip();
+            assertEquals(960, clip.getWidth());
+            assertEquals(640, clip.getHeight());
+            stage.setDesignSize(640, 900);
+            stage.layout();
+            assertEquals(640, clip.getWidth());
+            assertEquals(900, clip.getHeight());
+            scene.setRoot(new Pane());
+        });
+    }
+
     private static void fx(Runnable task) throws Exception {
         try { Platform.startup(() -> Platform.setImplicitExit(false)); } catch (IllegalStateException ready) { }
         CountDownLatch done = new CountDownLatch(1);

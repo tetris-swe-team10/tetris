@@ -3,6 +3,8 @@ package com.team10.tetris.settings;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+import com.team10.tetris.game.Difficulty;
+
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -27,6 +29,7 @@ import javafx.scene.layout.VBox;
 public final class SettingsPanel extends VBox {
     private final GameSettings settings;
     private final boolean p2pGame;
+    private final boolean inGame;
     private final Consumer<DisplayMode> onDisplayModeChanged;
     private final Runnable onScoreReset;
     private final Runnable onKeyChangeRequested;
@@ -38,7 +41,16 @@ public final class SettingsPanel extends VBox {
             Consumer<DisplayMode> onDisplayModeChanged,
             Runnable onScoreReset,
             Runnable onKeyChangeRequested) {
-        this(settings, onDisplayModeChanged, onScoreReset, onKeyChangeRequested, false);
+        this(settings, onDisplayModeChanged, onScoreReset, onKeyChangeRequested, false, false);
+    }
+
+    /** 게임 중 일시정지 창용. 난이도는 게임을 시작할 때 정한 값이 기록에 쓰이므로 여기서 바꾸지 않는다. */
+    public static SettingsPanel forPause(
+            GameSettings settings,
+            Consumer<DisplayMode> onDisplayModeChanged,
+            Runnable onScoreReset,
+            Runnable onKeyChangeRequested) {
+        return new SettingsPanel(settings, onDisplayModeChanged, onScoreReset, onKeyChangeRequested, false, true);
     }
 
     private SettingsPanel(
@@ -46,8 +58,10 @@ public final class SettingsPanel extends VBox {
             Consumer<DisplayMode> onDisplayModeChanged,
             Runnable onScoreReset,
             Runnable onKeyChangeRequested,
-            boolean p2pGame) {
+            boolean p2pGame,
+            boolean inGame) {
         this.p2pGame = p2pGame;
+        this.inGame = inGame;
         this.settings = Objects.requireNonNull(settings);
         savedSettings = settings.snapshot();
         this.onDisplayModeChanged = Objects.requireNonNull(onDisplayModeChanged);
@@ -63,11 +77,11 @@ public final class SettingsPanel extends VBox {
     }
 
     /**
-     * P2P 게임 중 ESC 창용. 두 사람의 규칙을 바꾸는 항목(낙하 속도·데모 모드)과
+     * P2P 게임 중 ESC 창용. 두 사람의 규칙을 바꾸는 항목(난이도·데모 모드)과
      * 게임과 관계없는 항목(화면 흔들림·점수 초기화·설정 초기화)은 뺀다.
      */
     public static SettingsPanel forP2pGame(GameSettings settings, Consumer<DisplayMode> onDisplayModeChanged) {
-        return new SettingsPanel(settings, onDisplayModeChanged, () -> { }, null, true);
+        return new SettingsPanel(settings, onDisplayModeChanged, () -> { }, null, true, true);
     }
 
     private void rebuild() {
@@ -86,8 +100,8 @@ public final class SettingsPanel extends VBox {
         VBox demoItems = createDemoItemSection();
         demoItems.setDisable(!settings.isDemoMode());
 
+        if (!inGame) getChildren().add(createDifficultySection());
         getChildren().addAll(
-                createDropSpeedSection(),
                 createDisplayModeSection(),
                 createControlsSection(onKeyChangeRequested),
                 createToggleSection(
@@ -144,22 +158,21 @@ public final class SettingsPanel extends VBox {
         return attachControl(section, row);
     }
 
-    private VBox createDropSpeedSection() {
-        VBox section = createSection(
-                "기본 낙하 속도",
-                "시작 간격을 선택합니다. 이후 줄 삭제에 따른 가속량은 난이도에 따릅니다.");
+    /** R2: 설정에서 easy·normal·hard 난이도를 고른다. 고르는 즉시 저장되고, 게임 시작 때 고르는 값과 같다. */
+    private VBox createDifficultySection() {
+        VBox section = createSection("난이도", "게임 시작 때 고르는 난이도와 같은 값입니다. 줄 삭제에 따른 가속량이 난이도에 따릅니다.");
 
         ToggleGroup group = new ToggleGroup();
         HBox choices = new HBox(10);
         choices.getStyleClass().addAll("settings-choice-row", "settings-speed-row");
 
-        for (DropSpeed speed : DropSpeed.values()) {
-            ToggleButton button = new ToggleButton(speed.label());
+        for (Difficulty difficulty : Difficulty.values()) {
+            ToggleButton button = new ToggleButton(difficulty.toString());
             button.setToggleGroup(group);
-            button.setSelected(speed == settings.getDropSpeed());
+            button.setSelected(difficulty == settings.getDifficulty());
             button.setMinWidth(Region.USE_PREF_SIZE);
             button.setOnAction(event -> {
-                settings.setDropSpeed(speed);
+                settings.setDifficulty(difficulty);
                 button.setSelected(true);
             });
             choices.getChildren().add(button);

@@ -259,12 +259,19 @@ class CharacterCutInTest {
                 assertEquals(rows == 4, effect.isVisible());
             }
             assertTrue(effect.getImage().getUrl().endsWith("hange.png"));
+            var clip = (javafx.scene.shape.Rectangle)effect.getParent().getClip();
+            assertNotNull(clip);
+            assertEquals(640, clip.getWidth());
+            assertEquals(900, clip.getHeight());
             effect.advance(350);
             view.redraw();
             assertEquals(0, effect.getTranslateX(), 1e-9);
             var bounds = effect.localToScene(effect.getBoundsInLocal());
             assertTrue(bounds.getMaxY() <= 900);
             assertTrue(bounds.getMinY() >= 730, "내 보드 아래에 표시한다");
+            view.resize(960, 640); view.layout();
+            assertEquals(960, clip.getWidth(), "가로 전환 시 클립도 갱신한다");
+            assertEquals(640, clip.getHeight());
             scene.setRoot(new javafx.scene.layout.Pane());
             assertFalse(effect.isVisible());
         });

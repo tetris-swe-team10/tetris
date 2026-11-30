@@ -232,6 +232,10 @@ class P2pGameViewTest {
             var character = (com.team10.tetris.ui.CharacterCutIn) view.lookup("#four-line-character");
             assertTrue(character.isVisible());
             assertTrue(character.getImage().getUrl().endsWith("annie.png"));
+            var clip = (javafx.scene.shape.Rectangle)character.getParent().getClip();
+            assertNotNull(clip, "대전 캐릭터도 시안 영역 밖으로 나오지 않는다");
+            assertEquals(960, clip.getWidth());
+            assertEquals(640, clip.getHeight());
             character.advance(350);
             view.redraw();
             assertEquals(0, character.getTranslateX(), 1e-9, "같은 기록을 다시 그려도 재발동하지 않는다");

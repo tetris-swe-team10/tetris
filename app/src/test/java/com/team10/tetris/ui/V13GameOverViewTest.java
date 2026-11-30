@@ -67,8 +67,7 @@ class V13GameOverViewTest {
             assertFalse(view.lookup(".v13-input").getParent().isVisible(), "순위에 못 들면 이름 입력이 없다");
             Label x = new Label("exp"); x.setStyle("-fx-font-family: 'East Sea Dokdo';");
             view.getChildren().add(x); view.applyCss(); view.layout();
-            Label t = (Label) view.lookup(".v13-modal-title");
-            assertEquals(AppFonts.TITLE_FAMILY, ((Label) view.lookup(".v13-modal-title")).getFont().getFamily());
+            assertEquals(AppFonts.DISPLAY_FAMILY, ((Label) view.lookup(".solo-result-title")).getFont().getFamily());
             capture(scene, "v13-game-over");
         });
     }
@@ -87,9 +86,10 @@ class V13GameOverViewTest {
             view.lookupAll(".button").stream().map(n -> (javafx.scene.control.Button) n)
                     .filter(b -> b.getText().equals("저장")).findFirst().orElseThrow().fire();
             view.applyCss(); view.layout();
-            assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label) n).getText().equals("5위에 올랐어요!")));
+            assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label) n).getText().startsWith("5위에 올랐어요!")));
             assertEquals(1, view.lookupAll(".v13-row-new").size());
-            assertFalse(name.getParent().isVisible());
+            assertTrue(name.getParent().isVisible());
+            assertTrue(name.isDisabled());
             capture(scene, "v13-game-over-saved");
         });
     }

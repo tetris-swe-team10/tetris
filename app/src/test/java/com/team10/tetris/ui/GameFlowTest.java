@@ -3,6 +3,7 @@ package com.team10.tetris.ui;
 import com.team10.tetris.controller.AppController;
 import com.team10.tetris.game.*;
 import com.team10.tetris.score.ScoreboardManager;
+import com.team10.tetris.settings.DisplayMode;
 import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.settings.SettingsManager;
 import com.team10.tetris.screen.StartScreen;
@@ -123,6 +124,85 @@ class GameFlowTest {
         });
     }
 
+    @Test void normalModeUsesTheSelectedOrientationAndApproachesAsDropSpeedRises() throws Exception {
+        onFx(() -> {
+            var settings = new GameSettings(new SettingsManager(temp.resolve("solo-portrait.properties")));
+            settings.setDisplayMode(DisplayMode.PORTRAIT);
+            var engine = new GameEngine(GameConfig.DEFAULT);
+            var view = new GameView(engine, settings);
+            var scene = new Scene(view, 640, 900);
+            view.applyCss();
+            view.layout();
+            assertEquals(364, view.getBoardCanvas().getWidth());
+            var giant = (javafx.scene.image.ImageView) view.lookup("#approaching-giant");
+            assertNotNull(giant);
+            double distantWidth = giant.getImage().getWidth();
+            var gauge = view.lookupAll(".solo-speed-segment");
+            assertEquals(5, gauge.size());
+            assertEquals(1, gauge.stream().filter(GameFlowTest::filled).count());
+
+            engine.setBaseDropIntervalMs(200);
+            view.updateGame(1000);
+            assertTrue(giant.getImage().getWidth() > distantWidth);
+            assertEquals(5, gauge.stream().filter(GameFlowTest::filled).count());
+            var clock = (Label) view.lookup("#play-time");
+            assertEquals("00:01", clock.getText());
+            capture(scene, "solo-normal-portrait-stage-5");
+
+            Button pause = (Button) view.lookup("#solo-pause");
+            assertEquals(AppFonts.FAMILY, pause.getFont().getFamily());
+            pause.fire();
+            view.applyCss();
+            assertEquals(AppFonts.DISPLAY_FAMILY, ((Label) view.lookup(".solo-pause-title")).getFont().getFamily());
+            assertTrue(((Label) view.lookup("#solo-key-guide")).getText().contains("보관"));
+            assertTrue(engine.isPaused());
+            view.updateGame(1000);
+            assertEquals("00:01", clock.getText());
+            assertNotNull(view.lookup(".v13-modal-card"));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
+
+            settings.setDisplayMode(DisplayMode.WINDOWED);
+            view.returnFromSettings();
+            assertEquals(280, view.getBoardCanvas().getWidth());
+            assertEquals(340, view.getBoardCanvas().getLayoutX());
+            settings.setDisplayMode(DisplayMode.FULL_SCREEN);
+            view.returnFromSettings();
+            assertEquals(280, view.getBoardCanvas().getWidth());
+            assertTrue(view.getBoardCanvas().getLayoutX() > 340);
+            scene.setRoot(new javafx.scene.layout.Pane());
+        });
+    }
+
+    @Test void portraitItemModeSharesTheBoardAndAllFiveGiantStages() throws Exception {
+        onFx(() -> {
+            var settings = new GameSettings(new SettingsManager(temp.resolve("item-portrait.properties")));
+            settings.setDisplayMode(DisplayMode.PORTRAIT);
+            var engine = new GameEngine(new GameConfig(GameMode.ITEM, Difficulty.NORMAL));
+            var view = new GameView(engine, settings);
+            var scene = new Scene(view, 640, 900);
+            view.applyCss(); view.layout();
+            assertEquals(364, view.getBoardCanvas().getWidth());
+            assertNotNull(view.lookup("#solo-item-progress"));
+            var giant = (javafx.scene.image.ImageView) view.lookup("#approaching-giant");
+            var gauge = view.lookupAll(".solo-speed-segment");
+            double previousWidth = 0;
+            int stage = 0;
+            for (int interval : new int[] {1000, 840, 680, 520, 360}) {
+                engine.setBaseDropIntervalMs(interval);
+                view.redraw();
+                assertEquals(++stage, gauge.stream().filter(GameFlowTest::filled).count());
+                assertTrue(giant.getImage().getWidth() > previousWidth);
+                previousWidth = giant.getImage().getWidth();
+            }
+            capture(scene, "solo-item-portrait-stage-5");
+            scene.setRoot(new javafx.scene.layout.Pane());
+        });
+    }
+
+    private static boolean filled(Node node) {
+        return node.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("filled"));
+    }
+
     @Test void clearRowsAreVisibleAndResultSavesTheSameHardScore() throws Exception {
         onFx(() -> {
             Board board = new Board();
@@ -148,15 +228,26 @@ class GameFlowTest {
                 assertEquals(900, view.getScore()); // 한 줄 100 + 올 클리어 800
                 assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("000900")));
                 ScoreboardManager manager = new ScoreboardManager(temp.resolve("scores.tsv"));
-                for (int i = 1; i <= 9; i++) {
-                    manager.saveAndGetRank("Hard" + i, i * 100, 1, GameMode.NORMAL, Difficulty.HARD);
+                for (int i = 1; i <= 11; i++) {
+                    manager.saveAndGetRank("Hard" + i, i * 80, 1, GameMode.NORMAL, Difficulty.HARD);
                 }
                 GameOverView result = new GameOverView(manager);
                 scene.setRoot(result);
                 result.showResult(view.getScore(), engine.getTotalClearedLines(), config);
                 result.applyCss(); result.layout();
-                ((TextField)result.lookup(".text-field")).setText("HardPlayer");
-                button(result, "저장").fire();
+                var name = (TextField) result.lookup(".text-field");
+                var save = button(result, "저장");
+                assertTrue(name.isVisible(), "순위에 들면 이름을 입력할 수 있다");
+                assertTrue(save.isDisabled(), "빈 이름은 기존 main과 같이 저장할 수 없다");
+                name.setText("HardPlayer");
+                save.fire();
+                var highlighted = result.lookupAll(".v13-row-new");
+                assertEquals(1, highlighted.size(), "방금 저장한 행만 강조한다");
+                assertTrue(highlighted.iterator().next().lookupAll(".label").stream()
+                        .anyMatch(n -> n instanceof Label label && label.getText().equals("HardPlayer")));
+                assertEquals(10, result.lookupAll(".v13-row").size()
+                                + result.lookupAll(".v13-row-dark").size() + highlighted.size(),
+                        "게임 종료 순위표에도 상위 10개를 표시한다");
                 AtomicBoolean mainMenuRequested = new AtomicBoolean();
                 result.setOnMainMenu(() -> mainMenuRequested.set(true));
                 result.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.RIGHT, false, false, false, false));
@@ -185,6 +276,23 @@ class GameFlowTest {
         });
     }
 
+    @Test void lineItemHighlightsTheClearingRowInGold() throws Exception {
+        onFx(() -> {
+            var config = new GameConfig(GameMode.ITEM, Difficulty.NORMAL);
+            var engine = new GameEngine(config);
+            var piece = new Tetromino(TetrominoType.I, 19, 3);
+            piece.attachItem(new com.team10.tetris.game.item.LineClearItem(), 0, 1);
+            engine.setCurrentBlock(piece);
+            var view = new GameView(engine);
+            engine.moveDown();
+            assertEquals(GameState.CLEARING, engine.getState());
+            assertNull(engine.snapshot().currentBlock());
+            view.redraw();
+            int color = boardPixel(view.getBoardCanvas(), 19, 0);
+            assertTrue(((color >> 8) & 255) > (color & 255) + 40, "줄 삭제 발동은 황금색");
+        });
+    }
+
     @Test void smallBombIsAnnouncedInNextAndWorksInBothPalettes() throws Exception {
         onFx(() -> {
             GameEngine engine = new GameEngine(new Board(), null,
@@ -209,13 +317,17 @@ class GameFlowTest {
             try {
                 view.redraw();
                 assertEquals(10, engine.getTotalClearedLines());
-                assertTrue(((Label) view.lookup("#next-item-description")).getText().contains("E 작은 폭탄"));
+                assertEquals("작은 폭탄", ((Label) view.lookup("#next-item-name")).getText());
+                assertTrue(((Label) view.lookup("#next-item-description")).getText().contains("주변 3×3 삭제"));
                 capture(scene, "small-bomb-next");
                 view.setColorBlindMode(true);
                 capture(scene, "small-bomb-next-colorblind");
+                assertEquals("작은 폭탄", ((Label) view.lookup("#next-item-name")).getText());
+                assertTrue(((Label) view.lookup("#next-item-description")).getText().contains("주변 3×3 삭제"));
                 var predicted = engine.snapshot().nextBlock().item();
                 view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.SPACE, false, false, false, false));
                 assertEquals(predicted, engine.snapshot().currentBlock().item());
+                assertEquals("", ((Label) view.lookup("#next-item-name")).getText());
                 assertEquals("", ((Label) view.lookup("#next-item-description")).getText());
                 capture(scene, "small-bomb-active-colorblind");
 
@@ -237,7 +349,9 @@ class GameFlowTest {
                 assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("BOOM!")));
                 capture(scene, "small-bomb-flash-on");
                 var canvas = view.getBoardCanvas();
+                assertNull(engine.snapshot().currentBlock());
                 int bright = boardPixel(canvas, 18, 4);
+                assertTrue(((bright >> 16) & 255) > ((bright >> 8) & 255) + 30, "폭탄 발동은 주황색");
                 int outside = boardPixel(canvas, 17, 4);
                 GameController animation = new GameController(engine);
                 animation.pause(); view.redraw();
@@ -290,36 +404,49 @@ class GameFlowTest {
 
             Files.writeString(file, ""); // 사용자가 파일 문제를 해결한 뒤 같은 화면에서 다시 저장
             button(result, "저장").fire();
-            assertFalse(name.getParent().isVisible());
+            assertTrue(name.isDisabled());
             assertEquals(1000, manager.getHighScore(GameMode.NORMAL, Difficulty.NORMAL));
         });
     }
 
-    @Test void portraitGameOverStacksTheResultNameEntryButtonsAndTopFiveRecords() throws Exception {
+    @Test void portraitGameOverShowsTheBoardAndBothLeaderboardColumns() throws Exception {
         onFx(() -> {
             ScoreboardManager manager = new ScoreboardManager(temp.resolve("portrait-over.tsv"));
             for (int i = 1; i <= 7; i++) manager.saveAndGetRank("P" + i, 10_000 * i, i, GameMode.NORMAL, Difficulty.NORMAL);
             GameOverView result = new GameOverView(manager);
-            java.util.concurrent.atomic.AtomicInteger quit = new java.util.concurrent.atomic.AtomicInteger();
-            result.setOnQuit(quit::incrementAndGet);
             Scene scene = new Scene(result, 640, 900);
-            result.showResult(45_000, 12, GameConfig.DEFAULT);
+            var quit = new java.util.concurrent.atomic.AtomicInteger();
+            result.setOnQuit(quit::incrementAndGet);
+            GameEngine finished = new GameEngine(GameConfig.DEFAULT);
+            finished.setBaseDropIntervalMs(200);
+            result.showResult(45_000, 12, GameConfig.DEFAULT, finished.snapshot(), 74_000);
             result.applyCss(); result.layout(); result.applyCss(); result.layout();
             assertTrue(result.portrait());
-            Button restart = button(result, "다시 시작"), menu = button(result, "시작 화면으로"), exit = button(result, "게임 종료");
-            assertTrue(exit.isVisible(), "세로 화면에는 게임 종료 버튼이 있다");
+            assertEquals("01:14", ((Label) result.lookup("#result-play-time")).getText());
+            assertTrue(((javafx.scene.image.ImageView) result.lookup("#approaching-giant")).getImage().getWidth() > 300);
+            Button restart = button(result, "다시 시작"), menu = button(result, "시작 화면으로");
             double y = restart.localToScene(restart.getBoundsInLocal()).getMinY();
-            assertEquals(y, menu.localToScene(menu.getBoundsInLocal()).getMinY(), 1, "세 버튼이 한 줄에 있다");
+            assertEquals(y, menu.localToScene(menu.getBoundsInLocal()).getMinY(), 1);
+            Button exit = button(result, "게임 종료");
             assertEquals(y, exit.localToScene(exit.getBoundsInLocal()).getMinY(), 1);
             exit.fire();
             assertEquals(1, quit.get());
             TextField name = (TextField) result.lookup(".text-field");
             assertTrue(name.getParent().isVisible(), "순위에 들면 이름 입력이 있다");
             long records = labels(result).stream().filter(text -> text.matches("P[0-9]")).count();
-            assertEquals(5, records, "세로 화면의 순위표는 위쪽 5개만 보인다: " + labels(result));
+            assertEquals(7, records, "두 열에 모든 기록을 표시한다");
             capture(scene, "game-over-640x900");
-            name.setText("ME");
+            name.setText("가나다라마바사아자차");
             button(result, "저장").fire();
+            assertTrue(name.isDisabled());
+            var row = (Parent) result.lookup(".v13-row-new");
+            assertNotNull(row);
+            result.applyCss(); result.layout();
+            Label savedName = (Label) row.lookupAll(".label").stream()
+                    .filter(n -> n instanceof Label label && label.getText().equals("가나다라마바사아자차"))
+                    .findFirst().orElseThrow();
+            assertEquals("가나다라마바사아자차", savedName.getTooltip().getText());
+            assertTrue(savedName.getBoundsInParent().getMaxX() < 105, "이름은 NEW 배지 앞에서 끝난다");
             capture(scene, "game-over-saved-640x900");
             scene.setRoot(new javafx.scene.layout.Pane());
         });

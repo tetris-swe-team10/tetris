@@ -46,7 +46,8 @@ class VolumeSettingsTest {
         new SettingsManager(file()).saveVolumes(10, 20, 30);
         SettingsData data = new SettingsManager(file()).loadSettings();
         assertTrue(data.colorBlindMode());
-        assertEquals(DropSpeed.FAST, data.dropSpeed());
+        assertEquals(DropSpeed.NORMAL, data.dropSpeed(), "옛 속도는 무시하고 기본값으로 읽는다");
+        assertTrue(Files.readString(file()).contains("dropSpeed=FAST"), "음량 저장은 기존 속도 키를 지우지 않는다");
         assertEquals(10, data.bgmVolume());
         assertEquals(20, data.effectVolume());
         assertEquals(30, data.attackVolume());

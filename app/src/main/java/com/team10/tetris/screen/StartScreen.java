@@ -7,6 +7,7 @@ import java.util.Objects;
 import com.team10.tetris.input.MenuCommand;
 import com.team10.tetris.input.MenuKeyBindings;
 
+import javafx.animation.PauseTransition;
 import javafx.css.PseudoClass;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -20,6 +21,10 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.util.Duration;
+import com.team10.tetris.ui.KeyText;
 
 public final class StartScreen extends BorderPane {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
@@ -29,6 +34,10 @@ public final class StartScreen extends BorderPane {
     private final List<StartMenuAction> menuActions = List.of(StartMenuAction.values());
     private final List<Button> menuButtons;
     private final MenuSelectionModel selection = new MenuSelectionModel(menuActions.size());
+    /** 메뉴에서 쓰지 않는 키를 눌렀을 때 사용 가능한 키 안내를 보여 주는 시간(요구사항 1-8). */
+    static final Duration KEY_HINT_DURATION = Duration.seconds(2);
+    private final MenuLayout layout;
+    private final PauseTransition hideKeyHint = new PauseTransition(KEY_HINT_DURATION);
 
     public StartScreen(
             Map<StartMenuAction, Runnable> actionHandlers,
@@ -60,14 +69,12 @@ public final class StartScreen extends BorderPane {
             rivet.setMouseTransparent(true);
             menu.getChildren().add(rivet);
         }
-        setCenter(new MenuLayout(menu));
+        layout = new MenuLayout(menu);
+        setCenter(layout);
+        hideKeyHint.setOnFinished(event -> layout.hideKeyHint());
 
         setFocusTraversable(true);
-        setOnKeyPressed(event -> keyBindings.commandFor(event.getCode())
-                .ifPresent(command -> {
-                    handleCommand(command);
-                    event.consume();
-                }));
+        setOnKeyPressed(this::onKeyPressed);
 
         updateSelection();
     }
@@ -79,7 +86,9 @@ public final class StartScreen extends BorderPane {
         private final ImageView hand = image("menu-visual-hand.png");
         private final ImageView logo = image("logo-tetris.png");
         private final Label eyebrow = new Label("SEOULTECH / SOFTWARE ENGINEERING");
-        private final Label guide = new Label("↑ ↓ / W S 이동  ·  Enter / Space 선택");
+        private static final String GUIDE_TEXT = "↑ ↓ / W S 이동  ·  Enter / Space 선택";
+        private final Label guide = new Label(GUIDE_TEXT);
+        private final Label keyHint = new Label();
         private final Pane menu;
         private final Pane controls;
         private final Scale scale = new Scale();
@@ -91,7 +100,12 @@ public final class StartScreen extends BorderPane {
             guide.getStyleClass().add("guide");
             eyebrow.setManaged(false);
             guide.setManaged(false);
-            controls = new Pane(logo, eyebrow, menu, guide);
+            keyHint.getStyleClass().add("key-hint");
+            keyHint.setId("start-key-hint");
+            keyHint.setManaged(false);
+            keyHint.setVisible(false);
+            keyHint.setMouseTransparent(true);
+            controls = new Pane(logo, eyebrow, menu, guide, keyHint);
             controls.setManaged(false);
             controls.getTransforms().add(scale);
             controls.setPickOnBounds(false);
@@ -142,8 +156,27 @@ public final class StartScreen extends BorderPane {
             menu.relocate(portrait ? 178 : wide ? 147 / controlScale : 28,
                     portrait ? 270 : wide ? 330.13 / controlScale : 172);
             guide.setAlignment(portrait ? Pos.TOP_CENTER : Pos.TOP_LEFT);
-            guide.resizeRelocate(portrait ? 0 : wide ? 332 / controlScale : 40,
-                    portrait ? 850 : wide ? 1002.38 / controlScale : 594, portrait ? 640 : 300, 24);
+            double guideX = portrait ? 0 : wide ? 332 / controlScale : 40;
+            double guideY = portrait ? 850 : wide ? 1002.38 / controlScale : 594;
+            guide.resizeRelocate(guideX, guideY, portrait ? 640 : 300, 24);
+            // 안내 창은 아래 안내 문구 자리에서 위로 한 줄 커진다. 메뉴 버튼을 가리지 않는다.
+            keyHint.setAlignment(portrait ? Pos.CENTER : Pos.CENTER_LEFT);
+            // 가로 화면은 메뉴 판과 왼쪽을 맞추고, 메뉴 판 바로 아래(6px)보다 위로 올라가지 않는다.
+            double menuBottom = menu.getLayoutY() + menu.getPrefHeight();
+            keyHint.resizeRelocate(portrait ? 140 : menu.getLayoutX(), Math.max(guideY - 30, menuBottom + 6),
+                    portrait ? 360 : 324, 56);
+        }
+
+        /** 아래 안내 문구 대신 「누른 키 + 사용 가능한 키」를 보여 준다. */
+        void showKeyHint(String keyName) {
+            keyHint.setText(keyName + " 키는 사용할 수 없습니다\n" + GUIDE_TEXT);
+            keyHint.setVisible(true);
+            guide.setVisible(false);
+        }
+
+        void hideKeyHint() {
+            keyHint.setVisible(false);
+            guide.setVisible(true);
         }
 
         private static ImageView image(String name) {
@@ -173,6 +206,33 @@ public final class StartScreen extends BorderPane {
 
     public void requestMenuFocus() {
         requestFocus();
+    }
+
+    private void onKeyPressed(KeyEvent event) {
+        var command = keyBindings.commandFor(event.getCode());
+        if (command.isPresent()) {
+            hideKeyHint.stop();
+            layout.hideKeyHint();
+            handleCommand(command.get());
+            event.consume();
+        } else if (showsKeyHint(event)) {
+            layout.showKeyHint(KeyText.of(event.getCode()));
+            hideKeyHint.playFromStart();
+            event.consume();
+        }
+    }
+
+    /** 단축키·조합키·미디어 키처럼 메뉴 조작을 의도하지 않은 입력에는 안내를 띄우지 않는다. */
+    static boolean showsKeyHint(KeyEvent event) {
+        KeyCode code = event.getCode();
+        if (code == KeyCode.UNDEFINED || code.isModifierKey() || code.isMediaKey()) return false;
+        if (code == KeyCode.WINDOWS || code == KeyCode.COMMAND || code == KeyCode.CONTEXT_MENU) return false;
+        return !(event.isAltDown() || event.isControlDown() || event.isMetaDown() || event.isShortcutDown());
+    }
+
+    /** 안내가 보이는지(테스트용). */
+    boolean keyHintVisible() {
+        return layout.keyHint.isVisible();
     }
 
     private void handleCommand(MenuCommand command) {

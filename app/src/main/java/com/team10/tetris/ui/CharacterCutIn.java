@@ -11,9 +11,9 @@ import javafx.scene.media.MediaPlayer;
 /** 게임 루프 시간으로만 움직여 일시정지·화면 이탈 시 함께 멈춘다. */
 public final class CharacterCutIn extends ImageView {
     static final int SLIDE_MS = 350;
-    /** 크기는 CONTROLS 창과 같다: 가로 320, 세로 화면은 그 창을 0.7125배로 줄인 228. */
-    private static final double SIZE = 320, LEFT = 16, TOP = 430;
-    private static final double PORTRAIT_SIZE = 228, PORTRAIT_X = 388, PORTRAIT_Y = 613, PORTRAIT_WIDTH = 640;
+    private static final String DEFAULT_IMAGE = "/com/team10/tetris/images/levi.png";
+    private static final double SIZE = 320, LEFT = 16, TOP = 320;
+    private static final double PORTRAIT_SIZE = 194, PORTRAIT_X = 426, PORTRAIT_Y = 650, PORTRAIT_WIDTH = 640;
     private int elapsed;
     private int previousCleared = -1;
     private CharacterVoice voice;
@@ -24,7 +24,7 @@ public final class CharacterCutIn extends ImageView {
     private boolean portrait;
 
     CharacterCutIn() {
-        this("/com/team10/tetris/images/levi.png");
+        this(DEFAULT_IMAGE);
     }
     public CharacterCutIn(String resource) {
         useImage(resource);
@@ -41,9 +41,11 @@ public final class CharacterCutIn extends ImageView {
 
     public void useImage(String resource) {
         stopVoice();
-        voice = CharacterVoice.forImage(resource);
         setVisible(false);
-        setImage(resource == null ? null : new Image(Objects.requireNonNull(CharacterCutIn.class.getResource(resource)).toExternalForm(), SIZE, SIZE, true, true));
+        String path = resource == null ? DEFAULT_IMAGE : resource;
+        voice = CharacterVoice.forImage(path);
+        setImage(new Image(Objects.requireNonNull(CharacterCutIn.class.getResource(path)).toExternalForm(),
+                SIZE, SIZE, true, true));
     }
 
     void play() {
