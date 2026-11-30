@@ -110,6 +110,22 @@ class GameMusicPlaybackTest {
             fx(() -> { music.updateForScreen(new GameView(new GameEngine(GameConfig.DEFAULT))); return null; });
             assertEquals("game0", started.poll(15, TimeUnit.SECONDS));
             assertTrue(fx(() -> first.getCurrentTime().toMillis()) < 5_000);
+            fx(() -> { music.playDemoTrack(); return null; });
+            assertEquals("game2", started.poll(15, TimeUnit.SECONDS));
+            assertEquals(46_000, fx(() -> third.getStartTime().toMillis()));
+            CompletableFuture<Void> demoPosition = new CompletableFuture<>();
+            fx(() -> {
+                if (third.getCurrentTime().toSeconds() >= 45.5) demoPosition.complete(null);
+                third.currentTimeProperty().addListener((o, oldTime, time) -> {
+                    if (time.toSeconds() >= 45.5) demoPosition.complete(null);
+                });
+                return null;
+            });
+            demoPosition.get(15, TimeUnit.SECONDS);
+            assertTrue(fx(() -> third.getCurrentTime().toSeconds()) < 50);
+            fx(() -> { third.getOnEndOfMedia().run(); return null; });
+            assertEquals("game2", started.poll(15, TimeUnit.SECONDS));
+            assertEquals(0, fx(() -> third.getStartTime().toMillis()));
         } finally { fx(() -> { music.close(); return null; }); }
     }
 

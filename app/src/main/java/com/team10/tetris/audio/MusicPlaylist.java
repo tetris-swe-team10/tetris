@@ -55,14 +55,19 @@ final class MusicPlaylist implements AutoCloseable {
     }
 
     void restartAt(Duration position) {
+        restartAt(nextGameTrack, position);
+        nextGameTrack = (nextGameTrack + 1) % resources.size();
+    }
+
+    void restartAt(int track, Duration position) {
         Objects.requireNonNull(position);
+        Objects.checkIndex(track, resources.size());
         if (position.lessThan(Duration.ZERO) || position.isUnknown() || position.isIndefinite())
             throw new IllegalArgumentException("Invalid start position");
         if (closed || failed) return;
         try {
             for (MediaPlayer player : players) if (player != null) player.stop();
-            current = nextGameTrack;
-            nextGameTrack = (nextGameTrack + 1) % resources.size();
+            current = track;
             pendingStart = position;
         } catch (RuntimeException failure) { disable(failure); }
     }

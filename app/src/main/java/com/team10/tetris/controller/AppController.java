@@ -109,6 +109,20 @@ public final class AppController {
         menuMusic.setVolume(settings.getBgmVolume() / 100.0);
         settings.bgmVolumeProperty().addListener((observable, previous, volume) -> menuMusic.setVolume(volume.intValue() / 100.0));
         scene.rootProperty().addListener((observable, previous, current) -> menuMusic.updateForScreen(current));
+        scene.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+            Parent root = scene.getRoot();
+            if (!settings.isDemoMode() || event.isAltDown() || event.isControlDown()
+                    || event.isMetaDown() || event.isShiftDown()
+                    || event.getTarget() instanceof javafx.scene.control.TextInputControl) return;
+            if (!(root instanceof GameView || root instanceof LocalVersusView
+                    || root instanceof com.team10.tetris.p2p.P2pGameView
+                    || root instanceof com.team10.tetris.multi.MultiGameView)) return;
+            if (event.getCode() == javafx.scene.input.KeyCode.DIGIT9
+                    || event.getCode() == javafx.scene.input.KeyCode.NUMPAD9) {
+                menuMusic.playDemoTrack();
+                event.consume();
+            }
+        });
         stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> {
             if (intro != null) intro.close();
             menuMusic.close();

@@ -1,5 +1,13 @@
 # 팀 작업 현황과 인수인계
 
+## 2026-12-01 · A/Codex 데모 9번 음악
+
+- 사용자 요청으로 데모 ON의 게임 화면에서 9/숫자패드 9를 누르면 기존 `cut_225sec` 악마의 아이 편집본을 46초부터 재생한다. 내 PC 음악만 변경하며 다음 판 곡 순서는 유지한다. 관련 음원 이슈 #308, 기존 BGM PR #314의 후속 로컬 작업이다.
+- 음원 SHA-256 `8538C4F8DB4EF4301EB263D5ADD9EDC38655BBCF586571FD1CACF4DD8B932715` 확인. GameMusicPlaybackTest에 46초 실제 위치·종료 후 0초 반복 검증을 추가했다.
+- A-codex 작업 트리 기준 컴파일·MenuMusicTest 3개·diff 공백 검사 통과. 명령: `:app:test --tests '*MenuMusicTest' :app:uiTest --tests '*GameMusicPlaybackTest' --offline --console=plain`. UI 테스트가 결과 없이 대기해 중단했고, `-I app/build/bgm-replacement-check.init.gradle --no-configuration-cache`로 UI만 분리 재시도해도 대기가 지속되어 중단했다. UI 통과·실제 청취·전체 회귀는 미확인이다.
+- 후속(Claude): 같은 작업 트리에서 `:app:test --tests "*MenuMusicTest" :app:uiTest --tests "*GameMusicPlaybackTest"`를 다시 실행해 MenuMusicTest 3개·GameMusicPlaybackTest 1개가 통과했다(46초 시작·종료 후 0초 반복 포함). 사용자 요청으로 커밋·push·demo-main 병합까지 진행했다. 실제 청취·전체 회귀는 미실행.
+
+
 ## 2026-12-01 · A/Codex PR #314 리뷰 반영
 
 - CI 후속: macOS 단위·패키징 통과 뒤 전체 UI에서 메모리 부족과 기존 화면 기대값 오류가 확인됐다. UI 테스트에 소프트웨어 렌더러·1GB 힙·5클래스 단위 JVM 재시작을 적용한다. 시작 화면 글꼴·체커 바탕·작업 영역에 따른 P2P 카드 축소를 현재 화면에 맞춰 검증한다. 게임의 렌더러나 디자인은 변경하지 않는다. 공유 폴더의 다른 BGM 미커밋 수정은 제외하고 정확한 커밋 스냅샷으로 후속 검증한다.

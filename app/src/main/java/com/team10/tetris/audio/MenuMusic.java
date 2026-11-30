@@ -34,6 +34,12 @@ public final class MenuMusic implements AutoCloseable {
     /** 배경음 음량(0~1). 메뉴 곡과 게임 곡에 함께 적용한다. */
     public void setVolume(double volume) { menu.setVolume(volume); gameplay.setVolume(volume); }
 
+    /** 데모 9번: 편집본 악마의 아이를 46초부터 바로 재생한다. */
+    public void playDemoTrack() {
+        gameplay.restartAt(2, Duration.seconds(46));
+        setMenuVisible(false);
+    }
+
     public void updateForScreen(Parent screen) {
         Parent game = findGameplay(Objects.requireNonNull(screen));
         if (game != null && game != activeGame) gameplay.restartAt(Duration.ZERO);
