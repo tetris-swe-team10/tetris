@@ -218,16 +218,19 @@ class P2pGameViewTest {
 
                 Node myBoard = canvases(view).stream().filter(n -> n.getWidth() == 240).findFirst().orElseThrow();
                 var mine = myBoard.localToScene(myBoard.getBoundsInLocal());
-                assertEquals(283, mine.getWidth(), 3, "내 보드는 시안(300×580 틀) 안에 크게: " + mine);
-                assertEquals(28, mine.getMinX(), 2);
+                double fit = Math.min(scene.getWidth() / 640, scene.getHeight() / 900);
+                double leftMargin = (scene.getWidth() - 640 * fit) / 2;
+                double topMargin = (scene.getHeight() - 900 * fit) / 2;
+                assertEquals(240 * 1.18 * fit, mine.getWidth(), 3, "실제 장면 크기로 줄인 보드: " + mine);
+                assertEquals(leftMargin + 28.4 * fit, mine.getMinX(), 2);
                 Node peerBoard = canvases(view).stream().filter(n -> n.getWidth() == 160).findFirst().orElseThrow();
                 var peer = peerBoard.localToScene(peerBoard.getBoundsInLocal());
-                assertTrue(peer.getMinX() >= 350 && peer.getMinY() >= 480, "상대 보드는 오른쪽 아래: " + peer);
-                assertTrue(peer.getMaxX() <= 640 && peer.getMaxY() <= 900, "화면 안: " + peer);
+                assertTrue(peer.getMinX() >= leftMargin + 350 * fit && peer.getMinY() >= topMargin + 480 * fit, "상대 보드는 오른쪽 아래: " + peer);
+                assertTrue(peer.getMaxX() <= scene.getWidth() && peer.getMaxY() <= scene.getHeight(), "화면 안: " + peer);
                 var texts = labels(view);
                 assertTrue(texts.contains("SCORE") && texts.contains("LINES") && texts.contains("000000"), "SCORE·LINES가 따로 보인다: " + texts);
                 Node score = view.lookupAll(".label").stream().filter(n -> ((Label) n).getText().startsWith("점수 ")).findFirst().orElseThrow();
-                assertTrue(!score.isVisible() || score.localToScene(score.getBoundsInLocal()).getMinX() >= 350,
+                assertTrue(!score.isVisible() || score.localToScene(score.getBoundsInLocal()).getMinX() >= leftMargin + 350 * fit,
                         "내 점수 한 줄은 세로에서 숨고 상대 점수만 오른쪽에 남는다");
                 Label clock = (Label) view.lookupAll(".p2p-portrait-clock").stream().findFirst().orElseThrow();
                 assertTrue(clock.isVisible() && clock.getText().equals("02:00"), "시간제한이면 남은 시간이 보인다");
@@ -241,8 +244,8 @@ class P2pGameViewTest {
                         .filter(n -> ((Button) n).getText().replaceFirst("^▶ ", "").equals("대기실로")).findFirst().orElseThrow()
                         .getParent();
                 var panelBounds = panel.localToScene(panel.getLayoutBounds());
-                assertEquals(70, panelBounds.getMinX(), 3, "결과 창은 세로 화면 가운데(좌우 70): " + panelBounds);
-                assertEquals(220, panelBounds.getMinY(), 3);
+                assertEquals(leftMargin + 70 * fit, panelBounds.getMinX(), 3, "결과 창은 축소된 시안의 가운데: " + panelBounds);
+                assertEquals(topMargin + 220 * fit, panelBounds.getMinY(), 3);
                 capture(scene, "portrait-result");
             } finally {
                 stage.close();
