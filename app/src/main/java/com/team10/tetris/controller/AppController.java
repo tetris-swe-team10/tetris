@@ -268,14 +268,26 @@ public final class AppController {
         dialog.showAndWait().ifPresent(this::showAiVersus);
     }
 
+    /** 난이도 선택 같은 작은 대화상자를 게임 테마(dialog.css)로 꾸민다. */
+    private static void styleDialog(DialogPane pane, String extraClass) {
+        pane.getStylesheets().add(java.util.Objects.requireNonNull(
+                AppController.class.getResource("/com/team10/tetris/dialog.css")).toExternalForm());
+        pane.getStyleClass().addAll("tetris-dialog", extraClass);
+        com.team10.tetris.ui.AppFonts.apply(pane);
+    }
+
     private void showAiVersus(AiLevel level) {
-        var config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+        var config = VersusConfig.of(VersusRule.NORMAL, com.team10.tetris.game.Difficulty.NORMAL);
         var renderer = new CanvasBoardRenderer();
         renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
         var view = new LocalVersusView(
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
                 () -> showAiVersus(level), this::showStartMenu);
         view.setAi(new VersusAi(PlayerSide.PLAYER2, level, new java.util.Random()));
+        view.setOnFinished(result -> menuMusic.pause());
+        view.setAttackVolume(settings::getAttackVolume);
+        view.setEffectVolume(settings::getEffectVolume);
+        view.setScreenShake(settings::isScreenShake);
         showScreen(view);
     }
 

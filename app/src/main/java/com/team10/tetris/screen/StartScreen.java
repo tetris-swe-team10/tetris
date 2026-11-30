@@ -53,10 +53,12 @@ public final class StartScreen extends BorderPane {
         menuButtons = menuActions.stream().map(this::createMenuButton).toList();
         Pane menu = new Pane();
         menu.getStyleClass().add("menu");
-        menu.setPrefSize(284, 372);
         menu.getChildren().addAll(menuButtons);
-        double buttonHeight = menuButtons.size() > 6 ? 42 : 48;
-        double rowPitch = menuButtons.size() > 6 ? 50 : 58;
+        // 버튼이 6개 넘으면 줄이고, 7개 넘으면(AI 대전이 들어가 8개) 더 줄여 같은 판 안에 들어가게 한다. 판 높이는 버튼 수에 맞춘다.
+        double buttonHeight = menuButtons.size() > 7 ? 36 : menuButtons.size() > 6 ? 42 : 48;
+        double rowPitch = menuButtons.size() > 7 ? 44 : menuButtons.size() > 6 ? 50 : 58;
+        double menuHeight = menuButtons.size() > 6 ? 14 + rowPitch * (menuButtons.size() - 1) + buttonHeight + 14 : 372;
+        menu.setPrefSize(284, menuHeight);
         for (int i = 0; i < menuButtons.size(); i++) {
             Button button = menuButtons.get(i);
             button.setMinSize(260, buttonHeight);
@@ -64,7 +66,7 @@ public final class StartScreen extends BorderPane {
             button.setMaxSize(260, buttonHeight);
             button.relocate(12, 14 + rowPitch * i);
         }
-        for (double[] corner : new double[][] {{10, 10}, {274, 10}, {10, 362}, {274, 362}}) {
+        for (double[] corner : new double[][] {{10, 10}, {274, 10}, {10, menuHeight - 10}, {274, menuHeight - 10}}) {
             Circle rivet = new Circle(corner[0], corner[1], 2, Color.web("#8a6a4a"));
             rivet.setMouseTransparent(true);
             menu.getChildren().add(rivet);
