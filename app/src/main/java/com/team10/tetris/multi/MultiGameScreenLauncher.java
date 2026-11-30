@@ -6,6 +6,8 @@ import java.util.function.Consumer;
 import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.multi.MultiProtocol.MatchStart;
 import com.team10.tetris.net.ConnectionChannel;
+import com.team10.tetris.settings.DisplayMode;
+import com.team10.tetris.settings.GameSettings;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.CanvasBoardRenderer;
 
@@ -20,6 +22,14 @@ public final class MultiGameScreenLauncher implements MultiGameLauncher {
     private final Consumer<Parent> showScreen;
     private final GameKeyBindings keys;
     private final boolean colorBlind;
+    private GameSettings settings;
+    private Consumer<DisplayMode> onDisplayModeChanged;
+
+    public MultiGameScreenLauncher withSettingsWindow(GameSettings settings, Consumer<DisplayMode> onDisplayModeChanged) {
+        this.settings = Objects.requireNonNull(settings);
+        this.onDisplayModeChanged = Objects.requireNonNull(onDisplayModeChanged);
+        return this;
+    }
     private java.util.function.BooleanSupplier demoMode = () -> false;
 
     public MultiGameScreenLauncher withDemoMode(java.util.function.BooleanSupplier enabled) {
@@ -70,8 +80,9 @@ public final class MultiGameScreenLauncher implements MultiGameLauncher {
         MultiMatch match = new MultiMatch(channel, myId, start);
         match.install();
         CanvasBoardRenderer renderer = new CanvasBoardRenderer();
-        renderer.setPalette(BlockPalette.of(colorBlind));
-        MultiGameView view = new MultiGameView(match, renderer, keys, exit::returnToLobby, exit::leave, chat);
+        renderer.setPalette(BlockPalette.of(settings == null ? colorBlind : settings.isColorBlindMode()));
+        MultiGameView view = new MultiGameView(match, renderer, settings == null ? keys : settings.getKeyBindings(), exit::returnToLobby, exit::leave, chat);
+        if (settings != null) view.setSettingsWindow(settings, onDisplayModeChanged);
         view.setDemoMode(demoMode);
         view.setEffectVolume(effectVolume);
         view.setScreenShake(screenShake);

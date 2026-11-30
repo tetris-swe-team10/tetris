@@ -30,6 +30,11 @@ public final class P2pSettingsPane extends StackPane {
             Consumer<DisplayMode> onDisplayModeChanged,
             Runnable onResume,
             Runnable onForfeit) {
+        this(settings, onDisplayModeChanged, onResume, onForfeit, "기권하면 상대의 승리로 바로 끝납니다.");
+    }
+
+    public P2pSettingsPane(GameSettings settings, Consumer<DisplayMode> onDisplayModeChanged,
+            Runnable onResume, Runnable onForfeit, String forfeitNote) {
         com.team10.tetris.ui.AppFonts.apply(this);
         Objects.requireNonNull(onResume);
         Objects.requireNonNull(onForfeit);
@@ -57,7 +62,7 @@ public final class P2pSettingsPane extends StackPane {
         Button forfeitButton = new Button("기권하기");
         forfeitButton.setId("p2p-forfeit");
         forfeitButton.getStyleClass().add("danger-button");
-        forfeitButton.setOnAction(event -> showForfeitConfirm(onForfeit, forfeitButton));
+        forfeitButton.setOnAction(event -> showForfeitConfirm(onForfeit, forfeitButton, forfeitNote));
 
         HBox actions = panel.createFooter(resumeButton, forfeitButton);
 
@@ -97,11 +102,11 @@ public final class P2pSettingsPane extends StackPane {
      * 처음에는 [아니요]에 초점이 있어 실수로 Enter를 눌러도 기권하지 않는다. 떠 있는 동안 키는 확인창이 모두 받는다:
      * 방향키·Tab·WASD로 두 버튼 사이 이동, Enter·Space로 선택, ESC는 [아니요]. 닫히면 [기권하기]로 초점을 돌려준다.
      */
-    private void showForfeitConfirm(Runnable onForfeit, Button forfeitButton) {
+    private void showForfeitConfirm(Runnable onForfeit, Button forfeitButton, String forfeitNote) {
         if (forfeitConfirm != null) return;
         Label question = new Label("기권하겠습니까?");
         question.getStyleClass().add("settings-title");
-        Label note = new Label("기권하면 상대의 승리로 바로 끝납니다.");
+        Label note = new Label(forfeitNote);
         note.getStyleClass().add("settings-help-text");
         Button no = new Button("아니요");
         no.setId("p2p-forfeit-no");

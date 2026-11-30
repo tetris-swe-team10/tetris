@@ -18,7 +18,11 @@ import com.team10.tetris.input.GameKeyInput;
 import com.team10.tetris.multi.MultiMatch.AttackEvent;
 import com.team10.tetris.multi.MultiProtocol.PlayerInfo;
 import com.team10.tetris.multi.MultiProtocol.Standing;
+import com.team10.tetris.settings.DisplayMode;
+import com.team10.tetris.settings.GameSettings;
+import com.team10.tetris.settings.P2pSettingsPane;
 import com.team10.tetris.ui.AppFonts;
+import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.AttackFx;
 import com.team10.tetris.ui.AttackSound;
 import com.team10.tetris.ui.BattleDesign;
@@ -64,7 +68,11 @@ public final class MultiGameView extends BorderPane {
 
     private final MultiMatch match;
     private final BoardRenderer renderer;
-    private final GameKeyBindings keys;
+    private GameKeyBindings keys;
+    private GameSettings settings;
+    private java.util.function.Consumer<DisplayMode> onDisplayModeChanged;
+    private P2pSettingsPane menu;
+    private final Pane menuLayer = new Pane();
     private final Runnable onBackToLobby;
     private final Runnable onLeave;
     private final Canvas myBoard = new Canvas(240, 480);
@@ -271,6 +279,7 @@ public final class MultiGameView extends BorderPane {
         stage.fullBleed(overlayDim);
         // 맨 위 층이 빈 곳에서 마우스를 가로채면 아래 채팅 버튼(끄기·이모티콘·보내기)을 누를 수 없다.
         stage.layer(overlay).setPickOnBounds(false);
+        stage.layer(menuLayer).setPickOnBounds(false);
         setCenter(stage);
         // 창이 세로(너비 < 높이)로 바뀌면 Final v2 세로 시안(I-P23~27, 640×900) 배치로 다시 놓는다.
         javafx.beans.value.ChangeListener<Number> reshape = (observable, before, after) -> applyOrientation();
@@ -348,6 +357,7 @@ public final class MultiGameView extends BorderPane {
         double width = portrait ? 640 : 960, height = portrait ? 900 : 640;
         designStage.setDesignSize(width, height);
         overlay.setPrefSize(width, height);
+        if (menu != null) BattleDesign.place(menu, 0, 0, width, height);
         // 먼저 가로 배치로 돌려 놓고, 세로이면 시안 자리로 옮긴다.
         landscapeSpots.forEach((node, spot) -> {
             node.setScaleX(1);
@@ -594,7 +604,35 @@ public final class MultiGameView extends BorderPane {
 
     public void setDemoMode(java.util.function.BooleanSupplier enabled) { demoMode = Objects.requireNonNull(enabled); }
 
+    void setSettingsWindow(GameSettings settings, java.util.function.Consumer<DisplayMode> onDisplayModeChanged) {
+        this.settings = Objects.requireNonNull(settings);
+        this.onDisplayModeChanged = Objects.requireNonNull(onDisplayModeChanged);
+    }
+
+    private void openMenu() {
+        held.clear();
+        repeatAfterMs.clear();
+        menu = new P2pSettingsPane(settings, onDisplayModeChanged, this::closeMenu, () -> {
+            closeMenu();
+            match.forfeit();
+        }, "기권하면 현재 경기에서 탈락하고 남은 참가자의 경기를 관전합니다.");
+        BattleDesign.place(menu, 0, 0, portrait ? 640 : 960, portrait ? 900 : 640);
+        menuLayer.getChildren().setAll(menu);
+        menu.requestFocus();
+    }
+
+    private void closeMenu() {
+        menu.discardChanges();
+        menuLayer.getChildren().clear();
+        menu = null;
+        keys = settings.getKeyBindings();
+        controlsLabel.setText(controlsText());
+        renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
+        requestFocus();
+    }
+
     private void onKeyPressed(KeyEvent event) {
+        if (menu != null) return;
         if (finishClip != null && finishClip.playing()) {
             if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE) {
                 finishClip.skip();
@@ -608,6 +646,11 @@ public final class MultiGameView extends BorderPane {
                 leave(true);
                 event.consume();
             }
+            return;
+        }
+        if (settings != null && event.getCode() == KeyCode.ESCAPE && !match.iAmOut()) {
+            openMenu();
+            event.consume();
             return;
         }
         match.configureDemo(demoMode.getAsBoolean());
@@ -685,6 +728,7 @@ public final class MultiGameView extends BorderPane {
         portraitAlive.setText("생존 " + alive + " / " + match.players().size());
         if (match.finished() && !overlayShown) {
             overlayShown = true;
+            if (menu != null) closeMenu();
             if (match.disconnected()) showDisconnected();
             else {
                 List<Standing> standings = match.standings().orElseThrow();

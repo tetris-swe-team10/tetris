@@ -227,6 +227,55 @@ class MultiPortraitUiTest {
     }
 
     @Test
+    void escapeOpensAndClosesMultiplayerSettings() throws Exception {
+        onFx(() -> {
+            var screen = new java.util.concurrent.atomic.AtomicReference<javafx.scene.Parent>();
+            var channel = new FakeConnectionChannel();
+            var launcher = new com.team10.tetris.multi.MultiGameScreenLauncher(screen::set, GameKeyBindings.defaults(), false)
+                    .withSettingsWindow(new com.team10.tetris.settings.GameSettings(), mode -> { });
+            launcher.start(channel, 1, new MatchStart(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.NORMAL),
+                    List.of(new PlayerInfo(1, "SEOUL", true, false, false),
+                            new PlayerInfo(2, "MINJI", false, false, false),
+                            new PlayerInfo(3, "HAN", false, false, false))),
+                    new com.team10.tetris.multi.MultiGameLauncher.Exit() {
+                        public void returnToLobby() { }
+                        public void leave() { }
+                    });
+            Stage stage = new Stage();
+            Scene scene = new Scene(screen.get(), 640, 900);
+            stage.setScene(scene);
+            stage.show();
+            try {
+                settle(scene);
+                pressEscape(screen.get());
+                settle(scene);
+                Node notice = screen.get().lookup("#p2p-settings-running");
+                assertTrue(notice.isVisible());
+                pressEscape(notice);
+                assertEquals(null, screen.get().lookup("#p2p-settings-running"));
+                pressEscape(screen.get());
+                settle(scene);
+                ((javafx.scene.control.Button) screen.get().lookup("#p2p-resume")).fire();
+                assertEquals(null, screen.get().lookup("#p2p-settings-running"));
+                pressEscape(screen.get());
+                settle(scene);
+                ((javafx.scene.control.Button) screen.get().lookup("#p2p-forfeit")).fire();
+                ((javafx.scene.control.Button) screen.get().lookup("#p2p-forfeit-yes")).fire();
+                assertEquals(1, channel.sentMessages().stream()
+                        .filter(com.team10.tetris.multi.MultiProtocol.ToppedOut.class::isInstance).count());
+                assertTrue(screen.get().lookup("#p2p-settings-running") == null);
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    private static void pressEscape(Node target) {
+        target.fireEvent(new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED,
+                "", "", javafx.scene.input.KeyCode.ESCAPE, false, false, false, false));
+    }
+
+    @Test
     void attacksAndTheFinalStandingsFitThePortraitScreen() throws Exception {
         onFx(() -> {
             FakeConnectionChannel channel = new FakeConnectionChannel();
