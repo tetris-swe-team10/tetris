@@ -526,7 +526,8 @@ class P2pGameViewTest {
                 // 창에서 키를 바꾸면 닫은 뒤 바로 그 키로 조작한다.
                 settings.setKeyBindings(new GameKeyBindings(java.util.Map.of(
                         GameCommand.LEFT, KeyCode.A, GameCommand.RIGHT, KeyCode.D,
-                        GameCommand.ROTATE, KeyCode.W, GameCommand.DOWN, KeyCode.S)));
+                        GameCommand.ROTATE, KeyCode.W, GameCommand.DOWN, KeyCode.S,
+                        GameCommand.HARD_DROP, KeyCode.SPACE, GameCommand.HOLD, KeyCode.C))); // demo-main은 6개 키
                 press(scene, KeyCode.ESCAPE);
                 assertFalse(view.menuOpen(), "ESC로 닫기");
                 int before = client.mySnapshot().currentBlock().col();
@@ -556,6 +557,7 @@ class P2pGameViewTest {
                         lobby::incrementAndGet, () -> { });
                 P2pGameView peerView = new P2pGameView(server, new CanvasBoardRenderer(), settings(), mode -> { },
                         () -> { }, () -> { });
+                peerView.setFinishClip(null); // demo-main: 결과 전 마무리 영상 없이 바로 결과 창
                 Scene scene = new Scene(view, 960, 640);
                 stage.setScene(scene);
                 stage.show();
@@ -597,6 +599,7 @@ class P2pGameViewTest {
                 AtomicInteger lobby = new AtomicInteger();
                 P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), settings(), mode -> { },
                         lobby::incrementAndGet, () -> { });
+                view.setFinishClip(null); // demo-main: 결과 전 마무리 영상 없이 바로 결과 창
                 Scene scene = new Scene(view, 960, 640);
                 stage.setScene(scene);
                 stage.show();
