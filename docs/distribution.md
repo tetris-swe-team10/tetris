@@ -49,8 +49,8 @@ Windows 패키지는 Windows x64에서 빌드해야 한다. 이 작업은 macOS 
 ## 아이콘과 실행 진입점
 
 - `app/src/main/resources/com/team10/tetris/icons/tetris.ico`: 16~256px 다중 크기 Windows EXE 아이콘
-- 같은 폴더의 `tetris.png`: 게임 창 아이콘, `tetris.svg`: 벡터 원본
-- 프로젝트를 위해 직접 구성한 블록 모양이다. `python tools/generate-icon.py`로 재생성할 수 있으며 일반 빌드에는 Python이 필요 없다.
+- 같은 폴더의 `tetris.png`는 게임 창 아이콘이고, `tetris.icns`는 macOS 앱 아이콘이다. `tetris.svg`는 이전 블록 아이콘 도안이다.
+- [Figma 시안 E](https://www.figma.com/design/INMu0TZeRmfvh4pue5Ma9K?node-id=445-11013)는 일러스트와 Java로 그린 성벽·블록을 합성한다. Java 21과 Python 3으로 `python3 tools/generate-icon.py`를 실행하면 PNG·ICO·ICNS를 재생성할 수 있다. 일반 빌드는 저장소에 있는 아이콘을 사용한다.
 - `Launcher.main()`이 `App.main()`을 호출한다. 비모듈 클래스패스 패키지에서 JavaFX Application을 직접 실행할 때 발생하는 특수 실행 경로를 피한다.
 
 패키징 옵션 기준: [JDK 21 jpackage 문서](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jpackage.html).
