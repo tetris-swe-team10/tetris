@@ -45,7 +45,7 @@ public final class PauseSettingsPane extends StackPane {
         description.getStyleClass().add("settings-description");
         description.setWrapText(true);
 
-        SettingsPanel panel = new SettingsPanel(
+        SettingsPanel panel = SettingsPanel.forPause(
                 settings,
                 onDisplayModeChanged,
                 onScoreReset,
