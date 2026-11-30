@@ -94,3 +94,14 @@
 .versus-verdict-win { -fx-text-fill: #e0b060; }
 .versus-verdict-lose { -fx-text-fill: #b8a890; }
 .versus-result-note { -fx-text-fill: #b8a890; -fx-font-size: 12px; }
+
+/* Final v2 I-P3 · 세로 모드(640×900) 같은 PC 대전: 글자 위주 배치 */
+.versus-p-cap { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
+.versus-p-score { -fx-text-fill: #f2e6d0; -fx-font-size: 32px; }
+.versus-p-recv { -fx-text-fill: #d47a66; -fx-font-size: 24px; }
+.versus-p-chip { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
+.versus-p-clock { -fx-text-fill: #f2e6d0; -fx-font-size: 44px; }
+.versus-p-level { -fx-text-fill: #b8a890; -fx-font-size: 12px; -fx-font-weight: bold; }
+.versus-p-vs { -fx-text-fill: #c08a3c; -fx-font-size: 54px; }
+.versus-p-rules { -fx-text-fill: #d8cdb8; -fx-font-size: 12px; -fx-line-spacing: 2; }
+.versus-p-keys { -fx-text-fill: #b8a890; -fx-font-size: 11px; }
