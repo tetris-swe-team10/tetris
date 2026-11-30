@@ -152,6 +152,51 @@ class GameFlowTest {
         }
     }
 
+    /** 벽 전환 중에는 자동 낙하와 플레이 시간이 멈추고, 화면이 드러난 뒤에야 흐른다. */
+    @Test void deferredStartHoldsGravityAndPlayTimeUntilEntranceFinishes() throws Exception {
+        var stageRef = new AtomicReference<Stage>();
+        var viewRef = new AtomicReference<GameView>();
+        var startRow = new java.util.concurrent.atomic.AtomicInteger();
+        long waitMs = GameEngine.INITIAL_DROP_INTERVAL_MS + 500L;
+        try {
+            onFx(() -> {
+                GameView view = new GameView(new GameEngine(new GameConfig(GameMode.NORMAL, Difficulty.NORMAL)));
+                view.deferStart();
+                javafx.scene.layout.StackPane entrance = new javafx.scene.layout.StackPane(view);
+                Stage stage = new Stage();
+                stage.setScene(new Scene(entrance, 800, 600));
+                stage.show();
+                stageRef.set(stage);
+                viewRef.set(view);
+                startRow.set(view.getEngine().getCurrentBlock().getRow());
+            });
+            Thread.sleep(waitMs);
+            onFx(() -> {
+                GameView view = viewRef.get();
+                assertEquals(startRow.get(), view.getEngine().getCurrentBlock().getRow(), "전환 중 자동 낙하 없음");
+                assertEquals(0, view.getPlayTimeMs(), "전환 중 플레이 시간 정지");
+                // AppController와 같은 순서: 전환 화면에서 떼고 완료 처리 후 루트로 올린다.
+                ((javafx.scene.layout.Pane) view.getParent()).getChildren().remove(view);
+                view.finishEntrance();
+                stageRef.get().getScene().setRoot(view);
+            });
+            Thread.sleep(waitMs);
+            onFx(() -> {
+                GameView view = viewRef.get();
+                assertTrue(view.getPlayTimeMs() > 0, "전환 후 플레이 시간 진행");
+                assertTrue(view.getEngine().getCurrentBlock().getRow() > startRow.get(), "전환 후 자동 낙하 시작");
+            });
+        } finally {
+            onFx(() -> {
+                Stage stage = stageRef.get();
+                if (stage != null) {
+                    stage.getScene().setRoot(new javafx.scene.layout.Pane());
+                    stage.close();
+                }
+            });
+        }
+    }
+
     @Test void normalModeUsesTheSelectedOrientationAndApproachesAsDropSpeedRises() throws Exception {
         onFx(() -> {
             var settings = new GameSettings(new SettingsManager(temp.resolve("solo-portrait.properties")));
