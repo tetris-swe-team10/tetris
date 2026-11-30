@@ -141,7 +141,7 @@ public final class AppController {
     }
 
     private void showVersus(VersusConfig config) {
-        var renderer = new CanvasBoardRenderer();
+        var renderer = new CanvasBoardRenderer(true);
         renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
         showScreen(new LocalVersusView(
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
@@ -251,6 +251,7 @@ public final class AppController {
         GameOverView view = new GameOverView(scoreboardManager);
         view.setOnRestart(() -> showScreen(createGameView(config)));
         view.setOnMainMenu(this::showStartMenu);
+        view.setOnQuit(Platform::exit);
         showScreen(view);
         view.showResult(score, clearedLines, config, finalBoard);
     }
