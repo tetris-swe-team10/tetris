@@ -431,13 +431,29 @@ class P2pGameViewTest {
                 press(scene, KeyCode.ESCAPE);
                 view.applyCss(); // ScrollPane 안의 버튼은 스킨이 생긴 뒤 찾을 수 있다
                 view.layout();
-                button(view, "p2p-forfeit").fire();
+                // 키보드만으로: [기권하기] → 확인창(초점 [아니요]) → Enter는 취소, → 후 Enter는 기권.
+                button(view, "p2p-forfeit").requestFocus();
+                press(scene, KeyCode.ENTER);
                 assertTrue(labels(view).contains("기권하겠습니까?"));
-                button(view, "p2p-forfeit-no").fire();
+                assertSame(button(view, "p2p-forfeit-no"), scene.getFocusOwner(), "처음 초점은 [아니요]");
+                press(scene, KeyCode.DOWN); // 뒤쪽 설정 목록으로 초점이 빠지지 않는다
+                assertSame(button(view, "p2p-forfeit-yes"), scene.getFocusOwner());
+                press(scene, KeyCode.UP);
+                press(scene, KeyCode.ENTER);
                 assertFalse(labels(view).contains("기권하겠습니까?"), "[아니요]는 설정 창으로 돌아간다");
                 assertTrue(client.result().isEmpty(), "아니요를 누르면 기권하지 않는다");
-                button(view, "p2p-forfeit").fire();
-                button(view, "p2p-forfeit-yes").fire();
+                assertSame(button(view, "p2p-forfeit"), scene.getFocusOwner(), "닫으면 [기권하기]로 초점 복귀");
+                press(scene, KeyCode.ENTER);
+                press(scene, KeyCode.ESCAPE);
+                assertFalse(labels(view).contains("기권하겠습니까?"), "ESC도 취소");
+                assertTrue(client.result().isEmpty());
+                assertTrue(view.menuOpen(), "ESC는 확인창만 닫고 설정 창은 그대로");
+                assertSame(button(view, "p2p-forfeit"), scene.getFocusOwner());
+                press(scene, KeyCode.ENTER);
+                assertTrue(labels(view).contains("기권하겠습니까?"), "Enter로 다시 열린다");
+                press(scene, KeyCode.RIGHT);
+                assertSame(button(view, "p2p-forfeit-yes"), scene.getFocusOwner(), "→로 [예]");
+                press(scene, KeyCode.ENTER);
                 assertEquals(0, lobby.get(), "[예]를 눌러도 바로 나가지 않고 결과 화면을 본다");
                 assertTrue(labels(view).contains("기권했습니다."));
                 view.applyCss();
