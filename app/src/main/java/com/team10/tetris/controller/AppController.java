@@ -240,7 +240,8 @@ public final class AppController {
         MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
                 settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume)
                 .withScreenShake(settings::isScreenShake).withAttackVolume(settings::getAttackVolume)
-                .withCharacterSkin(() -> com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
+                .withCharacterSkin(() -> com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()))
+                .withSettingsWindow(settings, this::applyDisplayMode);
         MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
         launcher.withDemoMode(settings::isDemoMode);
         launcher.withChat(new com.team10.tetris.multi.RoomChatFeed(lobby.chat()));

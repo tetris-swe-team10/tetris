@@ -26,6 +26,7 @@ import com.team10.tetris.game.GameMode;
 import com.team10.tetris.game.versus.AttackLines;
 import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.multi.MultiProtocol.AttackRouted;
+import com.team10.tetris.multi.MultiProtocol.IncomingAttack;
 import com.team10.tetris.multi.MultiProtocol.MatchEnd;
 import com.team10.tetris.multi.MultiProtocol.PlayerBoard;
 import com.team10.tetris.multi.MultiProtocol.PlayerOut;
@@ -47,6 +48,8 @@ import com.team10.tetris.net.FakeConnectionChannel;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.layout.Pane;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
@@ -224,6 +227,55 @@ class MultiPortraitUiTest {
     }
 
     @Test
+    void escapeOpensAndClosesMultiplayerSettings() throws Exception {
+        onFx(() -> {
+            var screen = new java.util.concurrent.atomic.AtomicReference<javafx.scene.Parent>();
+            var channel = new FakeConnectionChannel();
+            var launcher = new com.team10.tetris.multi.MultiGameScreenLauncher(screen::set, GameKeyBindings.defaults(), false)
+                    .withSettingsWindow(new com.team10.tetris.settings.GameSettings(), mode -> { });
+            launcher.start(channel, 1, new MatchStart(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.NORMAL),
+                    List.of(new PlayerInfo(1, "SEOUL", true, false, false),
+                            new PlayerInfo(2, "MINJI", false, false, false),
+                            new PlayerInfo(3, "HAN", false, false, false))),
+                    new com.team10.tetris.multi.MultiGameLauncher.Exit() {
+                        public void returnToLobby() { }
+                        public void leave() { }
+                    });
+            Stage stage = new Stage();
+            Scene scene = new Scene(screen.get(), 640, 900);
+            stage.setScene(scene);
+            stage.show();
+            try {
+                settle(scene);
+                pressEscape(screen.get());
+                settle(scene);
+                Node notice = screen.get().lookup("#p2p-settings-running");
+                assertTrue(notice.isVisible());
+                pressEscape(notice);
+                assertEquals(null, screen.get().lookup("#p2p-settings-running"));
+                pressEscape(screen.get());
+                settle(scene);
+                ((javafx.scene.control.Button) screen.get().lookup("#p2p-resume")).fire();
+                assertEquals(null, screen.get().lookup("#p2p-settings-running"));
+                pressEscape(screen.get());
+                settle(scene);
+                ((javafx.scene.control.Button) screen.get().lookup("#p2p-forfeit")).fire();
+                ((javafx.scene.control.Button) screen.get().lookup("#p2p-forfeit-yes")).fire();
+                assertEquals(1, channel.sentMessages().stream()
+                        .filter(com.team10.tetris.multi.MultiProtocol.ToppedOut.class::isInstance).count());
+                assertTrue(screen.get().lookup("#p2p-settings-running") == null);
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    private static void pressEscape(Node target) {
+        target.fireEvent(new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED,
+                "", "", javafx.scene.input.KeyCode.ESCAPE, false, false, false, false));
+    }
+
+    @Test
     void attacksAndTheFinalStandingsFitThePortraitScreen() throws Exception {
         onFx(() -> {
             FakeConnectionChannel channel = new FakeConnectionChannel();
@@ -261,6 +313,25 @@ class MultiPortraitUiTest {
                 GameEngine other = new GameEngine(new GameConfig(GameMode.NORMAL, Difficulty.NORMAL));
                 List<Boolean> row = new java.util.ArrayList<>(java.util.Collections.nCopies(Board.WIDTH, true));
                 row.set(3, false);
+                Pane preview = (Pane) view.lookup("#multi-attack-preview");
+                Canvas cells = (Canvas) preview.getChildren().stream().filter(Canvas.class::isInstance)
+                        .findFirst().orElseThrow();
+                var emptyPreview = cells.snapshot(null, null).getPixelReader();
+                channel.receiveFromPeer(new IncomingAttack(3, new AttackLines(
+                        java.util.Collections.nCopies(AttackLines.MAX_PENDING_LINES, row))));
+                view.redraw();
+                assertTrue(preview.getChildren().stream().filter(Label.class::isInstance).map(Label.class::cast)
+                        .anyMatch(label -> label.getText().equals("10 / 10줄")));
+                var fullPreview = cells.snapshot(null, null).getPixelReader();
+                double cell = cells.getWidth() / Board.WIDTH;
+                for (int i = 0; i < AttackLines.MAX_PENDING_LINES; i++) {
+                    int y = (int) ((i + 0.5) * cell);
+                    int holeX = (int) (3.5 * cell);
+                    int blockX = (int) (4.5 * cell);
+                    assertEquals(emptyPreview.getArgb(holeX, y), fullPreview.getArgb(holeX, y));
+                    assertTrue(emptyPreview.getArgb(blockX, y) != fullPreview.getArgb(blockX, y));
+                }
+
                 other.receiveAttack(new AttackLines(List.of(row, row, row)));
                 channel.receiveFromPeer(new PlayerBoard(2, 0, other.snapshot()));
                 channel.receiveFromPeer(new PlayerBoard(3, 0, other.snapshot()));

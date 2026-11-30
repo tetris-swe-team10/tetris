@@ -102,7 +102,7 @@ public final class MultiMatch {
 
     /** 내 조작. 막혔거나 끝났으면 무시한다. */
     public void handle(GameCommand command) {
-        if (finished() || engine.isGameOver() || timeExpired) return;
+        if (finished() || iAmOut() || timeExpired) return;
         controller.handle(command);
         afterLocalChange();
     }
@@ -123,11 +123,11 @@ public final class MultiMatch {
         if (elapsedMs < 0) throw new IllegalArgumentException("Negative elapsed time");
         ageAttacks(elapsedMs);
         if (finished()) return;
-        if (!engine.isGameOver() && !timeExpired)
+        if (!iAmOut() && !timeExpired)
             controller.advance(remainingMs >= 0 ? (int) Math.min(elapsedMs, remainingMs) : elapsedMs);
         if (remainingMs > 0) remainingMs = Math.max(0, remainingMs - elapsedMs);
         sinceSentMs += elapsedMs;
-        if (sinceSentMs >= P2pMatch.BOARD_SEND_INTERVAL_MS && !engine.isGameOver()) sendBoard();
+        if (sinceSentMs >= P2pMatch.BOARD_SEND_INTERVAL_MS && !iAmOut()) sendBoard();
         afterLocalChange();
         if (remainingMs == 0) settleFinalScore();
     }
@@ -186,7 +186,7 @@ public final class MultiMatch {
 
     /** 내가 막혔는지(결과 대기 중이면서 관전). */
     public boolean iAmOut() {
-        return engine.isGameOver() || places.containsKey(myId);
+        return reportedTopOut || engine.isGameOver() || places.containsKey(myId);
     }
 
     /** 시간제한 대전의 남은 시간(ms). 다른 모드는 -1. */
@@ -225,7 +225,7 @@ public final class MultiMatch {
     // ---- 내부 ----
 
     private void sendAttack(AttackLines lines) {
-        if (!finished() && !engine.isGameOver() && !timeExpired) channel.send(new SendAttack(lines, MultiProtocol.AUTO_TARGET));
+        if (!finished() && !iAmOut() && !timeExpired) channel.send(new SendAttack(lines, MultiProtocol.AUTO_TARGET));
     }
 
     private void settleFinalScore() {
@@ -240,8 +240,15 @@ public final class MultiMatch {
         channel.send(new BoardStateMessage(sentSequence++, engine.snapshot()));
     }
 
+    public void forfeit() {
+        if (!finished() && !iAmOut() && !timeExpired) reportTopOut();
+    }
+
     private void afterLocalChange() {
-        if (!engine.isGameOver() || reportedTopOut) return;
+        if (engine.isGameOver() && !reportedTopOut) reportTopOut();
+    }
+
+    private void reportTopOut() {
         reportedTopOut = true;
         sendBoard();
         channel.send(new ToppedOut(engine.getScore()));
@@ -274,7 +281,7 @@ public final class MultiMatch {
                 channel.send(new MultiProtocol.FinalScore(collect.roundId(), engine.getScore()));
             }
         } else if (message instanceof IncomingAttack attack) {
-            if (!finished() && !engine.isGameOver() && !timeExpired) engine.receiveAttack(attack.lines());
+            if (!finished() && !iAmOut() && !timeExpired) engine.receiveAttack(attack.lines());
         } else if (message instanceof AttackRouted routed) {
             attacks.add(new AttackEvent(++attackSequence, routed.fromId(), routed.toId(), routed.lineCount(), 0));
         } else if (message instanceof PlayerOut out) {

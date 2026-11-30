@@ -35,13 +35,6 @@
 .p2p-highlight { -fx-background-color: #8a6a4a; }
 .p2p-caption { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
 .p2p-caption-small { -fx-text-fill: #e0b060; -fx-font-size: 11px; -fx-font-weight: bold; }
-.p2p-gauge {
-    -fx-background-color: #0e0a08;
-    -fx-border-color: #6a5240;
-    -fx-border-width: 1.5;
-    -fx-border-radius: 2;
-}
-.p2p-gauge-fill { -fx-background-color: #a84636; }
 .p2p-chip {
     -fx-background-color: #8e2418;
     -fx-border-color: #e0b060;

@@ -182,8 +182,8 @@ public final class BattleDesign {
 
         public void fit(double width, double height) {
             double side = Math.min(width - 30, height - 44);
-            place(title, 10, 8, width - 74, 16);
-            place(count, width - 65, 8, 55, 16);
+            place(title, 4, 8, width - 58, 16);
+            place(count, width - 54, 8, 50, 16);
             place(cells, (width - side) / 2, (height - side + 26) / 2, side, side);
         }
 

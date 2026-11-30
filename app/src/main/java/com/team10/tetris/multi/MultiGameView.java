@@ -13,15 +13,19 @@ import com.team10.tetris.chat.ChatFeed;
 import com.team10.tetris.chat.ChatPanel;
 import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.GameSnapshot;
-import com.team10.tetris.game.versus.AttackLines;
 import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.input.GameKeyInput;
 import com.team10.tetris.multi.MultiMatch.AttackEvent;
 import com.team10.tetris.multi.MultiProtocol.PlayerInfo;
 import com.team10.tetris.multi.MultiProtocol.Standing;
+import com.team10.tetris.settings.DisplayMode;
+import com.team10.tetris.settings.GameSettings;
+import com.team10.tetris.settings.P2pSettingsPane;
 import com.team10.tetris.ui.AppFonts;
+import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.AttackFx;
 import com.team10.tetris.ui.AttackSound;
+import com.team10.tetris.ui.BattleDesign;
 import com.team10.tetris.ui.ClearBanner;
 import com.team10.tetris.ui.FinishClip;
 import com.team10.tetris.ui.GlowPulse;
@@ -64,7 +68,11 @@ public final class MultiGameView extends BorderPane {
 
     private final MultiMatch match;
     private final BoardRenderer renderer;
-    private final GameKeyBindings keys;
+    private GameKeyBindings keys;
+    private GameSettings settings;
+    private java.util.function.Consumer<DisplayMode> onDisplayModeChanged;
+    private P2pSettingsPane menu;
+    private final Pane menuLayer = new Pane();
     private final Runnable onBackToLobby;
     private final Runnable onLeave;
     private final Canvas myBoard = new Canvas(240, 480);
@@ -72,7 +80,7 @@ public final class MultiGameView extends BorderPane {
     private final com.team10.tetris.ui.CharacterCutIn character = new com.team10.tetris.ui.CharacterCutIn(null);
     private final Canvas next = new Canvas(84, 84);
     private final Canvas hold = new Canvas(84, 84);
-    private final Region gaugeFill = new Region();
+    private final BattleDesign.Queue attackPreview = new BattleDesign.Queue();
     private final Label myScore = new Label();
     private final Label myOut = new Label();
     private final Label incoming = new Label();
@@ -106,10 +114,9 @@ public final class MultiGameView extends BorderPane {
     /** 가로 배치의 위치 기록. 세로 배치를 걷어낼 때 돌려놓는다. */
     private final Map<Node, double[]> landscapeSpots = new java.util.LinkedHashMap<>();
     private Label nameLabel, controlsLabel, noteLabel;
-    private Region myFrame, gaugeTrack;
+    private Region myFrame;
     private Pane nextPanel, holdPanel, centerPanel, logPanel, overlayPanel;
     private boolean overlayIsDisconnect;
-    private double gaugeInner = 497, gaugeFillX = 389.5, gaugeFillY = 81.5, gaugeFillWidth = 12;
     // 세로 시안(I-P23)에서만 보이는 글자: SCORE·LINES 따로, 방식 줄, 남은 시간, 생존 인원
     private final Label portraitScoreCap = new Label("SCORE"), portraitScore = new Label();
     private final Label portraitLinesCap = new Label("LINES"), portraitLines = new Label();
@@ -184,13 +191,13 @@ public final class MultiGameView extends BorderPane {
         holdPanel = sidePanel("HOLD", hold, 10, 240);
         nodes.add(nextPanel);
         nodes.add(holdPanel);
-        gaugeTrack = at(new Region(), 388, 80);
-        gaugeTrack.getStyleClass().add("p2p-gauge");
-        size(gaugeTrack, 16, 500);
-        gaugeFill.getStyleClass().add("p2p-gauge-fill");
-        gaugeFill.setMouseTransparent(true);
+        attackPreview.setId("multi-attack-preview");
+        attackPreview.getStylesheets().add(
+                BattleDesign.class.getResource("/com/team10/tetris/battle-design.css").toExternalForm());
+        size(attackPreview, 108, 138);
+        attackPreview.fit(108, 138);
         centerPanel = centerPanel();
-        nodes.addAll(List.of(gaugeTrack, gaugeFill, centerPanel));
+        nodes.addAll(List.of(at(attackPreview, 10, 400), centerPanel));
         latencyChip.getStyleClass().add("p2p-latency");
         size(latencyChip, 100, 30);
         latencyChip.setAlignment(Pos.CENTER);
@@ -272,6 +279,7 @@ public final class MultiGameView extends BorderPane {
         stage.fullBleed(overlayDim);
         // 맨 위 층이 빈 곳에서 마우스를 가로채면 아래 채팅 버튼(끄기·이모티콘·보내기)을 누를 수 없다.
         stage.layer(overlay).setPickOnBounds(false);
+        stage.layer(menuLayer).setPickOnBounds(false);
         setCenter(stage);
         // 창이 세로(너비 < 높이)로 바뀌면 Final v2 세로 시안(I-P23~27, 640×900) 배치로 다시 놓는다.
         javafx.beans.value.ChangeListener<Number> reshape = (observable, before, after) -> applyOrientation();
@@ -331,7 +339,7 @@ public final class MultiGameView extends BorderPane {
 
     private List<Node> movable() {
         List<Node> list = new ArrayList<>(List.of(nameLabel, myScore, myFrame, myBoard, myOut, nextPanel, holdPanel,
-                centerPanel, latencyChip, incoming, lagBox, lagWarning, logPanel, controlsLabel, noteLabel));
+                attackPreview, centerPanel, latencyChip, incoming, lagBox, lagWarning, logPanel, controlsLabel, noteLabel));
         for (Opponent o : opponents) list.addAll(List.of(o.name(), o.frame(), o.board(), o.score(), o.pending(), o.out(), o.attacked()));
         if (chat != null) list.add(chat);
         return list;
@@ -349,6 +357,7 @@ public final class MultiGameView extends BorderPane {
         double width = portrait ? 640 : 960, height = portrait ? 900 : 640;
         designStage.setDesignSize(width, height);
         overlay.setPrefSize(width, height);
+        if (menu != null) BattleDesign.place(menu, 0, 0, width, height);
         // 먼저 가로 배치로 돌려 놓고, 세로이면 시안 자리로 옮긴다.
         landscapeSpots.forEach((node, spot) -> {
             node.setScaleX(1);
@@ -356,12 +365,6 @@ public final class MultiGameView extends BorderPane {
             node.relocate(spot[0], spot[1]);
         });
         size(myFrame, 260, 500);
-        size(gaugeTrack, 16, 500);
-        at(gaugeTrack, 388, 80);
-        gaugeInner = 497;
-        gaugeFillX = 389.5;
-        gaugeFillY = 81.5;
-        gaugeFillWidth = 12;
         myOut.setPrefWidth(240);
         incoming.setPrefWidth(200);
         incoming.setWrapText(true);
@@ -408,13 +411,7 @@ public final class MultiGameView extends BorderPane {
         at(myOut, 50, 400);
         at(nextPanel, 356, 150);
         at(holdPanel, 470, 150);
-        // 받은 공격 막대: 보드 오른쪽 아래 14×330
-        size(gaugeTrack, 14, 330);
-        at(gaugeTrack, 326, 400);
-        gaugeInner = 327;
-        gaugeFillX = 326.5;
-        gaugeFillY = 401.5;
-        gaugeFillWidth = 13;
+        at(attackPreview, 20, 744);
         at(latencyChip, 356, 314);
         size(lagBox, 150, 44);
         at(lagBox, 466, 304);
@@ -441,11 +438,11 @@ public final class MultiGameView extends BorderPane {
         }
         spot(logPanel, 356, 606, 0.87, 304, 150);
         controlsLabel.setWrapText(true);
-        controlsLabel.setPrefWidth(280);
-        at(controlsLabel, 20, 744);
+        controlsLabel.setPrefWidth(168);
+        at(controlsLabel, 140, 744);
         noteLabel.setWrapText(true);
-        noteLabel.setPrefWidth(280);
-        at(noteLabel, 20, 792);
+        noteLabel.setPrefWidth(168);
+        at(noteLabel, 140, 830);
         if (chat != null) at(chat, 316, 744);
     }
 
@@ -607,7 +604,35 @@ public final class MultiGameView extends BorderPane {
 
     public void setDemoMode(java.util.function.BooleanSupplier enabled) { demoMode = Objects.requireNonNull(enabled); }
 
+    void setSettingsWindow(GameSettings settings, java.util.function.Consumer<DisplayMode> onDisplayModeChanged) {
+        this.settings = Objects.requireNonNull(settings);
+        this.onDisplayModeChanged = Objects.requireNonNull(onDisplayModeChanged);
+    }
+
+    private void openMenu() {
+        held.clear();
+        repeatAfterMs.clear();
+        menu = new P2pSettingsPane(settings, onDisplayModeChanged, this::closeMenu, () -> {
+            closeMenu();
+            match.forfeit();
+        }, "기권하면 현재 경기에서 탈락하고 남은 참가자의 경기를 관전합니다.");
+        BattleDesign.place(menu, 0, 0, portrait ? 640 : 960, portrait ? 900 : 640);
+        menuLayer.getChildren().setAll(menu);
+        menu.requestFocus();
+    }
+
+    private void closeMenu() {
+        menu.discardChanges();
+        menuLayer.getChildren().clear();
+        menu = null;
+        keys = settings.getKeyBindings();
+        controlsLabel.setText(controlsText());
+        renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
+        requestFocus();
+    }
+
     private void onKeyPressed(KeyEvent event) {
+        if (menu != null) return;
         if (finishClip != null && finishClip.playing()) {
             if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE) {
                 finishClip.skip();
@@ -621,6 +646,11 @@ public final class MultiGameView extends BorderPane {
                 leave(true);
                 event.consume();
             }
+            return;
+        }
+        if (settings != null && event.getCode() == KeyCode.ESCAPE && !match.iAmOut()) {
+            openMenu();
+            event.consume();
             return;
         }
         match.configureDemo(demoMode.getAsBoolean());
@@ -682,7 +712,7 @@ public final class MultiGameView extends BorderPane {
         myScore.setText(scoreText(mine));
         portraitScore.setText(String.format("%06d", mine.score()));
         portraitLines.setText(String.valueOf(mine.totalClearedLines()));
-        setGauge(mine);
+        attackPreview.draw(renderer, mine.pendingAttack());
         Optional<Integer> myPlace = match.place(match.myId());
         boolean out = match.iAmOut();
         myOut.setVisible(out && !match.finished());
@@ -698,6 +728,7 @@ public final class MultiGameView extends BorderPane {
         portraitAlive.setText("생존 " + alive + " / " + match.players().size());
         if (match.finished() && !overlayShown) {
             overlayShown = true;
+            if (menu != null) closeMenu();
             if (match.disconnected()) showDisconnected();
             else {
                 List<Standing> standings = match.standings().orElseThrow();
@@ -811,13 +842,6 @@ public final class MultiGameView extends BorderPane {
 
     private static String scoreText(GameSnapshot snapshot) {
         return "점수 " + String.format("%06d", snapshot.score()) + "  ·  삭제 " + snapshot.totalClearedLines() + "줄";
-    }
-
-    private void setGauge(GameSnapshot snapshot) {
-        int pending = Math.min(AttackLines.MAX_PENDING_LINES, snapshot.pendingAttack().size());
-        double height = gaugeInner * pending / AttackLines.MAX_PENDING_LINES;
-        size(gaugeFill, gaugeFillWidth, height);
-        at(gaugeFill, gaugeFillX, gaugeFillY + gaugeInner - height);
     }
 
     private void drawClock() {
