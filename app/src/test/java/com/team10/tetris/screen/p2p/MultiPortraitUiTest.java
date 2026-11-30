@@ -276,27 +276,24 @@ class MultiPortraitUiTest {
         onFx(() -> {
             MultiConnectFlow flow = new MultiConnectFlow(NO_NETWORK, null);
             MultiConnectScreen view = new MultiConnectScreen(flow, () -> { });
-            Stage stage = new Stage();
-            Scene scene = new Scene(view, 640, 900);
-            stage.setScene(scene);
-            stage.show();
-            try {
-                flow.chooseJoin("손님");
-                settle(scene);
-                var fields = view.lookupAll(".p2p-input").stream().map(n -> (javafx.scene.control.TextField) n).toList();
-                assertEquals(2, fields.size(), "방장 IP와 방 코드 입력칸");
-                fields.get(0).setText("192.168.0.77");
-                fields.get(1).setText("123456");
-                stage.setWidth(960 + (stage.getWidth() - scene.getWidth()));
-                stage.setHeight(640 + (stage.getHeight() - scene.getHeight()));
-                settle(scene);
-                settle(scene);
-                var again = view.lookupAll(".p2p-input").stream().map(n -> (javafx.scene.control.TextField) n).toList();
-                assertEquals("192.168.0.77", again.get(0).getText(), "가로로 돌려도 방장 IP가 남는다");
-                assertEquals("123456", again.get(1).getText(), "가로로 돌려도 방 코드가 남는다");
-            } finally {
-                stage.close();
-            }
+            // 창 크기 대신 같은 장면 안에서 화면의 크기를 직접 바꿔 가로↔세로를 실제로 오간다.
+            javafx.scene.layout.Pane host = new javafx.scene.layout.Pane(view);
+            new Scene(host, 1000, 1000);
+            view.setPrefSize(640, 900);
+            for (int pass = 0; pass < 3; pass++) { host.applyCss(); host.layout(); }
+            flow.chooseJoin("손님");
+            for (int pass = 0; pass < 3; pass++) { host.applyCss(); host.layout(); }
+            var fields = view.lookupAll(".p2p-input").stream().map(n -> (javafx.scene.control.TextField) n).toList();
+            assertEquals(2, fields.size(), "방장 IP와 방 코드 입력칸");
+            fields.get(0).setText("192.168.0.77");
+            fields.get(1).setText("123456");
+            view.setPrefSize(960, 640);
+            for (int pass = 0; pass < 3; pass++) { host.applyCss(); host.layout(); }
+            assertEquals(960, view.getWidth(), 1, "화면이 실제로 가로로 바뀐다");
+            var again = view.lookupAll(".p2p-input").stream().map(n -> (javafx.scene.control.TextField) n).toList();
+            assertNotSame(fields.get(0), again.get(0), "가로 배치로 다시 그려 입력칸이 새로 만들어진다");
+            assertEquals("192.168.0.77", again.get(0).getText(), "가로로 돌려도 방장 IP가 남는다");
+            assertEquals("123456", again.get(1).getText(), "가로로 돌려도 방 코드가 남는다");
         });
     }
 
