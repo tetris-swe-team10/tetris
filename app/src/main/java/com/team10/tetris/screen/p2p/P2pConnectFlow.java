@@ -182,6 +182,11 @@ public final class P2pConnectFlow {
         return host;
     }
 
+    /** 화면을 다시 그려도 아직 접속하지 않은 IP 초안을 유지한다. */
+    public void updateHostDraft(String draft) {
+        if (step == Step.CLIENT_INPUT) host = draft == null ? "" : draft;
+    }
+
     /** 내 역할. 서버를 열었거나 접속을 시작한 뒤에만 값이 있다. */
     public P2pRole role() {
         return role;

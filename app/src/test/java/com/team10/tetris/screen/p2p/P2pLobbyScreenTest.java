@@ -132,6 +132,38 @@ class P2pLobbyScreenTest {
     }
 
     @Test
+    void portraitLobbyStacksThePanelsAndPutsBothPlayersOnOneRow() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                FakeConnectionChannel channel = new FakeConnectionChannel();
+                P2pLobbyFlow flow = new P2pLobbyFlow(channel, P2pRole.SERVER, NO_GAME);
+                P2pLobbyScreen screen = new P2pLobbyScreen(flow);
+                Scene scene = new Scene(screen, 640, 900);
+                stage.setScene(scene);
+                stage.show();
+                flow.start();
+                screen.focusDefault();
+                settle(scene);
+                var cards = new java.util.ArrayList<>(screen.lookupAll(".p2p-card"));
+                assertEquals(2, cards.size());
+                var settings = cards.get(0).localToScene(cards.get(0).getLayoutBounds());
+                var players = cards.get(1).localToScene(cards.get(1).getLayoutBounds());
+                assertTrue(players.getMinY() >= settings.getMaxY(), "준비 상태 판이 대전 설정 판 아래에 있다");
+                var rows = new java.util.ArrayList<>(screen.lookupAll(".p2p-player-row"));
+                assertEquals(2, rows.size());
+                var mine = rows.get(0).localToScene(rows.get(0).getLayoutBounds());
+                var peer = rows.get(1).localToScene(rows.get(1).getLayoutBounds());
+                assertEquals(mine.getMinY(), peer.getMinY(), 1, "두 사람이 한 줄에 나란히");
+                assertTrue(peer.getMinX() >= mine.getMaxX(), "상대가 오른쪽");
+                capture(scene, "server-640x900");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
     void clientSeesServerSettingsReadOnly() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();
