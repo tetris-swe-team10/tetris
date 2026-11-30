@@ -10,7 +10,7 @@
 | 검증 대상 | 구현 근거 | 자동 검증 후보 | 현재 정리의 한계 |
 | --- | --- | --- | --- |
 | 낙하·줄 삭제 점수·동시 삭제 보너스 | `StandardScoringPolicy`, `GameEngine` | `ScoringDifficultyTest` | 이번 작업 미실행 |
-| 난이도별 I 확률·추첨 구간 | `Difficulty`, `WeightedPieceGenerator` | `ScoringDifficultyTest.actualGameGeneratorMatchesAllDifficultyDistributions`, `weightedSelectionUsesEveryIntervalBoundary` | 기존 테스트 외 RequirementScoringProbabilityTest에서 1.2/7·1/7·0.8/7의 독립 기대값과 실제 분포를 검증(2026-11-28 보완) |
+| 난이도별 I 확률·추첨 구간 | `Difficulty`, `WeightedPieceGenerator` | `ScoringDifficultyTest.actualGameGeneratorMatchesAllDifficultyDistributions`, `weightedSelectionUsesEveryIntervalBoundary` | 기존 테스트 외 RequirementScoringProbabilityTest에서 요구사항 예시 가중치(다른 블럭 10, I 12/10/8)와 확률 12/72·10/70·8/68을 독립 기대값으로 두고 실제 분포를 검증(D-022) |
 | 기본 속도와 5줄 가속 | `DropSpeed`, `GameEngine` | `DropSpeedSettingsTest` | 설정/난이도 조합·최소 간격·점수 연동 확인 |
 | 모드·난이도별 기록 | `ScoreboardManager` | `ScoreboardGroupsTest`, `ScoreboardManagerTest` | 저장 파일의 호환·오류 경로도 포함 |
 | E / L / W | `game/item/`, `GameEngine` | `SmallBombTest`, `BombFlashTest`, `LineClearItemTest`, `WeightItemTest` | 아이템 간 연동은 `ItemIntegrationTest`에서 관련 사례 선택 |
@@ -56,7 +56,7 @@
 
 | 번호 | 측정 테스트 | 보여 주는 값 |
 | --- | --- | --- |
-| 2-18~2-20 (6-9·6-10) | `BlockDistributionReportTest` | 실제 게임 생성기로 난이도별 10만 개를 뽑은 I 블럭 확률, 최대 오차, Normal 대비 배율 |
+| 2-18~2-20 (6-9·6-10) | `BlockDistributionReportTest` | 실제 게임 생성기로 난이도별 10만 개를 뽑은 블럭별 확률과 설정 확률의 차이, 요구사항 예시 가중치(다른 블럭 10일 때 I 12·8). 확률만 보려면 `--tests "*BlockDistributionReportTest"` |
 | 2-12 (6-7) | `InputPerformanceTest` | 초당 1·2·3회 반복 입력 반영 횟수 |
 | 2-13 (6-8) | `InputPerformanceTest`, `InputLatencyUiTest` | 입력 → 블럭 이동, 키 이벤트 → 게임 화면 다시 그리기 최대 지연 |
 | 8-24 | `P2pLocalhostLatencyTest` | 두 프로세스의 실제 P2P 게임 화면에서 키 입력 → 상대 화면 Canvas 그리기 → 응답 왕복(양방향, 회차별) |

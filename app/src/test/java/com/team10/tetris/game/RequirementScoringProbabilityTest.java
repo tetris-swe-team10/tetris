@@ -19,12 +19,18 @@ class RequirementScoringProbabilityTest {
         }
     }
 
-    @Test void actualIProbabilityIsTwentyPercentAboveOrBelowNormal() {
-        double[] expectedI = {1.2 / 7, 1.0 / 7, 0.8 / 7};
+    /** 요구사항 2-19·2-20(R2 p3·4): 다른 블록 가중치 10일 때 I는 Easy 12(20% 더)·Hard 8(20% 덜). 기대 확률은 구현과 따로 적는다. */
+    @Test void iWeightIsTwentyPercentAboveOrBelowOtherBlocksAsInRequirementExample() {
+        int[] expectedIWeight = {12, 10, 8};
+        double[] expectedI = {12.0 / 72, 10.0 / 70, 8.0 / 68};
         for (Difficulty difficulty : Difficulty.values()) {
             double expected = expectedI[difficulty.ordinal()];
             int total = 0;
-            for (TetrominoType type : TetrominoType.values()) total += difficulty.weight(type);
+            for (TetrominoType type : TetrominoType.values()) {
+                total += difficulty.weight(type);
+                if (type != TetrominoType.I) assertEquals(10, difficulty.weight(type), difficulty + " " + type);
+            }
+            assertEquals(expectedIWeight[difficulty.ordinal()], difficulty.weight(TetrominoType.I), difficulty + " I");
             assertEquals(expected, (double) difficulty.weight(TetrominoType.I) / total, 1e-12);
             var generator = new WeightedPieceGenerator(difficulty, new Random(20261128));
             int count = 0;
