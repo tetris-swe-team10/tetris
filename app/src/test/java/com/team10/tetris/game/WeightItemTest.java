@@ -201,6 +201,22 @@ class WeightItemTest {
         assertDrilledThrough(board);
     }
 
+    /** 파괴 중에 하드 드롭을 또 눌러도 60ms 파괴 타이머를 되돌리지 않는다(눌러서 파괴를 계속 늦추면 안 된다). */
+    @Test void repeatedHardDropWhileDrillingDoesNotResetTheDrillTimer() {
+        WeightPiece w = piece(0, 3);
+        GameEngine game = game(stacked(), w);
+        GameController controller = new GameController(game);
+        controller.handle(GameCommand.HARD_DROP); // 누른 높이(0행)에서 파괴 시작
+        assertTrue(game.isWeightDrilling());
+        controller.advance(DRILL - 1);
+        assertEquals(0, w.getRow(), "아직 한 칸을 파고들 시간이 안 됐다");
+        controller.handle(GameCommand.HARD_DROP); // 이미 파괴 중
+        controller.advance(1);
+        assertEquals(1, w.getRow(), "누적 60ms가 되는 순간 한 줄 내려간다");
+        for (int i = 0; i < 5; i++) { controller.advance(DRILL - 1); controller.handle(GameCommand.HARD_DROP); controller.advance(1); }
+        assertEquals(6, w.getRow(), "반복해서 눌러도 60ms마다 한 줄씩");
+    }
+
     @Test void pauseStopsBothMovementAndDrilling() {
         Board board = stacked();
         WeightPiece w = piece(14, 3);

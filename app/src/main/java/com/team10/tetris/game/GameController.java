@@ -20,7 +20,12 @@ public final class GameController {
             case RIGHT -> moved = engine.moveRight();
             case DOWN -> engine.moveDown();
             case ROTATE -> moved = engine.rotateClockwise();
-            case HARD_DROP -> { engine.hardDrop(); fallElapsedMs = 0; }
+            case HARD_DROP -> {
+                boolean drilling = engine.isWeightDrilling();
+                engine.hardDrop();
+                // 이미 파괴 중인 무게추에는 하드 드롭이 아무것도 하지 않으므로 파괴 타이머(60ms)도 그대로 둔다.
+                if (!drilling) fallElapsedMs = 0;
+            }
             case HOLD -> engine.hold();
         }
         if (engine.getState() != GameState.PLAYING || previous != engine.getCurrentBlock()) {
