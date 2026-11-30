@@ -26,7 +26,7 @@ public class GameEngine {
     /** 무게추 파괴 1칸 간격. 가장 빠른 자동 낙하(MIN_DROP_INTERVAL_MS)보다 빠르다. */
     public static final int WEIGHT_DRILL_INTERVAL_MS = 60;
     private static final int LINES_PER_SPEED_UP = 5;
-    private static final int LINES_PER_ITEM = 10;
+    public static final int LINES_PER_ITEM = 10;
     private final PenaltyController penalties = new PenaltyController();
     private final Board board;
     private final GameConfig config;
@@ -41,6 +41,22 @@ public class GameEngine {
     private GameItem demoRequestedItem;
 
     public boolean isItemDemoEnabled() { return demoMode && config.mode() == GameMode.ITEM; }
+    public boolean isDemoEnabled() { return demoMode; }
+
+    /** 시연용 완성 행을 만들고 실제 착지·줄 삭제 경로로 처리한다. */
+    public boolean requestDemoClear(int lines) {
+        if (!demoMode || state != GameState.PLAYING || (lines != 1 && lines != 4)) return false;
+        currentBlock = new Tetromino(TetrominoType.I, Board.HEIGHT - lines, 3);
+        if (lines == 4) currentBlock.rotateClockwise();
+        for (int row = Board.HEIGHT - lines; row < Board.HEIGHT; row++)
+            for (int col = 0; col < Board.WIDTH; col++) board.setCell(row, col, 1);
+        int[][] shape = currentBlock.getShape();
+        for (int row = 0; row < shape.length; row++)
+            for (int col = 0; col < shape[row].length; col++)
+                if (shape[row][col] != 0) board.setCell(currentBlock.getRow() + row, currentBlock.getCol() + col, 0);
+        resolveLanding();
+        return true;
+    }
     public String demoRequestedSymbol() { return demoRequestedItem == null ? "" : demoRequestedItem.symbol(); }
     public boolean requestDemoItem(int number) {
         if (!isItemDemoEnabled() || state != GameState.PLAYING) return false;

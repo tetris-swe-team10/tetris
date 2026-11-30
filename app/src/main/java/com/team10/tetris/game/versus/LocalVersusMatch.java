@@ -35,6 +35,15 @@ public final class LocalVersusMatch implements VersusMatch {
         checkResult();
     }
     public VersusConfig config() { return config; }
+    @Override
+    public boolean requestDemo(int shortcut) {
+        if (result != null || paused || !engines[0].isDemoEnabled()) return false;
+        if (shortcut == 6 || shortcut == 7) return engines[0].requestDemoClear(shortcut == 6 ? 1 : 4);
+        if (shortcut != 8 || config.rule() != VersusRule.TIME_LIMIT || remaining <= 10_000) return false;
+        remaining = 10_000;
+        return true;
+    }
+
     public void handle(PlayerSide player, GameCommand command) {
         if (result != null || paused) return;
         controllers[player.ordinal()].handle(command);

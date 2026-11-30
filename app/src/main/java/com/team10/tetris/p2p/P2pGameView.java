@@ -111,6 +111,7 @@ public final class P2pGameView extends BorderPane {
         this.match = Objects.requireNonNull(match);
         this.renderer = Objects.requireNonNull(renderer);
         this.settings = Objects.requireNonNull(settings);
+        match.configureDemo(settings.isDemoMode());
         this.onDisplayModeChanged = Objects.requireNonNull(onDisplayModeChanged);
         this.keys = settings.getKeyBindings();
         renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
@@ -449,6 +450,12 @@ public final class P2pGameView extends BorderPane {
             event.consume();
             return;
         }
+        boolean modified = event.isAltDown() || event.isControlDown() || event.isMetaDown() || event.isShiftDown();
+        if (match.requestDemo(GameKeyInput.demoShortcut(event.getCode(), modified))) {
+            redraw();
+            event.consume();
+            return;
+        }
         Optional<GameCommand> command = commandFor(event);
         if (command.isEmpty()) return;
         if (held.add(event.getCode())) {
@@ -507,6 +514,7 @@ public final class P2pGameView extends BorderPane {
         held.clear();
         repeatAfterMs.clear();
         keys = settings.getKeyBindings();
+        match.configureDemo(settings.isDemoMode());
         controls.setText(controlsText());
         renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
         redraw();

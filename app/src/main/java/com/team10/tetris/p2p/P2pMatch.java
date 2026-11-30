@@ -16,6 +16,7 @@ import com.team10.tetris.game.versus.VersusResult;
 import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.net.AttackMessage;
 import com.team10.tetris.net.BoardStateMessage;
+import com.team10.tetris.net.DemoTimeSkip;
 import com.team10.tetris.net.ConnectionChannel;
 import com.team10.tetris.net.ConnectionState;
 import com.team10.tetris.net.MatchResultMessage;
@@ -276,7 +277,33 @@ public final class P2pMatch {
                 VersusResult.Reason.TIME_UP));
     }
 
+    public void configureDemo(boolean enabled) {
+        engine.configureDemoItems(enabled, GameEngine.LINES_PER_ITEM);
+    }
+
+    public boolean requestDemo(int shortcut) {
+        if (!engine.isDemoEnabled() || result != null || timeExpired || engine.isGameOver()) return false;
+        if (shortcut == 6 || shortcut == 7) {
+            if (!engine.requestDemoClear(shortcut == 6 ? 1 : 4)) return false;
+            afterLocalChange();
+            return true;
+        }
+        if (shortcut != 8 || role != P2pRole.SERVER || config.rule() != VersusRule.TIME_LIMIT || remainingMs <= 10_000)
+            return false;
+        remainingMs = 10_000;
+        channel.send(new DemoTimeSkip());
+        return true;
+    }
+
     private void onMessage(NetMessage message) {
+        if (message instanceof DemoTimeSkip) {
+            if (role == P2pRole.CLIENT && engine.isDemoEnabled() && result == null
+                    && config.rule() == VersusRule.TIME_LIMIT && remainingMs > 10_000) {
+                remainingMs = 10_000;
+                onChange.run();
+            }
+            return;
+        }
         if (message instanceof BoardStateMessage board) {
             if (board.sequence() > opponentSequence) {
                 opponentSequence = board.sequence();

@@ -29,6 +29,8 @@ public interface VersusMatch {
     /** 끝났으면 결과, 진행 중이면 empty */
     Optional<VersusResult> result();
 
+    default boolean requestDemo(int shortcut) { return false; }
+
     void pause();
 
     void resume();

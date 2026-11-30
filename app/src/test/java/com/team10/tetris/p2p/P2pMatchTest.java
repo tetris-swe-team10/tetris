@@ -19,6 +19,7 @@ import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.net.AttackMessage;
 import com.team10.tetris.net.BoardStateMessage;
 import com.team10.tetris.net.ConnectionChannel;
+import com.team10.tetris.net.DemoTimeSkip;
 import com.team10.tetris.net.FakeConnectionChannel;
 import com.team10.tetris.net.LinkedFakeChannels;
 import com.team10.tetris.net.MatchResultMessage;
@@ -29,6 +30,29 @@ import com.team10.tetris.net.TopOutMessage;
 
 /** P2P 대전 진행: 보드 동기화, 공격, 서버 판정, 시간제한, 끊김. 연결된 가짜 채널로 양쪽을 함께 돌린다. */
 class P2pMatchTest {
+    @Test void onlyDemoHostCanAdvanceTimedMatchToTenSeconds() {
+        var timed = new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 60);
+        var hostChannel = new FakeConnectionChannel();
+        var clientChannel = new FakeConnectionChannel();
+        var host = new P2pMatch(hostChannel, P2pRole.SERVER, timed);
+        var client = new P2pMatch(clientChannel, P2pRole.CLIENT, timed);
+        host.install();
+        client.install();
+        assertFalse(host.requestDemo(8));
+        host.configureDemo(true);
+        assertFalse(client.requestDemo(8));
+        assertTrue(host.requestDemo(8));
+        var skip = hostChannel.sentMessages().stream()
+                .filter(DemoTimeSkip.class::isInstance).findFirst().orElseThrow();
+        clientChannel.receiveFromPeer(skip);
+        assertEquals(60_000, client.remainingTimeMs());
+        client.configureDemo(true);
+        clientChannel.receiveFromPeer(skip);
+        assertEquals(10_000, host.remainingTimeMs());
+        assertEquals(10_000, client.remainingTimeMs());
+        assertFalse(host.requestDemo(8));
+    }
+
     @Test void pendingLineAndAllClearPointsAreSettledBeforeBothFinalScores() {
         for (P2pRole role : P2pRole.values()) for (boolean allClear : new boolean[]{false, true}) {
             var timed = new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 1);
