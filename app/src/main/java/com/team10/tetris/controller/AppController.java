@@ -11,7 +11,10 @@ import com.team10.tetris.game.GameConfig;
 import com.team10.tetris.game.GameEngine;
 import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.GameMode;
+import com.team10.tetris.game.versus.AiLevel;
 import com.team10.tetris.game.versus.LocalVersusMatch;
+import com.team10.tetris.game.versus.PlayerSide;
+import com.team10.tetris.game.versus.VersusAi;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
 import com.team10.tetris.input.MenuKeyBindings;
@@ -152,14 +155,17 @@ public final class AppController {
     }
 
     private StartScreen createStartScreen() {
-        return new StartScreen(Map.of(
+        StartScreen[] self = new StartScreen[1];
+        self[0] = new StartScreen(Map.of(
                 StartMenuAction.START_GAME, this::showModeSelection,
                 StartMenuAction.LOCAL_VERSUS, this::showVersusSelection,
                 StartMenuAction.P2P_VERSUS, this::showP2pConnect,
+                StartMenuAction.AI_VERSUS, () -> self[0].openAiDialog(this::showAiVersus),
                 StartMenuAction.OPEN_SETTINGS, this::showSettingsScreen,
                 StartMenuAction.OPEN_SHOP, this::showShop,
                 StartMenuAction.OPEN_SCOREBOARD, this::showScoreboard,
                 StartMenuAction.EXIT, Platform::exit), MenuKeyBindings.defaults());
+        return self[0];
     }
 
     private void showStartMenu() {
@@ -255,6 +261,21 @@ public final class AppController {
         }, this::showStartMenu, settings.getDifficulty());
         showScreen(view);
         view.requestMenuFocus();
+    }
+
+    private void showAiVersus(AiLevel level) {
+        var config = VersusConfig.of(VersusRule.NORMAL, com.team10.tetris.game.Difficulty.NORMAL);
+        var renderer = new CanvasBoardRenderer();
+        renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
+        var view = new LocalVersusView(
+                new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
+                () -> showAiVersus(level), this::showStartMenu);
+        view.setAi(new VersusAi(PlayerSide.PLAYER2, level, new java.util.Random()));
+        view.setOnFinished(result -> menuMusic.pause());
+        view.setAttackVolume(settings::getAttackVolume);
+        view.setEffectVolume(settings::getEffectVolume);
+        view.setScreenShake(settings::isScreenShake);
+        showScreen(view);
     }
 
     private void showVersus(VersusConfig config) {
