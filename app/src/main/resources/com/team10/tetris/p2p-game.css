@@ -92,3 +92,8 @@
 .p2p-result-detail { -fx-text-fill: #b8a890; -fx-font-size: 14px; -fx-font-weight: bold; }
 .p2p-disconnect-title { -fx-text-fill: #e0755a; -fx-font-size: 40px; }
 .p2p-disconnect-line { -fx-text-fill: #f2e6d0; -fx-font-size: 16px; -fx-font-weight: bold; }
+
+/* 세로 시안(V3-P) */
+.p2p-portrait-score { -fx-text-fill: #f7ead0; -fx-font-size: 40px; }
+.p2p-portrait-dim { -fx-text-fill: #cdbba0; -fx-font-size: 13px; }
+.p2p-pending-count { -fx-text-fill: #f7ead0; -fx-font-size: 18px; }

@@ -107,6 +107,17 @@ public final class P2pGameView extends BorderPane {
     private boolean overlayShown;
     private DesignStage designStage;
     private Pane gameLayer, overlayPanel;
+    private boolean portrait, orientationApplied;
+    /** 가로 배치의 위치 기록. 세로 배치를 걷어낼 때 돌려놓는다. */
+    private final Map<Node, double[]> landscapeSpots = new java.util.LinkedHashMap<>();
+    private Label myNameRef, peerNameRef, noteRef;
+    private Region myFrameRef, peerFrameRef, myGaugeRef, peerGaugeRef;
+    private Pane nextPanelRef, holdPanelRef, centerPanelRef;
+    // 세로 시안(Final v2 V3-P)에서만 보이는 부품: 큰 점수·줄 수·방식 줄, 남은 시간, 받을 공격 그림 카드
+    private final Label portraitScore = new Label(), portraitSub = new Label(), portraitClock = new Label();
+    private final Label pendingCount = new Label();
+    private final Canvas pendingCanvas = new Canvas(120, 120);
+    private Pane pendingPanel;
     private boolean overlayIsDisconnect;
     private FinishClip finishClip;
 
@@ -209,6 +220,27 @@ public final class P2pGameView extends BorderPane {
         seenSentAttack = match.sentAttackSeq();
         seenReceivedAttack = match.receivedAttackSeq();
         if (chat != null) nodes.add(at(chat, 412, 506));
+        myNameRef = myName;
+        peerNameRef = peerName;
+        noteRef = note;
+        myFrameRef = myFrame;
+        peerFrameRef = peerFrame;
+        myGaugeRef = myGauge;
+        peerGaugeRef = peerGauge;
+        nextPanelRef = nextPanel;
+        holdPanelRef = holdPanel;
+        centerPanelRef = centerPanel;
+        nodes.add(pendingPanel = pendingCard());
+        pendingPanel.setVisible(false);
+        portraitScore.getStyleClass().add("p2p-portrait-score");
+        portraitScore.setStyle("-fx-font-family: '" + AppFonts.NUMERIC_FAMILY + "';");
+        portraitSub.getStyleClass().add("p2p-portrait-dim");
+        portraitClock.getStyleClass().add("p2p-portrait-dim");
+        for (Label label : new Label[] {portraitScore, portraitSub, portraitClock}) {
+            label.setVisible(false);
+            label.setMouseTransparent(true);
+            nodes.add(label);
+        }
 
         Region sky = new Region();
         sky.getStyleClass().add("p2p-sky");
@@ -238,8 +270,8 @@ public final class P2pGameView extends BorderPane {
         designStage = stage;
         setFinishClip(MediaFinishClip.loadIfPresent());
         setCenter(stage);
-        // 결과·끊김 창이 떠 있는 동안 창이 세로면 Final v2 I-P19(640×900)처럼 세로 시안 자리에 놓는다.
-        javafx.beans.value.ChangeListener<Number> reshape = (observable, before, after) -> positionOverlay();
+        // 창이 세로(너비 < 높이)로 바뀌면 Final v2 세로 시안(V3-P·I-P19, 640×900) 배치로 다시 놓는다.
+        javafx.beans.value.ChangeListener<Number> reshape = (observable, before, after) -> applyOrientation();
         widthProperty().addListener(reshape);
         heightProperty().addListener(reshape);
 
@@ -299,6 +331,116 @@ public final class P2pGameView extends BorderPane {
         center(level, 146);
         panel.getChildren().addAll(chip, clockCaption, clock, level);
         return at(panel, 420, 80);
+    }
+
+    /** 세로 시안의 「받을 공격」 카드: 제목, 「3 / 10줄」, 10×10 그림. */
+    private Pane pendingCard() {
+        Pane panel = panel(252, 177);
+        Label title = at(new Label("받을 공격"), 14, 12);
+        title.getStyleClass().add("p2p-caption-small");
+        pendingCount.getStyleClass().add("p2p-pending-count");
+        pendingCount.setStyle(DISPLAY_FONT);
+        pendingCount.setPrefWidth(120);
+        pendingCount.setAlignment(Pos.CENTER_RIGHT);
+        at(pendingCount, 118, 8);
+        at(pendingCanvas, 66, 40);
+        panel.getChildren().addAll(title, pendingCount, pendingCanvas);
+        return at(panel, 364, 270);
+    }
+
+    // ---- 가로(960×640)와 세로(Final v2 V3-P, 640×900) 배치 ----
+
+    /** 위쪽 왼쪽 모서리가 (x, y)에 오도록 배율을 주고 옮긴다(배율은 가운데 기준이라 보정). */
+    private static void spot(Node node, double x, double y, double scale, double width, double height) {
+        node.setScaleX(scale);
+        node.setScaleY(scale);
+        node.setLayoutX(x - width * (1 - scale) / 2);
+        node.setLayoutY(y - height * (1 - scale) / 2);
+    }
+
+    private void applyOrientation() {
+        boolean wantPortrait = getWidth() > 0 && getWidth() < getHeight();
+        if (orientationApplied && wantPortrait == portrait) return;
+        if (landscapeSpots.isEmpty()) {
+            List<Node> movable = new ArrayList<>(List.of(myNameRef, peerNameRef, scores[0], scores[1], myFrameRef,
+                    boards[0], peerFrameRef, boards[1], clearBanner, waitingOpponent, nextPanelRef, holdPanelRef,
+                    centerPanelRef, latencyChip, lagBox, lagWarning, controls, noteRef));
+            if (chat != null) movable.add(chat);
+            for (Node node : movable) landscapeSpots.put(node, new double[] {node.getLayoutX(), node.getLayoutY()});
+        }
+        orientationApplied = true;
+        portrait = wantPortrait;
+        double width = portrait ? 640 : 960, height = portrait ? 900 : 640;
+        designStage.setDesignSize(width, height);
+        overlay.setPrefSize(width, height);
+        menuLayer.setPrefSize(width, height);
+        if (menu != null) menu.setPrefSize(width, height);
+        // 먼저 가로 배치로 돌려 놓고, 세로이면 시안 자리로 옮긴다.
+        landscapeSpots.forEach((node, spot) -> {
+            node.setScaleX(1);
+            node.setScaleY(1);
+            node.relocate(spot[0], spot[1]);
+        });
+        size(myFrameRef, 260, 500);
+        size(peerFrameRef, 180, 340);
+        size(lagBox, 200, 96);
+        lagWarning.setWrapText(false);
+        lagWarning.setPrefWidth(Region.USE_COMPUTED_SIZE);
+        waitingOpponent.setPrefWidth(160);
+        controls.setWrapText(false);
+        controls.setPrefWidth(Region.USE_COMPUTED_SIZE);
+        centerPanelRef.setVisible(true);
+        myGaugeRef.setVisible(true);
+        peerGaugeRef.setVisible(true);
+        gaugeFill[0].setVisible(true);
+        gaugeFill[1].setVisible(true);
+        scores[0].setVisible(true);
+        pendingPanel.setVisible(false);
+        for (Label label : new Label[] {portraitScore, portraitSub, portraitClock}) label.setVisible(false);
+        if (portrait) layoutPortrait();
+        positionOverlay();
+        redraw();
+    }
+
+    /**
+     * 세로 시안(V3-P): 왼쪽에 큰 내 보드, 오른쪽 열에 NEXT·HOLD(HOLD 자리는 새 디자인 확정 전 임시), 받을 공격 카드, 상대 보드.
+     * 보드는 1.25배(300×600), 상대 보드는 0.95배다. 채팅이 있으면 아래에 592폭으로 놓는다.
+     */
+    private void layoutPortrait() {
+        at(myNameRef, 24, 14);
+        scores[0].setVisible(false);
+        centerPanelRef.setVisible(false);
+        for (Region hidden : new Region[] {myGaugeRef, peerGaugeRef, gaugeFill[0], gaugeFill[1]}) hidden.setVisible(false);
+        at(portraitScore, 24, 30);
+        at(portraitSub, 24, 78);
+        at(portraitClock, 250, 78);
+        for (Label label : new Label[] {portraitScore, portraitSub, portraitClock}) label.setVisible(true);
+        at(latencyChip, 516, 20);
+        size(lagBox, 252, 44);
+        at(lagBox, 364, 62);
+        lagWarning.setWrapText(true);
+        lagWarning.setPrefWidth(236);
+        at(lagWarning, 372, 66);
+        // 내 보드: 324×624 틀 안에 300×600 칸
+        size(myFrameRef, 324, 624);
+        at(myFrameRef, 24, 110);
+        spot(boards[0], 36, 122, 1.25, 240, 480);
+        spot(clearBanner, 36 + (300 - 240) / 2.0, 330, 1.0, 240, 40);
+        at(nextPanelRef, 364, 110);
+        at(holdPanelRef, 476, 110);
+        pendingPanel.setVisible(true);
+        // 상대 보드
+        at(peerNameRef, 364, 452);
+        at(scores[1], 364, 474);
+        spot(peerFrameRef, 364, 496, 0.95, 180, 340);
+        spot(boards[1], 364 + 10 * 0.95, 496 + 10 * 0.95, 0.95, 160, 320);
+        waitingOpponent.setPrefWidth(150);
+        at(waitingOpponent, 364 + 10 * 0.95 + 5, 560);
+        controls.setWrapText(true);
+        controls.setPrefWidth(560);
+        at(controls, 24, 880);
+        noteRef.setVisible(false);
+        if (chat != null) at(chat, 24, 744);
     }
 
     /** 승패가 정해진 순간 한 번만 결과를 전달한다(도전과제 기록용). */
@@ -467,7 +609,7 @@ public final class P2pGameView extends BorderPane {
         held.clear();
         repeatAfterMs.clear();
         menu = new P2pSettingsPane(settings, onDisplayModeChanged, this::closeMenu, this::forfeit);
-        menu.setPrefSize(960, 640);
+        menu.setPrefSize(portrait ? 640 : 960, portrait ? 900 : 640);
         menuLayer.getChildren().setAll(menu);
         menu.requestFocus();
     }
@@ -532,10 +674,12 @@ public final class P2pGameView extends BorderPane {
     /** 내가 보냈거나 받은 공격이 새로 생겼으면 연출과 효과음을 한 번 낸다. 같은 공격은 다시 내지 않는다. */
     private void showNewAttacks() {
         // 보드 캔버스가 놓인 자리를 그대로 쓴다(연출 층과 같은 시안 좌표). 레이아웃이 바뀌어도 빛줄기가 보드를 따라간다.
+        var mineBounds = boards[0].getBoundsInParent();
+        var theirBounds = boards[1].getBoundsInParent();
         javafx.geometry.Rectangle2D mine = new javafx.geometry.Rectangle2D(
-                boards[0].getLayoutX(), boards[0].getLayoutY(), boards[0].getWidth(), boards[0].getHeight());
+                mineBounds.getMinX(), mineBounds.getMinY(), mineBounds.getWidth(), mineBounds.getHeight());
         javafx.geometry.Rectangle2D theirs = new javafx.geometry.Rectangle2D(
-                boards[1].getLayoutX(), boards[1].getLayoutY(), boards[1].getWidth(), boards[1].getHeight());
+                theirBounds.getMinX(), theirBounds.getMinY(), theirBounds.getWidth(), theirBounds.getHeight());
         if (match.sentAttackSeq() != seenSentAttack) {
             seenSentAttack = match.sentAttackSeq();
             attackFx.fire(mine, theirs, match.sentAttackLines());
@@ -586,6 +730,19 @@ public final class P2pGameView extends BorderPane {
         renderer.drawNext(next, mine);
         renderer.drawHold(hold, mine);
         scores[0].setText(scoreText(mine));
+        renderer.drawPendingAttack(pendingCanvas, mine.pendingAttack());
+        // 비어 있는 칸도 희미한 틀로 보여 10×10 그림이라는 걸 알 수 있게 한다(시안의 빈 칸).
+        GraphicsContext pg = pendingCanvas.getGraphicsContext2D();
+        pg.setStroke(Color.web("#3a2f26"));
+        pg.setLineWidth(1);
+        for (int r = 0; r < AttackLines.MAX_PENDING_LINES; r++) {
+            for (int c = 0; c < 10; c++) pg.strokeRect(c * 12 + 0.5, r * 12 + 0.5, 10, 10);
+        }
+        pendingCount.setText(Math.min(AttackLines.MAX_PENDING_LINES, mine.pendingAttack().size()) + " / "
+                + AttackLines.MAX_PENDING_LINES + "줄");
+        portraitScore.setText(String.format("%06d", mine.score()));
+        portraitSub.setText(mine.totalClearedLines() + "줄 · " + match.config().rule().label() + " · "
+                + match.config().difficulty().toString().toUpperCase());
         setGauge(0, mine);
         match.opponentSnapshot().ifPresentOrElse(snapshot -> {
             detectTheirTetrisEffects(snapshot);
@@ -639,6 +796,7 @@ public final class P2pGameView extends BorderPane {
     private void drawClock() {
         if (match.waitingForResult()) {
             clockCaption.setText("결과 확인 중…");
+            portraitClock.setText("결과 확인 중…");
             return;
         }
         long remaining = match.remainingTimeMs();
@@ -650,6 +808,7 @@ public final class P2pGameView extends BorderPane {
             clockCaption.setText("남은 시간");
             clock.setText(String.format("%02d:%02d", seconds / 60, seconds % 60));
         }
+        portraitClock.setText(remaining < 0 ? "" : "남은 시간 " + clock.getText());
     }
 
     private void drawLatency() {
@@ -760,10 +919,7 @@ public final class P2pGameView extends BorderPane {
     private void positionOverlay() {
         if (overlayPanel == null) return;
         boolean portrait = getWidth() > 0 && getWidth() < getHeight();
-        double width = portrait ? 640 : 960, height = portrait ? 900 : 640;
-        designStage.setDesignSize(width, height);
-        overlay.setPrefSize(width, height);
-        gameLayer.setVisible(!portrait);
+        double width = portrait ? 640 : 960;
         double panelWidth = overlayPanel.getPrefWidth();
         at(overlayPanel, (width - panelWidth) / 2,
                 overlayIsDisconnect ? (portrait ? 300 : 170) : (portrait ? 220 : 100));
