@@ -40,6 +40,16 @@ public final class DesignStage extends Pane {
         return layer;
     }
 
+    /** 화면 밖에서 진입하는 연출이 시안 바깥 여백에 보이지 않도록 자른다. */
+    public Pane clippedLayer(Node... children) {
+        Pane layer = layer(children);
+        var clip = new javafx.scene.shape.Rectangle();
+        clip.widthProperty().bind(layer.widthProperty());
+        clip.heightProperty().bind(layer.heightProperty());
+        layer.setClip(clip);
+        return layer;
+    }
+
     /** 시안 크기를 바꾼다(가로↔세로 배치). 이미 만든 층도 새 크기로 맞춘다. */
     public void setDesignSize(double width, double height) {
         designWidth = width;

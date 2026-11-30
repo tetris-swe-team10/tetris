@@ -34,6 +34,7 @@ public final class SettingsPanel extends VBox {
     private final Runnable onScoreReset;
     private final Runnable onKeyChangeRequested;
     private final Label persistenceStatus = new Label();
+    private SettingsData savedSettings;
 
     public SettingsPanel(
             GameSettings settings,
@@ -62,6 +63,7 @@ public final class SettingsPanel extends VBox {
         this.p2pGame = p2pGame;
         this.inGame = inGame;
         this.settings = Objects.requireNonNull(settings);
+        savedSettings = settings.snapshot();
         this.onDisplayModeChanged = Objects.requireNonNull(onDisplayModeChanged);
         this.onScoreReset = Objects.requireNonNull(onScoreReset);
         this.onKeyChangeRequested = onKeyChangeRequested;
@@ -92,7 +94,7 @@ public final class SettingsPanel extends VBox {
                             "색맹 모드",
                             "색상 외에도 블록을 쉽게 구분할 수 있도록 표시합니다.",
                             settings.isColorBlindMode(),
-                            settings::setColorBlindMode));
+                            settings::previewColorBlindMode));
             return;
         }
         VBox demoItems = createDemoItemSection();
@@ -106,7 +108,7 @@ public final class SettingsPanel extends VBox {
                         "색맹 모드",
                         "색상 외에도 블록을 쉽게 구분할 수 있도록 표시합니다.",
                         settings.isColorBlindMode(),
-                        settings::setColorBlindMode),
+                        settings::previewColorBlindMode),
                 createToggleSection(
                         "화면 흔들림",
                         "1인 게임에서 블록이 내려앉거나 줄이 지워질 때 화면을 위아래로 흔듭니다.",
@@ -122,11 +124,11 @@ public final class SettingsPanel extends VBox {
                         }),
                 demoItems,
                 createVolumeSection("배경음 음량", "메뉴와 게임 배경음의 크기입니다.",
-                        settings.getBgmVolume(), settings::setBgmVolume),
+                        settings.getBgmVolume(), value -> settings.setBgmVolume(value, false)),
                 createVolumeSection("착지음 음량", "블록이 내려앉을 때 나는 효과음의 크기입니다.",
-                        settings.getEffectVolume(), settings::setEffectVolume),
+                        settings.getEffectVolume(), value -> settings.setEffectVolume(value, false)),
                 createVolumeSection("공격음 음량", "공격을 보내거나 받을 때 나는 효과음의 크기입니다.",
-                        settings.getAttackVolume(), settings::setAttackVolume),
+                        settings.getAttackVolume(), value -> settings.setAttackVolume(value, false)),
                 createNicknameSection(),
                 createScoreSection());
 
@@ -181,7 +183,7 @@ public final class SettingsPanel extends VBox {
 
     /** 음량: 0~100을 5 단위로 움직이는 슬라이더와 현재 값. 마우스로 끌거나 ←→로 5씩 바꾼다. */
     private VBox createVolumeSection(String title, String description, int current,
-            java.util.function.BiConsumer<Integer, Boolean> onChanged) {
+            java.util.function.IntConsumer onChanged) {
         VBox text = createSection(title, description);
         Slider slider = new Slider(0, 100, current);
         slider.getStyleClass().add("volume-slider");
@@ -195,14 +197,11 @@ public final class SettingsPanel extends VBox {
         value.getStyleClass().add("settings-section-title");
         value.setMinWidth(56);
         value.setAlignment(Pos.CENTER_RIGHT);
-        // 끄는 동안은 값만 바꾸고(배경음은 바로 들린다), 놓았을 때 한 번만 파일에 쓴다. 키보드 조작은 한 칸마다 저장한다.
+        // 미리 듣기는 즉시 반영하되 파일 저장은 설정 저장 버튼에서만 한다.
         slider.valueProperty().addListener((observable, before, after) -> {
             int volume = (int) Math.round(after.doubleValue());
             value.setText(volumeText(volume));
-            if (volume != (int) Math.round(before.doubleValue())) onChanged.accept(volume, !slider.isValueChanging());
-        });
-        slider.valueChangingProperty().addListener((observable, was, changing) -> {
-            if (!changing) onChanged.accept((int) Math.round(slider.getValue()), true);
+            if (volume != (int) Math.round(before.doubleValue())) onChanged.accept(volume);
         });
         HBox control = new HBox(12, slider, value);
         control.setAlignment(Pos.CENTER_RIGHT);
@@ -288,7 +287,7 @@ public final class SettingsPanel extends VBox {
             dialog.showAndWait().ifPresent(keys -> {
                 settings.setKeyBindings(keys);
                 ((Label) section.getChildren().get(1)).setText(keys.description());
-                persistenceStatus.setText("키를 변경했습니다. 재실행 후에도 유지하려면 설정 저장을 눌러 주세요.");
+                persistenceStatus.setText("키를 변경했습니다. 적용하려면 설정 저장을 눌러 주세요.");
             });
             changeButton.requestFocus();
         });
@@ -326,11 +325,15 @@ public final class SettingsPanel extends VBox {
 
     /** 화면 하단: 복귀 버튼은 왼쪽, 저장·초기화는 오른쪽에 배치한다. */
     public HBox createFooter(Button... navigationButtons) {
+        for (Button button : navigationButtons)
+            button.addEventFilter(javafx.event.ActionEvent.ACTION, event -> discardChanges());
         Button save = new Button("설정 저장");
         save.setId("save-settings"); save.getStyleClass().add("primary-button");
         save.setOnAction(event -> {
             try {
-                settings.save(); persistenceStatus.setText("설정을 저장했습니다.");
+                settings.save();
+                savedSettings = settings.snapshot();
+                persistenceStatus.setText("설정을 저장했습니다.");
             } catch (java.io.IOException exception) {
                 persistenceStatus.setText("설정을 저장하지 못했습니다. 저장 위치와 권한을 확인해 주세요.");
             }
@@ -340,6 +343,7 @@ public final class SettingsPanel extends VBox {
         reset.setOnAction(event -> {
             try {
                 settings.resetDefaults();
+                savedSettings = settings.snapshot();
                 onDisplayModeChanged.accept(settings.getDisplayMode());
                 persistenceStatus.setText("기본 설정을 복원하고 저장했습니다. 점수 기록은 유지됩니다.");
                 rebuild();
@@ -367,6 +371,13 @@ public final class SettingsPanel extends VBox {
 
 
         return actions;
+    }
+
+    /** 마지막 저장 이후의 변경만 되돌리고 저장한 값은 유지한다. */
+    public void discardChanges() {
+        DisplayMode before = settings.getDisplayMode();
+        settings.restore(savedSettings);
+        if (before != savedSettings.displayMode()) onDisplayModeChanged.accept(savedSettings.displayMode());
     }
 
     /** 게스트 닉네임: 현재 이름을 보여 주고 「변경」으로 창을 연다. */

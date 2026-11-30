@@ -75,6 +75,7 @@ public final class P2pGameView extends BorderPane {
     private java.util.function.BooleanSupplier screenShake = () -> true;
     private int theirSeenCleared = -1;
     private int seenLandings = -1, seenCleared = -1;
+    private final com.team10.tetris.ui.CharacterCutIn character = new com.team10.tetris.ui.CharacterCutIn(null);
     private final com.team10.tetris.ui.AttackFx attackFx = new com.team10.tetris.ui.AttackFx();
     private int seenSentAttack, seenReceivedAttack;
     private java.util.function.IntSupplier attackVolume = () -> 100;
@@ -263,6 +264,10 @@ public final class P2pGameView extends BorderPane {
         stage.fullBleed(wall);
         stage.fullBleed(dim);
         gameLayer = stage.layer(nodes.toArray(new Node[0]));
+        character.layoutForBattle(false);
+        character.setVolumeSupplier(() -> effectVolume.getAsInt());
+        if (settings != null) setCharacterSkin(com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
+        stage.clippedLayer(character).setMouseTransparent(true);
         stage.fullBleed(overlayDim);
         // 맨 위 층이 빈 곳에서 마우스를 가로채면 아래 채팅 버튼(끄기·이모티콘·보내기)을 누를 수 없다.
         stage.layer(overlay).setPickOnBounds(false);
@@ -297,6 +302,7 @@ public final class P2pGameView extends BorderPane {
             repeatAfterMs.clear();
             if (scene == null) {
                 timer.stop();
+                character.dismiss();
             } else {
                 timer.start();
                 requestFocus();
@@ -582,6 +588,7 @@ public final class P2pGameView extends BorderPane {
 
     /** 한 프레임: 경과 시간 진행과 누르고 있는 키 반복. */
     void advanceFrame(int elapsedMs) {
+        character.advance(elapsedMs);
         match.advance(elapsedMs);
         shake.advance(elapsedMs);
         glow.advance(elapsedMs);
@@ -617,6 +624,7 @@ public final class P2pGameView extends BorderPane {
     /** 설정 창을 닫고, 창에서 바꾼 조작 키·색맹 모드를 바로 적용한다. */
     void closeMenu() {
         if (menu == null) return;
+        menu.discardChanges();
         menuLayer.getChildren().clear();
         menu = null;
         held.clear();
@@ -665,6 +673,8 @@ public final class P2pGameView extends BorderPane {
     public void setEffectVolume(java.util.function.IntSupplier effectVolume) {
         this.effectVolume = Objects.requireNonNull(effectVolume);
     }
+
+    public void setCharacterSkin(com.team10.tetris.shop.Skin skin) { character.useImage(skin.characterImage()); }
 
     /** 공격음 음량(0~100)을 알려 주는 곳. 설정과 연결한다. 기본은 100. */
     public void setAttackVolume(java.util.function.IntSupplier attackVolume) {
@@ -720,6 +730,8 @@ public final class P2pGameView extends BorderPane {
     /** 현재 상태로 다시 그린다. */
     public void redraw() {
         GameSnapshot mine = match.mySnapshot();
+        if (match.result().isEmpty()) character.observeCleared(mine.totalClearedLines());
+        else character.dismiss();
         myNameLabel.setText(playerName(true));
         peerNameLabel.setText(playerName(false));
         showNewAttacks();

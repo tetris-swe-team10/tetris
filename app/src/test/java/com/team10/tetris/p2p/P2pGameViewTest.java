@@ -208,6 +208,8 @@ class P2pGameViewTest {
             P2pMatch match = new P2pMatch(link.server(), P2pRole.SERVER, config, engine);
             match.install();
             P2pGameView view = new P2pGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+            view.setEffectVolume(() -> 0);
+            view.setCharacterSkin(com.team10.tetris.shop.SkinCatalog.find("annie").orElseThrow());
             new Scene(view, 960, 640);
             view.applyCss();
             view.layout();
@@ -227,6 +229,18 @@ class P2pGameViewTest {
             engine.advanceClear(com.team10.tetris.game.GameEngine.LINE_CLEAR_DURATION_MS);
             view.redraw();
             assertInstanceOf(javafx.scene.effect.Glow.class, mine.getEffect(), "4줄이 사라지면 빛난다");
+            var character = (com.team10.tetris.ui.CharacterCutIn) view.lookup("#four-line-character");
+            assertTrue(character.isVisible());
+            assertTrue(character.getImage().getUrl().endsWith("annie.png"));
+            var clip = (javafx.scene.shape.Rectangle)character.getParent().getClip();
+            assertNotNull(clip, "대전 캐릭터도 시안 영역 밖으로 나오지 않는다");
+            assertEquals(960, clip.getWidth());
+            assertEquals(640, clip.getHeight());
+            character.advance(350);
+            view.redraw();
+            assertEquals(0, character.getTranslateX(), 1e-9, "같은 기록을 다시 그려도 재발동하지 않는다");
+            view.getScene().setRoot(new javafx.scene.layout.Pane());
+            assertFalse(character.isVisible(), "대기실로 나가면 연출을 종료한다");
         });
     }
 
@@ -242,6 +256,8 @@ class P2pGameViewTest {
             P2pMatch peer = new P2pMatch(link.client(), P2pRole.CLIENT, config, theirEngine);
             peer.install();
             P2pGameView view = new P2pGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+            view.setCharacterSkin(com.team10.tetris.shop.SkinCatalog.find("levi").orElseThrow());
+            view.setEffectVolume(() -> 0);
             new Scene(view, 960, 640);
             view.applyCss();
             view.layout();
@@ -268,6 +284,7 @@ class P2pGameViewTest {
             view.redraw();
             assertInstanceOf(javafx.scene.effect.Glow.class, theirs.getEffect(), "상대 4줄이 사라지면 상대 보드가 빛난다");
             assertNull(mine.getEffect());
+            assertFalse(view.lookup("#four-line-character").isVisible(), "상대 4줄에는 내 캐릭터가 나오지 않는다");
         });
     }
 
@@ -605,11 +622,12 @@ class P2pGameViewTest {
                 assertEquals(client.mySnapshot().currentBlock().row(),
                         server.opponentSnapshot().orElseThrow().currentBlock().row(), "상대 화면도 진행");
 
-                // 창에서 키를 바꾸면 닫은 뒤 바로 그 키로 조작한다.
+                // 창에서 키를 바꾸고 저장하면 닫은 뒤 그 키로 조작한다.
                 settings.setKeyBindings(new GameKeyBindings(java.util.Map.of(
                         GameCommand.LEFT, KeyCode.A, GameCommand.RIGHT, KeyCode.D,
                         GameCommand.ROTATE, KeyCode.W, GameCommand.DOWN, KeyCode.S,
                         GameCommand.HARD_DROP, KeyCode.SPACE, GameCommand.HOLD, KeyCode.C))); // demo-main은 6개 키
+                button(view, "save-settings").fire();
                 press(scene, KeyCode.ESCAPE);
                 assertFalse(view.menuOpen(), "ESC로 닫기");
                 int before = client.mySnapshot().currentBlock().col();
