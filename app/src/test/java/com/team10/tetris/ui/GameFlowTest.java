@@ -210,6 +210,10 @@ class GameFlowTest {
         assertEquals(expected, status.getText());
         assertEquals(AppFonts.NUMERIC_FAMILY, status.getFont().getFamily());
         assertEquals(18, status.getFont().getSize());
+        var fullText = new javafx.scene.text.Text(expected);
+        fullText.setFont(status.getFont());
+        assertTrue(status.getWidth() >= Math.floor(fullText.getLayoutBounds().getWidth()),
+                "상태 문구 전체가 한 줄에 들어가야 한다");
         assertTrue(status.localToScene(status.getLayoutBounds()).getMinY()
                 > result.localToScene(result.getLayoutBounds()).getMaxY());
     }

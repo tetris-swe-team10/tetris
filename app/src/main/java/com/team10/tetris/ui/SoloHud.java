@@ -161,10 +161,10 @@ final class SoloHud {
         settingsButton.setId("solo-pause");
         place(hud, settingsButton, 821, 166, 426, 424);
         var resultStatus = new javafx.scene.layout.VBox(6, resultButton, statusLabel);
-        resultStatus.setAlignment(javafx.geometry.Pos.TOP_CENTER);
-        resultStatus.setPrefWidth(110);
+        resultStatus.setAlignment(javafx.geometry.Pos.TOP_RIGHT);
+        resultStatus.setPrefWidth(150);
         statusLabel.setId("solo-game-status");
-        place(hud, resultStatus, 42.5, items == null ? 280 : 354, 529.5, 426);
+        place(hud, resultStatus, -3, items == null ? 280 : 354, 484, 426);
         place(hud, clearBanner, 340, 200, 33, 270);
         if (items != null) {
             place(hud, items.progress(), 48, 270, 426, 474);
