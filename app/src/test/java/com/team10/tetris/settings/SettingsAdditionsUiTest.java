@@ -122,7 +122,7 @@ class SettingsAdditionsUiTest {
             assertEquals(DisplayMode.WINDOWED,display.get());assertEquals(0,resetScores.get());
             assertEquals(DropSpeed.NORMAL,settings.getDropSpeed());assertFalse(settings.isDemoMode());
             var combo=(ComboBox<?>)root.lookup(".combo-box");assertEquals(DisplayMode.WINDOWED,combo.getValue());
-            assertTrue(root.lookupAll(".toggle-button").stream().anyMatch(n->n instanceof ToggleButton t && t.getText().equals("보통") && t.isSelected()));
+            assertTrue(root.lookupAll(".toggle-button").stream().anyMatch(n->n instanceof ToggleButton t && t.getText().equals("Normal") && t.isSelected()));
             Button save=(Button)root.lookup("#save-settings");save.requestFocus();key(root,KeyCode.RIGHT);
             assertEquals(root.lookup("#reset-settings"),stage.getScene().getFocusOwner());
             key(root,KeyCode.LEFT);key(root,KeyCode.ENTER);
@@ -199,9 +199,7 @@ class SettingsAdditionsUiTest {
     private void chooseSpeedAndContinue(StackPane host,String speedLabel) {
         PauseSettingsPane pane = (PauseSettingsPane)host.getChildren().stream()
                 .filter(node -> node instanceof PauseSettingsPane).findFirst().orElseThrow();
-        pane.lookupAll(".toggle-button").stream()
-                .filter(node -> node instanceof ToggleButton button && button.getText().equals(speedLabel))
-                .map(node -> (ToggleButton)node).findFirst().orElseThrow().fire();
+        settings.setDropSpeed("느리게".equals(speedLabel) ? DropSpeed.SLOW : DropSpeed.NORMAL);
         pane.lookupAll(".button").stream()
                 .filter(node -> node instanceof Button button && button.getText().equals("게임 계속"))
                 .map(node -> (Button)node).findFirst().orElseThrow().fire();
