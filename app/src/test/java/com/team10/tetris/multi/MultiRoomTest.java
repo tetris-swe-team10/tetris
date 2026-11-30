@@ -28,6 +28,24 @@ class MultiRoomTest {
 
     private static final long HOST_KEY = 42;
 
+    @Test void onlyHostCanSkipTimedRoomAndDeadlineStillCollectsFinalScores() {
+        var players = readyRoom(2);
+        players.get(0).send(new SelectConfig(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.NORMAL)));
+        players.get(1).send(new SetReady(true));
+        players.get(2).send(new SetReady(true));
+        players.get(0).send(new StartRequest());
+        players.get(1).send(new com.team10.tetris.net.DemoTimeSkip());
+        assertTrue(players.get(0).all(com.team10.tetris.net.DemoTimeSkip.class).isEmpty());
+        players.get(0).send(new com.team10.tetris.net.DemoTimeSkip());
+        for (var player : players) assertEquals(1, player.all(com.team10.tetris.net.DemoTimeSkip.class).size());
+        room.advance(9_999);
+        assertTrue(players.get(0).all(CollectFinalScores.class).isEmpty());
+        room.advance(1);
+        for (var player : players) assertEquals(1, player.all(CollectFinalScores.class).size());
+        players.get(0).send(new com.team10.tetris.net.DemoTimeSkip());
+        assertEquals(1, players.get(0).all(com.team10.tetris.net.DemoTimeSkip.class).size());
+    }
+
     /** 방에 붙은 참가자 하나(가짜 채널의 참가자 쪽). */
     private static final class Player {
         final ConnectionChannel channel;

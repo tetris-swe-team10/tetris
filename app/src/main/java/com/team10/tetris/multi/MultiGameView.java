@@ -560,6 +560,10 @@ public final class MultiGameView extends BorderPane {
         return false;
     }
 
+    private java.util.function.BooleanSupplier demoMode = () -> false;
+
+    public void setDemoMode(java.util.function.BooleanSupplier enabled) { demoMode = Objects.requireNonNull(enabled); }
+
     private void onKeyPressed(KeyEvent event) {
         if (chat != null && !match.finished() && handleChatKey(event)) return;
         if (match.finished()) {
@@ -569,6 +573,9 @@ public final class MultiGameView extends BorderPane {
             }
             return;
         }
+        match.configureDemo(demoMode.getAsBoolean());
+        int demo = GameKeyInput.demoShortcut(event.getCode(), event.isAltDown() || event.isControlDown() || event.isMetaDown() || event.isShiftDown());
+        if (demo != 0 && match.requestDemo(demo)) { redraw(); event.consume(); return; }
         Optional<GameCommand> command = commandFor(event);
         if (command.isEmpty()) return;
         if (held.add(event.getCode())) {

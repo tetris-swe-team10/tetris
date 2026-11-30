@@ -20,6 +20,12 @@ public final class MultiGameScreenLauncher implements MultiGameLauncher {
     private final Consumer<Parent> showScreen;
     private final GameKeyBindings keys;
     private final boolean colorBlind;
+    private java.util.function.BooleanSupplier demoMode = () -> false;
+
+    public MultiGameScreenLauncher withDemoMode(java.util.function.BooleanSupplier enabled) {
+        demoMode = Objects.requireNonNull(enabled);
+        return this;
+    }
     private java.util.function.IntSupplier effectVolume = () -> 100;
     private com.team10.tetris.chat.ChatFeed chat;
     private java.util.function.Supplier<com.team10.tetris.shop.Skin> skin = () -> com.team10.tetris.shop.SkinCatalog.DEFAULT;
@@ -54,6 +60,7 @@ public final class MultiGameScreenLauncher implements MultiGameLauncher {
         CanvasBoardRenderer renderer = new CanvasBoardRenderer();
         renderer.setPalette(BlockPalette.of(colorBlind));
         MultiGameView view = new MultiGameView(match, renderer, keys, exit::returnToLobby, exit::leave, chat);
+        view.setDemoMode(demoMode);
         view.setEffectVolume(effectVolume);
         view.setCharacterSkin(skin.get());
         showScreen.accept(view);

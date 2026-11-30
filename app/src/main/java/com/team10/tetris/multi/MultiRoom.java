@@ -209,6 +209,12 @@ public final class MultiRoom {
                 for (Seat other : seats.values()) other.ready = false;
                 broadcastRoster();
             }
+        } else if (message instanceof com.team10.tetris.net.DemoTimeSkip) {
+            if (seat.host && match != null && !match.finalizing && match.alive.contains(seat.id)
+                    && config.rule() == VersusRule.TIME_LIMIT && match.remainingMs > 10_000) {
+                match.remainingMs = 10_000;
+                broadcast(new com.team10.tetris.net.DemoTimeSkip());
+            }
         } else if (message instanceof StartRequest) {
             if (match == null && seat.host && canStart()) startMatch();
         } else if (message instanceof BoardStateMessage board) {

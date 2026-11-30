@@ -141,6 +141,9 @@ public final class LocalVersusView extends BorderPane {
                 if (!actions.isEmpty() && BattleDesign.navigate(actions, e.getCode(), getScene())) e.consume();
                 return;
             }
+            int demo = com.team10.tetris.input.GameKeyInput.demoShortcut(e.getCode(),
+                    e.isAltDown() || e.isControlDown() || e.isMetaDown() || e.isShiftDown());
+            if (demo != 0 && match.requestDemo(demo)) { redraw(); e.consume(); return; }
             var input=this.keys.inputFor(e.getCode());
             if(input.isPresent()) {
                 var action=input.get();

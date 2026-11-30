@@ -26,7 +26,7 @@ final class SoloItemHud {
     private final Label penalty = text("", "v13-penalty", 0, 0);
 
     SoloItemHud() {
-        demo.setTooltip(new javafx.scene.control.Tooltip("1 작은 폭탄 · 2 암전 · 3 회전 잠금 · 4 무게추 · 5 줄 삭제"));
+        demo.setTooltip(new javafx.scene.control.Tooltip("1 작은 폭탄 · 2 암전 · 3 회전 잠금 · 4 무게추 · 5 줄 삭제 · 6 한 줄 · 7 네 줄 시연"));
         progress.setId("solo-item-progress");
         meter.getStyleClass().add("solo-item-meter");
         card.getStyleClass().add("solo-preview-card");

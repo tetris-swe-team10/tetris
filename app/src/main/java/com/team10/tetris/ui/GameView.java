@@ -132,6 +132,13 @@ public class GameView extends BorderPane {
                 return;
             }
             boolean modifierDown = event.isAltDown() || event.isControlDown() || event.isMetaDown() || event.isShiftDown();
+            int shortcut = GameKeyInput.demoShortcut(event.getCode(), modifierDown);
+            if (engine.isDemoEnabled() && (shortcut == 6 || shortcut == 7)) {
+                engine.requestDemoClear(shortcut == 6 ? 1 : 4);
+                redraw();
+                event.consume();
+                return;
+            }
             var bindings = gameSettings == null ? GameKeyBindings.defaults() : gameSettings.getKeyBindings();
             var action = GameKeyInput.resolve(event.getCode(), modifierDown, bindings, engine.isItemDemoEnabled());
             if (action.isEmpty()) return;

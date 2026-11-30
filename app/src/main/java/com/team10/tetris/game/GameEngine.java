@@ -49,6 +49,23 @@ public class GameEngine {
     public int getLinesUntilNextItem() { return pendingItems > 0 ? 0 : itemLineInterval - itemProgress; }
 
     public boolean isItemDemoEnabled() { return demoMode && config.mode() == GameMode.ITEM; }
+    public boolean isDemoEnabled() { return demoMode; }
+
+    /** 시연용 완성 행을 만들고 실제 착지·줄 삭제 경로로 처리한다. */
+    public boolean requestDemoClear(int lines) {
+        if (!demoMode || state != GameState.PLAYING || (lines != 1 && lines != 4)) return false;
+        currentBlock = new Tetromino(TetrominoType.I, Board.HEIGHT - lines, 3);
+        if (lines == 4) currentBlock.rotateClockwise();
+        for (int row = Board.HEIGHT - lines; row < Board.HEIGHT; row++)
+            for (int col = 0; col < Board.WIDTH; col++) board.setCell(row, col, 1);
+        int[][] shape = currentBlock.getShape();
+        for (int row = 0; row < shape.length; row++)
+            for (int col = 0; col < shape[row].length; col++)
+                if (shape[row][col] != 0) board.setCell(currentBlock.getRow() + row, currentBlock.getCol() + col, 0);
+        lastMoveRotation = false;
+        resolveLanding();
+        return true;
+    }
     public String demoRequestedSymbol() { return demoRequestedItem == null ? "" : demoRequestedItem.symbol(); }
     public boolean requestDemoItem(int number) {
         if (!isItemDemoEnabled() || state != GameState.PLAYING) return false;
