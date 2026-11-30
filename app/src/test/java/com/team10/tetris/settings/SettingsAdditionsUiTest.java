@@ -219,6 +219,31 @@ class SettingsAdditionsUiTest {
             assertEquals(javafx.scene.input.KeyCombination.NO_MATCH, stage.getFullScreenExitKeyCombination());
         });
     }
+    @Test void portraitWindowFitsTheScreenAndStaysPortraitWhenStretchedWide() throws Exception {
+        fx(() -> {
+            settings.setDisplayMode(DisplayMode.PORTRAIT);
+            new com.team10.tetris.controller.AppController(stage, settings,
+                    new com.team10.tetris.score.ScoreboardManager(temp.resolve("scores-p.tsv"))).start();
+            var area = javafx.stage.Screen.getPrimary().getVisualBounds();
+            assertTrue(stage.getHeight() <= area.getHeight() + 1, "세로 창은 화면 작업 영역보다 낮다: " + stage.getHeight() + " / " + area.getHeight());
+            stage.setWidth(1400); stage.setHeight(800); // 최대화처럼 가로로 넓은 창
+        });
+        Thread.sleep(800);
+        fx(() -> {
+            try {
+                var root = stage.getScene().getRoot();
+                assertInstanceOf(com.team10.tetris.ui.PortraitFrame.class, root, "세로 모드 화면은 세로 틀 안에 있다");
+                root.applyCss(); root.layout();
+                var content = ((com.team10.tetris.ui.PortraitFrame) root).content();
+                assertTrue(stage.getScene().getWidth() > stage.getScene().getHeight(), "최대화한 창은 가로로 넓다: " + stage.getScene().getWidth() + "x" + stage.getScene().getHeight() + " stage " + stage.getWidth() + "x" + stage.getHeight());
+                assertTrue(content.getWidth() < content.getHeight(), "그래도 화면은 세로 모양이다: " + content.getWidth() + "×" + content.getHeight());
+                assertEquals(com.team10.tetris.ui.PortraitFrame.RATIO, content.getWidth() / content.getHeight(), 0.01);
+                assertTrue(content.getLayoutX() > 0, "가운데에 놓인다");
+            } finally {
+                stage.setMaximized(false);
+            }
+        });
+    }
     private static void capture(Scene scene, String name) {
         try {
             scene.getRoot().applyCss(); scene.getRoot().layout();
