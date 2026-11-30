@@ -22,7 +22,9 @@ import java.util.TreeSet;
 public class GameEngine {
     public static final int INITIAL_DROP_INTERVAL_MS = 1000;
     public static final int LINE_CLEAR_DURATION_MS = 300;
-    private static final int MIN_DROP_INTERVAL_MS = 200;
+    public static final int MIN_DROP_INTERVAL_MS = 200;
+    /** 무게추 파괴 1칸 간격. 가장 빠른 자동 낙하(MIN_DROP_INTERVAL_MS)보다 빠르다. */
+    public static final int WEIGHT_DRILL_INTERVAL_MS = 60;
     private static final int LINES_PER_SPEED_UP = 5;
     private static final int LINES_PER_ITEM = 10;
     private final PenaltyController penalties = new PenaltyController();
@@ -200,9 +202,8 @@ public class GameEngine {
     public boolean moveDown() {
         if (state != GameState.PLAYING) return false;
         if (currentBlock instanceof WeightPiece weight) {
-            if (!weight.isAnchored()) return fallWeight(weight);
-            while (state == GameState.PLAYING && currentBlock == weight) drillOneRow(weight);
-            return false;
+            // 파괴는 tick()이 일정 간격으로 한 칸씩 진행한다. 아래 키로 건너뛰지 않는다.
+            return !weight.isAnchored() && fallWeight(weight);
         }
         currentBlock.moveDown();
         if (board.canPlace(currentBlock)) {
@@ -221,10 +222,13 @@ public class GameEngine {
             return true;
         }
         weight.move(-1, 0);
-        penalties.finishActive(); // 일반 블록의 착지처럼 진행 중인 암전을 끝낸다.
-        weight.anchor();
+        anchorWeight(weight);
         if (weight.bottomRow() == Board.HEIGHT - 1) finishWeight();
         return false;
+    }
+    private void anchorWeight(WeightPiece weight) {
+        penalties.finishActive(); // 일반 블록의 착지처럼 진행 중인 암전을 끝낸다.
+        weight.anchor();
     }
     /** 파괴 중 한 칸: 내려간 자리와 겹치는 칸만 지운다. 점수·줄 수·압축 없음. */
     private void drillOneRow(WeightPiece weight) {
@@ -410,13 +414,19 @@ public class GameEngine {
     }
     public int hardDrop() {
         if (state != GameState.PLAYING) return 0;
+        // 무게추 하드 드롭: 누른 높이에서 바로 파괴를 시작한다(낙하 점수 없음).
+        if (currentBlock instanceof WeightPiece weight) {
+            if (!weight.isAnchored()) anchorWeight(weight);
+            return 0;
+        }
         int droppedRows = 0;
         while (moveDown()) droppedRows++;
-        // 무게추가 이번 하드 드롭으로 막 닿았다면 남은 파괴도 바닥까지 진행한다.
-        if (currentBlock instanceof WeightPiece weight && weight.isAnchored()) moveDown();
         return droppedRows;
     }
 
+    public boolean isWeightDrilling() {
+        return state == GameState.PLAYING && currentBlock instanceof WeightPiece weight && weight.isAnchored();
+    }
     public void tick() {
         if (state == GameState.PLAYING && currentBlock instanceof WeightPiece weight && weight.isAnchored()) {
             drillOneRow(weight); // 파괴 중에는 낙하 틱마다 한 칸

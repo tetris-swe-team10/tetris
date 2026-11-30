@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** 무게추(W) 규칙 W-1~W-9 검증. */
 class WeightItemTest {
     private final WeightItem weight = new WeightItem();
+    private static final int DRILL = GameEngine.WEIGHT_DRILL_INTERVAL_MS;
 
     /** 다음 블록은 항상 O, 지급은 항상 W인 테스트용 엔진. */
     private GameEngine game(Board board, Tetromino current) {
@@ -125,7 +126,8 @@ class WeightItemTest {
         assertEquals(GameState.PLAYING, game.getState());
     }
 
-    @Test void contactLocksSidesAndDrillsOneRowPerTickWithoutPoints() {
+    @Test void contactLocksSidesAndDrillsOneRowPerDrillIntervalWithoutPoints() {
+        assertTrue(DRILL < GameEngine.MIN_DROP_INTERVAL_MS, "파괴는 가장 빠른 자동 낙하보다 빠르다");
         Board board = stacked();
         WeightPiece w = piece(13, 3);
         GameEngine game = game(board, w);
@@ -141,14 +143,16 @@ class WeightItemTest {
         assertEquals(3, w.getCol());
         assertEquals(1, board.getCell(16, 3), "닿는 순간에는 아직 파괴하지 않음");
 
-        controller.advance(1000);
+        controller.advance(DRILL - 1);
+        assertEquals(14, w.getRow());
+        controller.advance(1);
         assertEquals(15, w.getRow());
         for (int c = 3; c <= 6; c++) assertEquals(0, board.getCell(16, c));
         assertEquals(1, board.getCell(16, 2)); assertEquals(1, board.getCell(16, 7));
         assertEquals(1, board.getCell(17, 3), "아직 지나가지 않은 행은 유지");
         assertSame(w, game.getCurrentBlock());
 
-        controller.advance(3000); // 17·18·19행 → 바닥 도달 즉시 사라짐
+        controller.advance(3 * DRILL); // 17·18·19행 → 바닥 도달 즉시 사라짐
         assertNotSame(w, game.getCurrentBlock());
         assertDrilledThrough(board);
         assertEquals(1, game.getScore(), "파괴 구간·파괴 칸은 무득점");
@@ -158,7 +162,7 @@ class WeightItemTest {
         assertEquals(GameState.PLAYING, game.getState());
     }
 
-    @Test void downKeyAndHardDropFinishTheRemainingDrill() {
+    @Test void downKeyAndHardDropDoNotSkipTheDrill() {
         for (int mode = 0; mode < 3; mode++) {
             Board board = stacked();
             WeightPiece w = piece(14, 3);
@@ -170,20 +174,47 @@ class WeightItemTest {
                 case 1 -> assertEquals(0, game.hardDrop());
                 default -> new GameController(game).handle(GameCommand.DOWN);
             }
+            assertSame(w, game.getCurrentBlock());
+            assertEquals(1, board.getCell(16, 3), "입력으로 파괴를 건너뛰지 않음");
+            new GameController(game).advance(4 * DRILL);
             assertNotSame(w, game.getCurrentBlock());
             assertDrilledThrough(board);
             assertEquals(0, game.getScore());
         }
     }
 
-    @Test void hardDropFromTheTopFallsThenDrillsToTheFloor() {
+    @Test void hardDropStartsDrillingFromTheCurrentHeight() {
         Board board = stacked();
         WeightPiece w = piece(0, 3);
         GameEngine game = game(board, w);
-        assertEquals(14, game.hardDrop());
-        assertEquals(14, game.getScore(), "닿기 전 낙하만 득점");
+        assertEquals(0, game.hardDrop());
+        assertEquals(0, w.getRow(), "누른 높이 그대로");
+        assertEquals(0, game.getScore(), "하드 드롭 낙하 점수 없음");
+        assertTrue(w.isAnchored());
+        assertTrue(game.isWeightDrilling());
+        assertFalse(game.moveLeft());
+        game.tick();
+        assertEquals(1, w.getRow());
+        for (int i = 0; i < 17; i++) game.tick(); // 빈 칸도 파괴 속도로 지나 바닥까지
         assertNotSame(w, game.getCurrentBlock());
+        assertFalse(game.isWeightDrilling());
         assertDrilledThrough(board);
+    }
+
+    /** 파괴 중에 하드 드롭을 또 눌러도 60ms 파괴 타이머를 되돌리지 않는다(눌러서 파괴를 계속 늦추면 안 된다). */
+    @Test void repeatedHardDropWhileDrillingDoesNotResetTheDrillTimer() {
+        WeightPiece w = piece(0, 3);
+        GameEngine game = game(stacked(), w);
+        GameController controller = new GameController(game);
+        controller.handle(GameCommand.HARD_DROP); // 누른 높이(0행)에서 파괴 시작
+        assertTrue(game.isWeightDrilling());
+        controller.advance(DRILL - 1);
+        assertEquals(0, w.getRow(), "아직 한 칸을 파고들 시간이 안 됐다");
+        controller.handle(GameCommand.HARD_DROP); // 이미 파괴 중
+        controller.advance(1);
+        assertEquals(1, w.getRow(), "누적 60ms가 되는 순간 한 줄 내려간다");
+        for (int i = 0; i < 5; i++) { controller.advance(DRILL - 1); controller.handle(GameCommand.HARD_DROP); controller.advance(1); }
+        assertEquals(6, w.getRow(), "반복해서 눌러도 60ms마다 한 줄씩");
     }
 
     @Test void pauseStopsBothMovementAndDrilling() {
@@ -200,7 +231,7 @@ class WeightItemTest {
         assertEquals(1, board.getCell(16, 3));
         assertTrue(game.snapshot().currentBlock().isItemPiece());
         controller.resume();
-        controller.advance(999);
+        controller.advance(DRILL - 1);
         assertEquals(14, w.getRow());
         controller.advance(1);
         assertEquals(15, w.getRow());
@@ -219,7 +250,7 @@ class WeightItemTest {
         while (!w.isAnchored()) game.tick();
         assertFalse(game.snapshot().blackoutActive());
         assertEquals(1, game.getBoard().getCell(14, 3));
-        game.moveDown();
+        while (game.getCurrentBlock() == w) game.tick();
         assertEquals(0, filled(game.getBoard()), "쌓인 O 세 개를 모두 뚫음");
         assertEquals(GameState.PLAYING, game.getState());
     }
