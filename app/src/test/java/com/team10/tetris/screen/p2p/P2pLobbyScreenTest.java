@@ -230,7 +230,35 @@ class P2pLobbyScreenTest {
     }
 
     @Test
-    void placeholderGameScreenReturnsToLobby() throws Exception {
+    void lobbyShowsTheAddressOfTheConnectedPeer() throws Exception {
+        onFx(() -> {
+            FakeConnectionChannel channel = new FakeConnectionChannel();
+            channel.setRemoteAddress("192.168.0.5");
+            P2pLobbyFlow flow = new P2pLobbyFlow(channel, P2pRole.SERVER, (c, role, config, exit) -> { });
+            P2pLobbyScreen lobby = new P2pLobbyScreen(flow);
+            flow.start();
+            Scene scene = new Scene(lobby, 960, 640);
+            settle(scene);
+            assertTrue(lobby.lookupAll(".label").stream().anyMatch(n -> ((javafx.scene.control.Label) n).getText().equals("상대 주소 192.168.0.5")),
+                    "엉뚱한 PC가 먼저 접속했는지 알 수 있게 상대 주소를 보여 준다");
+        });
+    }
+
+    /** 게임 화면 대신 시작과 복귀만 기록하는 가짜 시작기. */
+    private static final class RecordingLauncher implements P2pGameLauncher {
+        Exit exit;
+        int starts;
+
+        @Override
+        public void start(com.team10.tetris.net.ConnectionChannel channel, P2pRole role,
+                com.team10.tetris.game.versus.VersusConfig config, Exit exit) {
+            this.exit = exit;
+            starts++;
+        }
+    }
+
+    @Test
+    void gameStartAndReturnToLobbyFollowTheLauncher() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();
             try {
@@ -238,8 +266,8 @@ class P2pLobbyScreenTest {
                 stage.setScene(scene);
                 stage.show();
                 FakeConnectionChannel channel = new FakeConnectionChannel();
-                P2pGameLauncher placeholder = new PlaceholderP2pGameLauncher(scene::setRoot);
-                P2pLobbyFlow flow = new P2pLobbyFlow(channel, P2pRole.SERVER, placeholder);
+                RecordingLauncher launcher = new RecordingLauncher();
+                P2pLobbyFlow flow = new P2pLobbyFlow(channel, P2pRole.SERVER, launcher);
                 P2pLobbyScreen lobby = new P2pLobbyScreen(flow);
                 flow.setOnReturnToLobby(() -> scene.setRoot(lobby));
                 scene.setRoot(lobby);
@@ -247,12 +275,9 @@ class P2pLobbyScreenTest {
 
                 flow.toggleReady();
                 channel.receiveFromPeer(new ReadyChanged(true));
-                assertInstanceOf(PlaceholderP2pGameLauncher.Screen.class, scene.getRoot());
-                settle(scene);
-                capture(scene, "placeholder-game");
-
-                ((PlaceholderP2pGameLauncher.Screen) scene.getRoot()).focusDefault();
-                press(scene, KeyCode.ENTER);
+                assertEquals(1, launcher.starts, "둘 다 준비하면 게임이 시작된다");
+                assertTrue(flow.inGame());
+                launcher.exit.returnToLobby();
                 assertSame(lobby, scene.getRoot());
                 assertFalse(flow.inGame());
 

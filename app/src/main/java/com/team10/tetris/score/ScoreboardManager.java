@@ -84,6 +84,20 @@ public class ScoreboardManager {
     }
     public int saveAndGetRank(GameRecord record) throws IOException {
         if (record == null) throw new IllegalArgumentException("게임 기록이 null일 수 없습니다.");
+        // 같은 판이 이미 파일에 있으면(덧붙인 뒤 정리·읽기에서 실패해 다시 누른 경우) 또 덧붙이지 않는다.
+        // 이름을 고쳐 다시 저장한 경우도 같은 판이므로 새 줄을 만들지 않고 이름만 바꾼다.
+        List<GameRecord> stored = getRecords();
+        for (int i = 0; i < stored.size(); i++) {
+            if (!sameGame(stored.get(i), record)) continue;
+            if (!stored.get(i).equals(record)) {
+                List<GameRecord> renamed = new ArrayList<>(stored);
+                renamed.set(i, record);
+                rewrite(renamed);
+            }
+            trim();
+            int existing = getRecords(record.mode(), record.difficulty()).indexOf(record);
+            return existing < 0 ? UNRANKED : existing + 1;
+        }
         // 가득 찬 그룹의 최하위 동점이면 기존 기록 유지.
         if (!isHighScore(record.score(), record.mode(), record.difficulty())) return UNRANKED;
         save(record);
@@ -98,6 +112,12 @@ public class ScoreboardManager {
     }
     public void clear() throws IOException { Files.deleteIfExists(filePath); }
 
+    /** 이름만 다르고 점수·줄·시각·모드·난이도가 같으면 같은 판이다. */
+    private static boolean sameGame(GameRecord a, GameRecord b) {
+        return a.score() == b.score() && a.clearedLines() == b.clearedLines() && a.playedAt().equals(b.playedAt())
+                && a.mode() == b.mode() && a.difficulty() == b.difficulty();
+    }
+
     private void trim() throws IOException {
         List<GameRecord> all = getRecords();
         List<GameRecord> kept = new ArrayList<>();
@@ -108,7 +128,11 @@ public class ScoreboardManager {
             }
         }
         if (kept.size() == all.size()) return;
-        // 기존 파일을 지우고 한 행씩 다시 쓰지 않는다.
+        rewrite(kept);
+    }
+
+    /** 기존 파일을 지우고 한 행씩 다시 쓰지 않고, 임시 파일에 쓴 뒤 바꿔 끼운다. */
+    private void rewrite(List<GameRecord> kept) throws IOException {
         Path target = filePath.toAbsolutePath();
         Path temporary = Files.createTempFile(target.getParent(), "scores-", ".tmp");
         try {

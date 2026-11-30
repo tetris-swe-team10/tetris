@@ -33,6 +33,32 @@ class ScoreboardManagerTest {
     }
 
     @Test
+    void savingTheSameRecordAgainAfterARetryDoesNotAddASecondRow() throws IOException {
+        ScoreboardManager manager = createManager();
+        GameRecord record = new GameRecord("AAA", 500, 5, java.time.LocalDateTime.of(2026, 11, 30, 12, 0),
+                GameMode.NORMAL, Difficulty.NORMAL);
+        int first = manager.saveAndGetRank(record);
+        int again = manager.saveAndGetRank(record); // 저장 실패로 보여 다시 누른 경우
+        assertEquals(1, manager.getRecords(GameMode.NORMAL, Difficulty.NORMAL).size(), "같은 기록은 한 줄만");
+        assertEquals(first, again, "다시 눌러도 같은 순위");
+    }
+
+    @Test
+    void retryingWithACorrectedNameKeepsASingleRowForTheSameGame() throws IOException {
+        ScoreboardManager manager = createManager();
+        java.time.LocalDateTime at = java.time.LocalDateTime.of(2026, 11, 30, 12, 0);
+        manager.saveAndGetRank(new GameRecord("AAA", 500, 5, at, GameMode.NORMAL, Difficulty.NORMAL));
+        int rank = manager.saveAndGetRank(new GameRecord("BBB", 500, 5, at, GameMode.NORMAL, Difficulty.NORMAL));
+        var records = manager.getRecords(GameMode.NORMAL, Difficulty.NORMAL);
+        assertEquals(1, records.size(), "이름을 고쳐 다시 저장해도 같은 판은 한 줄");
+        assertEquals("BBB", records.get(0).playerName(), "고친 이름으로 바뀐다");
+        assertEquals(1, rank);
+        // 점수가 같아도 다른 판(다른 시각)은 별도 기록이다.
+        manager.saveAndGetRank(new GameRecord("CCC", 500, 5, at.plusMinutes(5), GameMode.NORMAL, Difficulty.NORMAL));
+        assertEquals(2, manager.getRecords(GameMode.NORMAL, Difficulty.NORMAL).size());
+    }
+
+    @Test
     void returnsEmptyListWhenNoRecordsExist()
             throws IOException {
 

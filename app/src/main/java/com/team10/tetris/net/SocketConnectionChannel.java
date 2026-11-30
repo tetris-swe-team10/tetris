@@ -209,6 +209,13 @@ public final class SocketConnectionChannel implements ConnectionChannel {
         return state;
     }
 
+    @Override
+    public String remoteAddress() {
+        Socket connected = socket;
+        if (connected == null || !connected.isConnected() || connected.getInetAddress() == null) return "";
+        return connected.getInetAddress().getHostAddress();
+    }
+
     /** 마지막으로 잰 왕복 지연(ms). 측정 전이면 -1. */
     @Override
     public long latencyMs() {
