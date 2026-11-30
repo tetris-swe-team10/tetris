@@ -23,6 +23,7 @@ import com.team10.tetris.settings.P2pSettingsPane;
 import com.team10.tetris.ui.AppFonts;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.BoardRenderer;
+import com.team10.tetris.ui.CanvasBoardRenderer;
 import com.team10.tetris.ui.DesignStage;
 import com.team10.tetris.ui.FinishClip;
 import com.team10.tetris.ui.MediaFinishClip;
@@ -66,6 +67,7 @@ public final class P2pGameView extends BorderPane {
     private final com.team10.tetris.chat.ChatSession chatSession;
     private final Label myNameLabel, peerNameLabel;
     private final Canvas[] boards = {new Canvas(240, 480), new Canvas(160, 320)};
+    private final Canvas[] overflows = {CanvasBoardRenderer.overflowAbove(boards[0]), CanvasBoardRenderer.overflowAbove(boards[1])};
     private final com.team10.tetris.ui.ScreenShake shake = new com.team10.tetris.ui.ScreenShake();
     private final com.team10.tetris.ui.GlowPulse glow = new com.team10.tetris.ui.GlowPulse();
     private final com.team10.tetris.ui.ScreenShake theirShake = new com.team10.tetris.ui.ScreenShake();
@@ -183,7 +185,7 @@ public final class P2pGameView extends BorderPane {
         settingsButton.setFocusTraversable(false);
         settingsButton.setVisible(settings != null);
         settingsButton.setOnAction(event -> openMenu());
-        List<Node> nodes = new ArrayList<>(List.of(frames[0], boards[0], frames[1], boards[1],
+        List<Node> nodes = new ArrayList<>(List.of(frames[0], boards[0], overflows[0], frames[1], boards[1], overflows[1],
                 myNameLabel, peerNameLabel, scores[0], scores[1], lines[0], lines[1], clearBanner,
                 waitingOpponent, peerQueue, preview, queue, item, clockCaption, clock, latencyChip, lagBox, lagWarning,
                 settingsButton, attackFx));
@@ -547,6 +549,7 @@ public final class P2pGameView extends BorderPane {
         clearBanner.update(match.myClearBannerSeq(), match.myClearBanner());
         detectTetrisEffects(mine);
         renderer.drawBoard(boards[0], mine);
+        renderer.drawOverflow(overflows[0], mine);
         preview.draw(renderer, mine);
         queue.draw(renderer, mine.pendingAttack());
         if (match.config().rule() == VersusRule.ITEM) item.update(mine);
@@ -556,6 +559,7 @@ public final class P2pGameView extends BorderPane {
         match.opponentSnapshot().ifPresentOrElse(snapshot -> {
             detectTheirTetrisEffects(snapshot);
             renderer.drawBoard(boards[1], snapshot);
+            renderer.drawOverflow(overflows[1], snapshot);
             scores[1].setText(String.format("%06d", snapshot.score()));
             lines[1].setText(snapshot.totalClearedLines() + "줄");
             peerQueue.setText("상대 받을 공격 " + snapshot.pendingAttack().size() + " / "

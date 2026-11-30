@@ -30,6 +30,8 @@ final class SoloHud {
     private record Spot(Node node, double x, double y, double portraitX, double portraitY) {}
 
     final Canvas boardCanvas = new Canvas();
+    /** 보드 위로 튀어나온 조작 블록을 그리는 칸(숨은 줄 높이). */
+    final Canvas overflowCanvas = CanvasBoardRenderer.overflowAbove(boardCanvas);
     final Canvas nextCanvas = new Canvas();
     final Canvas holdCanvas = new Canvas();
     final Button resultButton = new Button("결과 보기");
@@ -126,6 +128,7 @@ final class SoloHud {
         Pane hud = designStage.layer();
         place(hud, frame, 330, 30, 20, 116);
         place(hud, boardCanvas, 340, 40, 33, 129);
+        hud.getChildren().add(overflowCanvas);
         place(hud, text("SCORE", "v13-cap", 0, 0), 48, 40, 20, 22);
         place(hud, scoreLabel, 48, 56, 20, 38);
         place(hud, text("LINES", "v13-cap", 0, 0), 48, 114, 250, 22);

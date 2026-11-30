@@ -21,6 +21,7 @@ import com.team10.tetris.multi.MultiProtocol.PlayerInfo;
 import com.team10.tetris.multi.MultiProtocol.Standing;
 import com.team10.tetris.ui.AppFonts;
 import com.team10.tetris.ui.BoardRenderer;
+import com.team10.tetris.ui.CanvasBoardRenderer;
 import com.team10.tetris.ui.DesignStage;
 import com.team10.tetris.ui.KeyText;
 
@@ -59,6 +60,7 @@ public final class MultiGameView extends BorderPane {
     private final Runnable onBackToLobby;
     private final Runnable onLeave;
     private final Canvas myBoard = new Canvas(240, 480);
+    private final Canvas myOverflow = CanvasBoardRenderer.overflowAbove(myBoard);
     private final com.team10.tetris.ui.CharacterCutIn character = new com.team10.tetris.ui.CharacterCutIn(null);
     private final Canvas next = new Canvas(84, 84);
     private final Canvas hold = new Canvas(84, 84);
@@ -96,7 +98,7 @@ public final class MultiGameView extends BorderPane {
     private final Label portraitMode = new Label(), portraitClock = new Label(), portraitAlive = new Label();
 
     /** 상대 한 명의 작은 보드. */
-    private record Opponent(int id, Label name, Canvas board, Region frame, Label score, Label pending, Label out, Label attacked) {
+    private record Opponent(int id, Label name, Canvas board, Canvas overflow, Region frame, Label score, Label pending, Label out, Label attacked) {
     }
 
     private java.util.function.IntSupplier effectVolume = () -> 100;
@@ -135,6 +137,7 @@ public final class MultiGameView extends BorderPane {
         myFrame = frame(120, 80, 260, 500);
         nodes.add(myFrame);
         nodes.add(at(myBoard, 130, 90));
+        nodes.add(myOverflow);
         myOut.getStyleClass().add("multi-out-big");
         myOut.setStyle(DISPLAY_FONT);
         myOut.setPrefWidth(240);
@@ -466,8 +469,9 @@ public final class MultiGameView extends BorderPane {
         attacked.setAlignment(Pos.CENTER);
         attacked.setVisible(false);
         at(attacked, x + 4, 112);
-        opponents.add(new Opponent(player.id(), name, board, frame, score, pending, out, attacked));
-        return List.of(name, frame, board, score, pending, out, attacked);
+        Canvas overflow = CanvasBoardRenderer.overflowAbove(board);
+        opponents.add(new Opponent(player.id(), name, board, overflow, frame, score, pending, out, attacked));
+        return List.of(name, frame, board, overflow, score, pending, out, attacked);
     }
 
     private Pane logPanel() {
@@ -617,6 +621,7 @@ public final class MultiGameView extends BorderPane {
         else character.dismiss();
         landingSound.observe(match.myLandingCount());
         renderer.drawBoard(myBoard, mine);
+        renderer.drawOverflow(myOverflow, mine);
         renderer.drawNext(next, mine);
         renderer.drawHold(hold, mine);
         myScore.setText(scoreText(mine));
@@ -649,6 +654,7 @@ public final class MultiGameView extends BorderPane {
             Optional<GameSnapshot> snapshot = match.board(opponent.id());
             if (snapshot.isPresent()) {
                 renderer.drawBoard(opponent.board(), snapshot.get());
+                renderer.drawOverflow(opponent.overflow(), snapshot.get());
                 opponent.score().setText(String.format("%06d", snapshot.get().score()));
                 int pending = snapshot.get().pendingAttack().size();
                 opponent.pending().setText(portrait ? (pending == 0 ? "공격 없음" : "공격 " + pending + "줄")

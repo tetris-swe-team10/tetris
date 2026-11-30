@@ -11,6 +11,8 @@ public class Board {
     public static final int WIDTH = 10;
     public static final int HEIGHT = 20;
     public static final int GARBAGE = 2;
+    /** 보드 위 숨은 줄 수. 조작 블록만 들어갈 수 있고 여기에 걸친 채 굳으면 게임 오버다. */
+    public static final int HIDDEN_ROWS = 2;
     private final int[][] cells = new int[HEIGHT][WIDTH];
 
     // 고정된 칸의 블록 종류 (색상 표시용, 종류를 모르는 칸은 null)
@@ -39,6 +41,7 @@ public class Board {
                 if (shape[row][col] == 0) continue;
                 int boardRow = block.getRow() + row;
                 int boardCol = block.getCol() + col;
+                if (boardRow < 0 && boardRow >= -HIDDEN_ROWS && boardCol >= 0 && boardCol < WIDTH) continue;
                 if (!isInside(boardRow, boardCol) || !isEmpty(boardRow, boardCol)) return false;
             }
         }
