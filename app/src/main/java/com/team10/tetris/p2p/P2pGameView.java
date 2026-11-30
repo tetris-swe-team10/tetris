@@ -196,10 +196,11 @@ public final class P2pGameView extends BorderPane {
         at(lagWarning, 432, 352);
         controls.setText(controlsText());
         controls.getStyleClass().add("p2p-controls");
-        at(controls, 640, 448);
+        // ESC 안내 줄이 더해지면 조작 안내를 한 줄만큼 올려, 아래 안내 문구·채팅 칸과 겹치지 않게 한다.
+        at(controls, 640, settings == null ? 448 : 430);
         Label note = new Label("내 화면은 내 엔진, 상대 화면은 받은 스냅샷을 그립니다.");
         note.getStyleClass().add("p2p-note");
-        at(note, 640, settings == null ? 480 : 500);
+        at(note, 640, 480);
         nodes.addAll(List.of(myName, peerName, scores[0], scores[1], myFrame, boards[0], peerFrame, boards[1], clearBanner, waitingOpponent,
                 nextPanel, holdPanel, myGauge, gaugeFill[0], peerGauge, gaugeFill[1], centerPanel, latencyChip, lagBox,
                 lagWarning, controls, note, attackFx));
