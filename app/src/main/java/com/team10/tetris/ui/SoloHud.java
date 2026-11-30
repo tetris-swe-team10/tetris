@@ -137,8 +137,12 @@ final class SoloHud {
         settingsButton.setAccessibleText("일시정지");
         settingsButton.setId("solo-pause");
         place(hud, settingsButton, 821, 166, 426, 424);
-        place(hud, resultButton, 48, items == null ? 280 : 354, 535, 426);
-        place(hud, statusLabel, 48, 258, 20, 82);
+        var resultStatus = new javafx.scene.layout.VBox(6, resultButton, statusLabel);
+        resultStatus.setAlignment(javafx.geometry.Pos.TOP_CENTER);
+        resultStatus.setPrefWidth(99);
+        statusLabel.setId("solo-game-status");
+        statusLabel.setStyle("-fx-font-size: 13px;");
+        place(hud, resultStatus, 48, items == null ? 280 : 354, 535, 426);
         place(hud, clearBanner, 340, 200, 33, 270);
         if (items != null) {
             place(hud, items.progress(), 48, 270, 426, 474);

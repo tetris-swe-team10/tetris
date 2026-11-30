@@ -156,6 +156,7 @@ class GameFlowTest {
             assertEquals(AppFonts.DISPLAY_FAMILY, ((Label) view.lookup(".solo-pause-title")).getFont().getFamily());
             assertTrue(view.lookup(".v13-modal-card").lookupAll(".v13-modal-hint").isEmpty());
             assertTrue(engine.isPaused());
+            assertStatusBelowResult(view, "PAUSED");
             view.updateGame(1000);
             assertEquals("00:01", clock.getText());
             assertNotNull(view.lookup(".v13-modal-card"));
@@ -201,6 +202,16 @@ class GameFlowTest {
         });
     }
 
+    private void assertStatusBelowResult(GameView view, String expected) {
+        view.applyCss();
+        view.layout();
+        var status = (Label) view.lookup("#solo-game-status");
+        var result = button(view, "결과 보기");
+        assertEquals(expected, status.getText());
+        assertTrue(status.localToScene(status.getLayoutBounds()).getMinY()
+                > result.localToScene(result.getLayoutBounds()).getMaxY());
+    }
+
     private static boolean filled(Node node) {
         return node.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("filled"));
     }
@@ -219,7 +230,7 @@ class GameFlowTest {
             try {
                 engine.moveDown(); view.redraw();
                 assertEquals(GameState.CLEARING, engine.getState());
-                assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("LINE CLEAR")));
+                assertStatusBelowResult(view, "LINE CLEAR");
                 capture(scene, "line-clear");
                 button(view, "결과 보기").fire();
                 assertNotNull(view.lookup(".v13-modal-card"));
@@ -356,7 +367,7 @@ class GameFlowTest {
                 view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.SPACE, false, false, false, false));
                 assertEquals(GameState.ITEM_EFFECT, engine.getState());
                 assertEquals(1, board.getCell(18, 4), "Wait for the flash before removing cells");
-                assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("BOOM!")));
+                assertStatusBelowResult(view, "BOOM!");
                 capture(scene, "small-bomb-flash-on");
                 var canvas = view.getBoardCanvas();
                 assertNull(engine.snapshot().currentBlock());
