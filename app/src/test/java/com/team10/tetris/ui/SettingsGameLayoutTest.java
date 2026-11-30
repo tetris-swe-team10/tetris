@@ -52,4 +52,43 @@ class SettingsGameLayoutTest {
         assertTrue(done.await(30,TimeUnit.SECONDS));
         if(failure.get()!=null)throw new AssertionError(failure.get());
     }
+
+    @Test void portraitSettingsShowRowDescriptionsTwoColumnPreviewAndOneButtonRow() throws Exception {
+        try {Platform.startup(()->Platform.setImplicitExit(false));} catch(IllegalStateException ready) {}
+        CountDownLatch done=new CountDownLatch(1);
+        AtomicReference<Throwable> failure=new AtomicReference<>();
+        Platform.runLater(()->{
+            try {
+                var screen=new com.team10.tetris.settings.SettingsScreen(new com.team10.tetris.settings.GameSettings(),mode->{},()->{},()->{});
+                Scene scene=new Scene(screen,640,900);
+                screen.applyCss(); screen.layout(); screen.applyCss(); screen.layout();
+                java.util.function.Function<String,javafx.scene.control.Label> label=text->screen.lookupAll(".label").stream()
+                        .map(n->(javafx.scene.control.Label)n).filter(l->text.equals(l.getText())).findFirst().orElseThrow();
+                var speedHelp=label.apply("시작 간격을 선택합니다. 이후 줄 삭제에 따른 가속량은 난이도에 따릅니다.");
+                assertTrue(speedHelp.isVisible()&&speedHelp.isManaged(),"세로 화면은 행마다 설명이 보인다");
+                var preview=label.apply("PREVIEW").localToScene(label.apply("PREVIEW").getBoundsInLocal());
+                var keys=label.apply("KEYS").localToScene(label.apply("KEYS").getBoundsInLocal());
+                assertTrue(keys.getMinX()>preview.getMaxX(),"미리보기와 KEYS가 왼쪽·오른쪽 두 칸이다: "+preview+" / "+keys);
+                assertEquals(keys.getMinY(),preview.getMinY(),2,"두 칸의 윗줄이 같다");
+                Button back=(Button)screen.lookupAll(".button").stream().filter(n->((Button)n).getText().equals("시작 화면으로")).findFirst().orElseThrow();
+                Button reset=(Button)screen.lookup("#reset-settings"),save=(Button)screen.lookup("#save-settings");
+                var b=back.localToScene(back.getBoundsInLocal()); var r=reset.localToScene(reset.getBoundsInLocal()); var sv=save.localToScene(save.getBoundsInLocal());
+                assertEquals(b.getMinY(),r.getMinY(),1,"버튼 세 개가 한 줄이다");
+                assertEquals(r.getMinY(),sv.getMinY(),1);
+                assertTrue(b.getMaxX()<=r.getMinX()&&r.getMaxX()<=sv.getMinX(),"순서는 시작 화면으로 · 설정 초기화 · 설정 저장");
+                assertEquals(40,b.getHeight(),1);assertEquals(166,sv.getWidth(),1);
+                assertTrue(sv.getMaxY()<=900&&sv.getMaxX()<=640,"저장 버튼이 화면 안에 있다: "+sv);
+                scene.setRoot(new javafx.scene.layout.StackPane());
+
+                var wide=new com.team10.tetris.settings.SettingsScreen(new com.team10.tetris.settings.GameSettings(),mode->{},()->{},()->{});
+                new Scene(wide,960,720);
+                wide.applyCss(); wide.layout(); wide.applyCss(); wide.layout();
+                var help=wide.lookupAll(".label").stream().map(n->(javafx.scene.control.Label)n)
+                        .filter(l->l.getText().startsWith("시작 간격을 선택합니다")).findFirst().orElseThrow();
+                assertFalse(help.isVisible()||help.isManaged(),"가로 화면에는 행 설명이 없다");
+            }catch(Throwable t){failure.set(t);}finally{done.countDown();}
+        });
+        assertTrue(done.await(30,TimeUnit.SECONDS));
+        if(failure.get()!=null)throw new AssertionError(failure.get());
+    }
 }
