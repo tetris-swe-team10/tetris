@@ -14,7 +14,7 @@ import com.team10.tetris.game.TetrominoType;
 /**
  * 현재 블록을 놓을 수 있는 모든 회전·열을 시뮬레이션해 휴리스틱 점수 순으로 돌려준다.
  * 점수 = 줄 삭제(+) − 구멍·전체 높이·울퉁불퉁함(−). 학습 없이 고정 가중치를 쓴다.
- * shortcut: Hold와 다음 블록은 고려하지 않는다. 더 강한 AI가 필요하면 다음 블록까지 탐색한다.
+ * shortcut: 다음 블록까지 이어서 탐색하지 않는다(보관은 {@link VersusAi}가 한 수 앞 점수만 비교해 쓴다). 더 강한 AI가 필요하면 다음 블록까지 탐색한다.
  */
 public final class PlacementPlanner {
     /** @param rotations 지금 모양에서 시계 방향으로 눌러야 하는 횟수, @param col 놓을 왼쪽 열 */
@@ -22,16 +22,24 @@ public final class PlacementPlanner {
 
     private PlacementPlanner() {}
 
-    /** 놓을 수 있는 계획을 점수가 높은 순으로. 일반 테트로미노가 아니거나 놓을 곳이 없으면 빈 목록. */
+    /** 놓을 수 있는 계획을 점수가 높은 순으로. 일반 테트로미노가 아니거나 놓을 곳이 없으면 빈 목록. 다음 블록은 고려하지 않는다. */
     public static List<Plan> candidates(GameSnapshot snapshot) {
         PieceSnapshot piece = snapshot.currentBlock();
         if (piece == null || piece.type() == null) return List.of();
+        return candidates(snapshot, piece.type(), indexOf(piece));
+    }
+
+    /** 같은 보드에 {@code type} 블록이 처음 모양(회전 0)으로 나온다고 보고 계획을 돌려준다. 보관·NEXT 블록과 비교할 때 쓴다. */
+    public static List<Plan> candidates(GameSnapshot snapshot, TetrominoType type) {
+        return type == null ? List.of() : candidates(snapshot, type, 0);
+    }
+
+    private static List<Plan> candidates(GameSnapshot snapshot, TetrominoType type, int current) {
         boolean[][] grid = grid(snapshot);
-        int current = indexOf(piece);
         List<Plan> plans = new ArrayList<>();
         List<int[][]> seen = new ArrayList<>();
         for (int r = 0; r < 4; r++) {
-            int[][] shape = shapeOf(piece.type(), r);
+            int[][] shape = shapeOf(type, r);
             if (seen.stream().anyMatch(s -> Arrays.deepEquals(s, shape))) continue;
             seen.add(shape);
             for (int col = 0; col + shape[0].length <= Board.WIDTH; col++) {
@@ -41,6 +49,30 @@ public final class PlacementPlanner {
         }
         plans.sort(Comparator.comparingDouble(Plan::score).reversed());
         return plans;
+    }
+
+    /**
+     * 엔진이 이 블록을 생성 자리(0행 3열, 회전 0)에 놓을 수 있는지. 막혀 있으면 보드 위 숨은 줄로 한 칸씩 올려 보는 것까지
+     * {@code GameEngine}의 생성 규칙과 같다(맨 아래 줄은 보드 안에 남도록 블록 높이-1, 최대 {@link Board#HIDDEN_ROWS}칸).
+     * 보관으로 나올 블록이 놓일 자리가 없으면 바로 게임 오버이므로 보관하기 전에 확인한다.
+     */
+    public static boolean canSpawn(GameSnapshot snapshot, TetrominoType type) {
+        if (type == null) return false;
+        int[][] shape = shapeOf(type, 0);
+        boolean[][] grid = grid(snapshot);
+        int maxLift = Math.min(Board.HIDDEN_ROWS, shape.length - 1);
+        for (int lift = 0; lift <= maxLift; lift++) {
+            boolean free = true;
+            for (int r = 0; r < shape.length && free; r++) {
+                for (int c = 0; c < shape[r].length; c++) {
+                    if (shape[r][c] == 0) continue;
+                    int y = r - lift, x = 3 + c;
+                    if (y >= 0 && (y >= Board.HEIGHT || x >= Board.WIDTH || grid[y][x])) { free = false; break; }
+                }
+            }
+            if (free) return true;
+        }
+        return false;
     }
 
     private static Double evaluate(boolean[][] grid, int[][] shape, int col) {
