@@ -13,8 +13,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ScoreboardGroupsTest {
     @TempDir Path temp;
+    private int played;
+
+    /** 판마다 다른 시각을 준다. 점수·줄·시각·모드·난이도가 모두 같으면 이름만 다른 같은 판으로 보고 이름을 바꾸기 때문이다(#276). */
     private GameRecord record(String name, int score, GameMode mode, Difficulty difficulty) {
-        return new GameRecord(name, score, 1, LocalDateTime.of(2026, 10, 9, 12, 0), mode, difficulty);
+        return new GameRecord(name, score, 1, LocalDateTime.of(2026, 10, 9, 12, 0).plusSeconds(played++), mode, difficulty);
     }
     @Test void ranksAndTrimsEachModeAndDifficultyIndependently() throws Exception {
         ScoreboardManager manager = new ScoreboardManager(temp.resolve("scores.tsv"));
