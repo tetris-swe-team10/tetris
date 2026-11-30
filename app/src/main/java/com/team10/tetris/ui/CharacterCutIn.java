@@ -7,7 +7,9 @@ import javafx.scene.image.ImageView;
 /** 게임 루프 시간으로만 움직여 일시정지·화면 이탈 시 함께 멈춘다. */
 final class CharacterCutIn extends ImageView {
     static final int SLIDE_MS = 350, HOLD_MS = 2000;
-    private static final double SIZE = 260, LEFT = 16, PORTRAIT_WIDTH = 640, PORTRAIT_RIGHT = 500;
+    /** 크기는 CONTROLS 창과 같다: 가로 320, 세로 화면은 그 창을 0.7125배로 줄인 228. */
+    private static final double SIZE = 320, LEFT = 16, TOP = 430;
+    private static final double PORTRAIT_SIZE = 228, PORTRAIT_X = 388, PORTRAIT_Y = 613, PORTRAIT_WIDTH = 640;
     private int elapsed;
     /** 세로 화면에서는 오른쪽에서 나오고 그림을 좌우로 뒤집어 안쪽(왼쪽)을 보게 한다. */
     private boolean portrait;
@@ -24,7 +26,7 @@ final class CharacterCutIn extends ImageView {
         setManaged(false);
         setMouseTransparent(true);
         setAccessibleText("4줄 이상 삭제 축하 캐릭터");
-        relocate(LEFT, 460);
+        relocate(LEFT, TOP);
         setVisible(false);
     }
 
@@ -53,10 +55,10 @@ final class CharacterCutIn extends ImageView {
 
     void layoutFor(boolean portrait) {
         this.portrait = portrait;
-        setFitWidth(portrait ? 128 : SIZE);
-        setFitHeight(portrait ? 128 : SIZE);
+        setFitWidth(portrait ? PORTRAIT_SIZE : SIZE);
+        setFitHeight(portrait ? PORTRAIT_SIZE : SIZE);
         setScaleX(portrait ? -1 : 1);
-        relocate(portrait ? PORTRAIT_RIGHT : LEFT, portrait ? 766 : 460);
+        relocate(portrait ? PORTRAIT_X : LEFT, portrait ? PORTRAIT_Y : TOP);
         if (isVisible()) advance(0);
     }
 
