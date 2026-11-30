@@ -44,6 +44,7 @@ public final class MediaFinishClip implements FinishClip {
     private Duration lastTime = Duration.ZERO;
     private long lastProgressNanos;
     private long startedNanos;
+    private boolean awaitingStart;
 
     private MediaFinishClip() {
         view.setStyle("-fx-background-color: black;");
@@ -123,10 +124,26 @@ public final class MediaFinishClip implements FinishClip {
             MediaPlayer current = player;
             player.setOnError(() -> { log("재생 오류", current.getError()); finish(); });
             player.setOnHalted(() -> { log("재생 중단", current.getError()); finish(); });
-            player.seek(Duration.ZERO);
             view.setVisible(true);
-            player.play();
+            awaitingStart = true;
             startWatching();
+            Runnable start = () -> {
+                if (onDone == null || player != current) return;
+                current.setOnStopped(null);
+                awaitingStart = false;
+                current.play();
+            };
+            Runnable prepare = () -> {
+                if (onDone == null || player != current) return;
+                if (current.getStatus() == MediaPlayer.Status.READY || current.getStatus() == MediaPlayer.Status.STOPPED) start.run();
+                else {
+                    // stop은 비동기라 완료 전에 play하면 이전 종료 위치가 남을 수 있다.
+                    current.setOnStopped(start);
+                    current.stop();
+                }
+            };
+            if (current.getStatus() == MediaPlayer.Status.UNKNOWN) current.setOnReady(prepare);
+            else prepare.run();
         } catch (IOException | RuntimeException failure) {
             log("재생기를 만들지 못함", failure);
             discardSharedPlayer();
@@ -187,13 +204,15 @@ public final class MediaFinishClip implements FinishClip {
         if (player == null) return;
         updateProgress();
         Duration total = player.getTotalDuration();
-        if (total != null && !total.isUnknown() && total.lessThan(MAX_DURATION)) {
+        Duration current = awaitingStart ? Duration.ZERO : player.getCurrentTime();
+        if (reachedEnd(current, total)) { finish(); return; }
+        if (total != null && !total.isUnknown() && total.greaterThan(Duration.ZERO) && total.add(Duration.seconds(1)).lessThan(MAX_DURATION)
+                && !timeout.getDuration().equals(total.add(Duration.seconds(1)))) {
             timeout.stop();
             timeout.setDuration(total.add(Duration.seconds(1)));
-            timeout.playFromStart();
+            timeout.playFrom(Duration.millis((System.nanoTime() - startedNanos) / 1_000_000.0));
         }
         long now = System.nanoTime();
-        Duration current = player.getCurrentTime();
         if (current.greaterThan(lastTime.add(Duration.millis(30)))) {
             lastTime = current;
             lastProgressNanos = now;
@@ -210,6 +229,13 @@ public final class MediaFinishClip implements FinishClip {
         }
     }
 
+    /** 종료 알림이 누락돼도 마지막 프레임에서 멈춤 감지 시간을 기다리지 않는다. */
+    static boolean reachedEnd(Duration current, Duration total) {
+        return current != null && total != null && !total.isUnknown() && !total.isIndefinite()
+                && total.greaterThan(Duration.ZERO) && current.greaterThan(Duration.ZERO)
+                && current.greaterThanOrEqualTo(total.subtract(Duration.millis(50)));
+    }
+
     private void finish() {
         Runnable done = onDone;
         if (done == null) return;
@@ -217,10 +243,12 @@ public final class MediaFinishClip implements FinishClip {
         if (timeout != null) timeout.stop();
         if (watchdog != null) watchdog.stop();
         if (player != null) {
-            try { player.pause(); } catch (RuntimeException ignored) { }
             player.setOnEndOfMedia(null);
             player.setOnError(null);
             player.setOnHalted(null);
+            player.setOnReady(null);
+            player.setOnStopped(null);
+            try { player.stop(); } catch (RuntimeException ignored) { }
             player = null;
         }
         mediaView.setMediaPlayer(null);
