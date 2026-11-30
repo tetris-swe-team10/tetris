@@ -220,6 +220,7 @@ public final class AppController {
         }
         stage.setMaximized(false);
         stage.setMinWidth(800);
+        stage.setMinHeight(560);
         stage.setWidth(WINDOW_WIDTH);
         stage.setHeight(WINDOW_HEIGHT);
         stage.centerOnScreen();
@@ -236,13 +237,21 @@ public final class AppController {
         var area = (areas.isEmpty() ? javafx.stage.Screen.getPrimary() : areas.get(0)).getVisualBounds();
         double frameWidth = scene == null ? 0 : Math.max(0, stage.getWidth() - scene.getWidth());
         double frameHeight = scene == null ? 0 : Math.max(0, stage.getHeight() - scene.getHeight());
-        double sceneHeight = Math.min(PORTRAIT_MAX_HEIGHT, Math.max(PORTRAIT_MIN_HEIGHT, area.getHeight() - frameHeight));
+        double sceneHeight = fitPortraitSceneHeight(area.getWidth(), area.getHeight(), frameWidth, frameHeight);
         double sceneWidth = sceneHeight * 640 / 900;
-        stage.setMinWidth(PORTRAIT_MIN_HEIGHT * 640 / 900 + frameWidth);
+        // 작은 작업 영역에서는 기본 최소 크기보다 화면 안에 들어가는 것을 우선한다.
+        stage.setMinWidth(Math.min(PORTRAIT_MIN_HEIGHT * 640 / 900, sceneWidth) + frameWidth);
+        stage.setMinHeight(Math.min(PORTRAIT_MIN_HEIGHT, sceneHeight + frameHeight));
         stage.setWidth(sceneWidth + frameWidth);
         stage.setHeight(sceneHeight + frameHeight);
         stage.setX(area.getMinX() + (area.getWidth() - stage.getWidth()) / 2);
         stage.setY(area.getMinY() + (area.getHeight() - stage.getHeight()) / 2);
+    }
+
+    static double fitPortraitSceneHeight(double workWidth, double workHeight,
+                                         double frameWidth, double frameHeight) {
+        return Math.max(1, Math.min(PORTRAIT_MAX_HEIGHT,
+                Math.min(workHeight - frameHeight, (workWidth - frameWidth) * 900 / 640)));
     }
 
     private void resetScores() {
