@@ -19,7 +19,24 @@ import org.junit.jupiter.api.Test;
 import com.team10.tetris.game.Difficulty;
 import com.team10.tetris.game.versus.VersusConfig;
 import com.team10.tetris.game.versus.VersusRule;
+import com.team10.tetris.game.Board;
+import com.team10.tetris.game.GameConfig;
+import com.team10.tetris.game.GameEngine;
+import com.team10.tetris.game.GameMode;
+import com.team10.tetris.game.versus.AttackLines;
+import com.team10.tetris.input.GameKeyBindings;
+import com.team10.tetris.multi.MultiProtocol.AttackRouted;
+import com.team10.tetris.multi.MultiProtocol.MatchEnd;
+import com.team10.tetris.multi.MultiProtocol.PlayerBoard;
+import com.team10.tetris.multi.MultiProtocol.PlayerOut;
+import com.team10.tetris.multi.MultiProtocol.Standing;
 import com.team10.tetris.multi.MultiConnector;
+import com.team10.tetris.multi.MultiGameView;
+import com.team10.tetris.multi.MultiMatch;
+import com.team10.tetris.multi.MultiProtocol.MatchStart;
+import com.team10.tetris.multi.RoomChatFeed;
+import com.team10.tetris.multi.RoomChatSession;
+import com.team10.tetris.ui.CanvasBoardRenderer;
 import com.team10.tetris.multi.MultiLobbyFlow;
 import com.team10.tetris.multi.MultiProtocol.PlayerInfo;
 import com.team10.tetris.multi.MultiProtocol.Roster;
@@ -148,6 +165,98 @@ class MultiPortraitUiTest {
                 assertTrue(settingsBounds.getMaxY() <= chatBounds.getMinY(), "설정 판은 채팅 위: " + settingsBounds);
                 assertInside(scene, view, "lobby");
                 capture(scene, "lobby");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void gameShowsMyBoardOnTheLeftAndTheOpponentsInTheRightColumn() throws Exception {
+        onFx(() -> {
+            FakeConnectionChannel channel = new FakeConnectionChannel();
+            RoomChatSession session = new RoomChatSession(channel);
+            session.enterRoom("p2p", 1);
+            List<PlayerInfo> players = List.of(new PlayerInfo(1, "SEOUL", true, false, false),
+                    new PlayerInfo(2, "MINJI", false, false, false), new PlayerInfo(3, "HAN", false, false, false),
+                    new PlayerInfo(4, "DOHA", false, false, false));
+            MultiMatch match = new MultiMatch(session, 1, new MatchStart(VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL), players));
+            match.install();
+            MultiGameView view = new MultiGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                    () -> { }, () -> { }, new RoomChatFeed(session));
+            Stage stage = new Stage();
+            Scene scene = new Scene(view, 640, 900);
+            stage.setScene(scene);
+            stage.show();
+            try {
+                settle(scene);
+                var canvases = view.lookupAll("Canvas").stream().map(n -> (javafx.scene.canvas.Canvas) n).toList();
+                var mine = canvases.stream().filter(c -> c.getHeight() == 480).findFirst().orElseThrow();
+                var m = mine.localToScene(mine.getBoundsInLocal());
+                assertEquals(28, m.getMinX(), 2, "I-P23 내 보드 x: " + m);
+                assertEquals(156, m.getMinY(), 2);
+                assertEquals(284, m.getWidth(), 3);
+                var small = canvases.stream().filter(c -> c.getHeight() == 184).toList();
+                assertEquals(3, small.size(), "상대 보드 3개");
+                double previousMax = 340;
+                for (var c : small) {
+                    var b = c.localToScene(c.getBoundsInLocal());
+                    assertTrue(b.getMinX() >= previousMax - 1 && b.getMaxX() <= 640 && b.getMinY() >= 360 && b.getMaxY() <= 560,
+                            "상대 보드가 오른쪽 열에 겹치지 않고 있다: " + b);
+                    previousMax = b.getMaxX();
+                }
+                var chatBounds = view.lookup(".chat-panel").localToScene(view.lookup(".chat-panel").getLayoutBounds());
+                assertTrue(chatBounds.getMaxX() <= 640 && chatBounds.getMaxY() <= 900, "채팅이 화면 안: " + chatBounds);
+                assertTrue(view.lookupAll(".scroll-pane").isEmpty());
+                capture(scene, "game");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void attacksAndTheFinalStandingsFitThePortraitScreen() throws Exception {
+        onFx(() -> {
+            FakeConnectionChannel channel = new FakeConnectionChannel();
+            List<PlayerInfo> players = List.of(new PlayerInfo(1, "SEOUL", true, false, false),
+                    new PlayerInfo(2, "MINJI", false, false, false), new PlayerInfo(3, "HAN", false, false, false),
+                    new PlayerInfo(4, "DOHA", false, false, false));
+            MultiMatch match = new MultiMatch(channel, 1,
+                    new MatchStart(VersusConfig.of(VersusRule.TIME_LIMIT, Difficulty.HARD), players));
+            match.install();
+            MultiGameView view = new MultiGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+            Stage stage = new Stage();
+            Scene scene = new Scene(view, 640, 900);
+            stage.setScene(scene);
+            stage.show();
+            try {
+                settle(scene);
+                GameEngine other = new GameEngine(new GameConfig(GameMode.NORMAL, Difficulty.NORMAL));
+                List<Boolean> row = new java.util.ArrayList<>(java.util.Collections.nCopies(Board.WIDTH, true));
+                row.set(3, false);
+                other.receiveAttack(new AttackLines(List.of(row, row, row)));
+                channel.receiveFromPeer(new PlayerBoard(2, 0, other.snapshot()));
+                channel.receiveFromPeer(new PlayerBoard(3, 0, other.snapshot()));
+                channel.receiveFromPeer(new AttackRouted(1, 2, 3));
+                channel.receiveFromPeer(new AttackRouted(3, 1, 2));
+                channel.receiveFromPeer(new PlayerOut(4, 4, false));
+                view.redraw();
+                settle(scene);
+                List<String> texts = view.lookupAll(".label").stream().filter(Node::isVisible).map(n -> ((Label) n).getText()).toList();
+                assertTrue(texts.contains("생존 3 / 4"), texts.toString());
+                assertTrue(texts.stream().anyMatch(x -> x.startsWith("받은 공격")), texts.toString());
+                assertInside(scene, view, "game");
+                capture(scene, "game-attack");
+
+                channel.receiveFromPeer(new MatchEnd(List.of(new Standing(2, "MINJI", 1, 900),
+                        new Standing(1, "SEOUL", 2, 700), new Standing(3, "HAN", 3, 300), new Standing(4, "DOHA", 4, 100))));
+                settle(scene);
+                Node title = view.lookupAll(".p2p-result-title").stream().findFirst().orElseThrow();
+                var panel = title.getParent().localToScene(title.getParent().getLayoutBounds());
+                assertEquals(60, panel.getMinX(), 2, "결과 창은 세로 화면 가운데: " + panel);
+                assertTrue(panel.getMinY() >= 20 && panel.getMaxY() <= 880, "결과 창이 화면 안: " + panel);
+                capture(scene, "result");
             } finally {
                 stage.close();
             }
