@@ -103,18 +103,16 @@ public final class PauseSettingsPane extends StackPane {
                 titleBox.getChildren().setAll(eyebrow, title, description);
                 description.setPadding(new Insets(8, 0, 0, 0));
                 header.getChildren().add(titleBox);
-                Region gap = new Region();
-                HBox.setHgrow(gap, Priority.ALWAYS);
-                actions.getChildren().setAll(resumeButton, mainMenuButton, gap, resetButton, saveButton);
+                actions.getChildren().setAll(resumeButton, mainMenuButton, resetButton, saveButton);
                 content.getChildren().add(content.getChildren().indexOf(actions), status);
                 status.setAlignment(Pos.CENTER_LEFT);
                 status.setMaxWidth(Double.MAX_VALUE);
-                double[] widths = {150, 120, 120, 128};
-                Button[] buttons = {resumeButton, mainMenuButton, resetButton, saveButton};
-                for (int i = 0; i < buttons.length; i++) {
-                    buttons[i].setMinSize(widths[i], 38);
-                    buttons[i].setPrefSize(widths[i], 38);
-                    buttons[i].setMaxSize(widths[i], 38);
+                // 세로 창은 폭이 약 400px까지 줄어든다: 고정 너비 대신 한 줄을 나눠 쓰되, 글자보다 작아지지는 않는다(잘림 방지).
+                for (Button button : new Button[] {resumeButton, mainMenuButton, resetButton, saveButton}) {
+                    button.setMinSize(Region.USE_PREF_SIZE, 38);
+                    button.setPrefSize(Region.USE_COMPUTED_SIZE, 38);
+                    button.setMaxSize(Double.MAX_VALUE, 38);
+                    HBox.setHgrow(button, Priority.ALWAYS);
                 }
             } else {
                 titleBox.getChildren().setAll(eyebrow, title);
@@ -122,6 +120,7 @@ public final class PauseSettingsPane extends StackPane {
                 header.getChildren().addAll(titleBox, spacer, description);
                 actions.getChildren().setAll(resumeButton, mainMenuButton, status, saveButton, resetButton);
                 for (Button button : new Button[] {resumeButton, mainMenuButton, resetButton, saveButton}) {
+                    HBox.setHgrow(button, null);
                     button.setMinSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
                     button.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
                     button.setMaxSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
