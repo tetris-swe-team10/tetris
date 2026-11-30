@@ -26,7 +26,8 @@ class SettingsPersistenceTest {
         settings.save();
         GameSettings reloaded=new GameSettings(new SettingsManager(file));
         assertTrue(reloaded.isColorBlindMode()); assertTrue(reloaded.isDemoMode());
-        assertEquals(DropSpeed.FAST,reloaded.getDropSpeed());assertEquals(DisplayMode.PORTRAIT,reloaded.getDisplayMode());
+        assertEquals(DropSpeed.NORMAL,reloaded.getDropSpeed(), "옛 낙하 속도는 Normal로 이행한다");
+        assertEquals(DisplayMode.PORTRAIT,reloaded.getDisplayMode());
         assertEquals(7,reloaded.getDemoItemLines());assertEquals(wasd().asMap(),reloaded.getKeyBindings().asMap());
         assertTrue(Files.readString(file).contains("futureOption=keep"));
     }
