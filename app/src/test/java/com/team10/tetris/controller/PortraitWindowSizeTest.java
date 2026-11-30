@@ -22,7 +22,7 @@ class PortraitWindowSizeTest {
     }
 
     private void assertFits(double width, double height, double expectedHeight) {
-        double sceneHeight = AppController.fitPortraitSceneHeight(width, height, 16, 40);
+        double sceneHeight = com.team10.tetris.ui.AppWindow.fitPortraitSceneHeight(width, height, 16, 40);
         assertEquals(expectedHeight, sceneHeight, 0.001);
         assertTrue(sceneHeight + 40 <= height);
         assertTrue(sceneHeight * 640 / 900 + 16 <= width);
