@@ -176,6 +176,13 @@ class SocketConnectionChannelTest {
     }
 
     @Test
+    void bothSidesKnowTheOtherSideAddress() throws Exception {
+        SocketConnectionChannel[] pair = connectedPair();
+        assertEquals("127.0.0.1", pair[0].remoteAddress());
+        assertEquals("127.0.0.1", pair[1].remoteAddress());
+    }
+
+    @Test
     void connectsAndDeliversMessagesInOrderBothWays() throws Exception {
         SocketConnectionChannel[] pair = connectedPair();
         BlockingQueue<NetMessage> atServer = new LinkedBlockingQueue<>();

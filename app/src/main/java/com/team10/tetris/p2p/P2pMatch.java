@@ -284,7 +284,9 @@ public final class P2pMatch {
             }
         } else if (message instanceof FinalScoreMessage finalScore) {
             if (role == P2pRole.SERVER && config.rule() == VersusRule.TIME_LIMIT && peerFinalScore == null) {
-                peerFinalScore = finalScore.score();
+                // 클라이언트는 최종 보드를 보낸 뒤에 이 메시지를 보낸다(순서 보장). 보드가 있으면 그 점수를 쓰고,
+                // 메시지에 적힌 점수가 다르게 부풀려졌어도 따르지 않는다. 보드가 한 번도 안 왔을 때만 메시지 값을 쓴다.
+                peerFinalScore = opponent != null ? opponent.score() : finalScore.score();
                 if (result == null && timeExpired && topOutDecisionInMs < 0) decideTimeUp();
             }
         } else if (message instanceof AttackMessage attack) {

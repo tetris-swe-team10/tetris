@@ -31,6 +31,11 @@ public interface ConnectionChannel extends AutoCloseable {
     /** 최근 왕복 지연(ms). 측정값이 없으면 -1 */
     long latencyMs();
 
+    /** 연결된 상대의 IP 주소. 아직 연결되지 않았거나 알 수 없으면 빈 문자열. */
+    default String remoteAddress() {
+        return "";
+    }
+
     @Override
     void close();
 }

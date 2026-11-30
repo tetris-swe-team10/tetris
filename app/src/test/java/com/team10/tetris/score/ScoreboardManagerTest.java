@@ -33,6 +33,17 @@ class ScoreboardManagerTest {
     }
 
     @Test
+    void savingTheSameRecordAgainAfterARetryDoesNotAddASecondRow() throws IOException {
+        ScoreboardManager manager = createManager();
+        GameRecord record = new GameRecord("AAA", 500, 5, java.time.LocalDateTime.of(2026, 11, 30, 12, 0),
+                GameMode.NORMAL, Difficulty.NORMAL);
+        int first = manager.saveAndGetRank(record);
+        int again = manager.saveAndGetRank(record); // 저장 실패로 보여 다시 누른 경우
+        assertEquals(1, manager.getRecords(GameMode.NORMAL, Difficulty.NORMAL).size(), "같은 기록은 한 줄만");
+        assertEquals(first, again, "다시 눌러도 같은 순위");
+    }
+
+    @Test
     void returnsEmptyListWhenNoRecordsExist()
             throws IOException {
 

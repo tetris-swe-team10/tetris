@@ -51,6 +51,7 @@ public class GameOverView extends BorderPane {
     private Label eyebrow, title, maxLabel, finalCap, linesCap, bestCap, nameCap, scoreCap;
     private final List<Label> heads = new java.util.ArrayList<>();
     private boolean portrait, laidOut, saved;
+    private GameRecord pendingRecord;
     private int lastHighlight = ScoreboardManager.UNRANKED;
     private final Canvas boardCanvas = new Canvas(320, 640);
     private final CanvasBoardRenderer renderer = new CanvasBoardRenderer();
@@ -484,7 +485,12 @@ public class GameOverView extends BorderPane {
 
         int rank;
         try {
-            rank = manager.saveAndGetRank(playerName, score, clearedLines, config.mode(), config.difficulty());
+            // 같은 이름으로 다시 누르면 같은 기록(같은 시각)을 쓴다. 이미 파일에 덧붙여졌다면 또 붙지 않는다.
+            if (pendingRecord == null || !pendingRecord.playerName().equals(playerName)) {
+                pendingRecord = new GameRecord(playerName, score, clearedLines, java.time.LocalDateTime.now(),
+                        config.mode(), config.difficulty());
+            }
+            rank = manager.saveAndGetRank(pendingRecord);
         } catch (IOException exception) {
             descriptionLabel.setText("기록을 저장하지 못했습니다. 저장을 다시 눌러 재시도할 수 있습니다.");
             return;

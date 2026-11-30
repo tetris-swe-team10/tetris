@@ -91,6 +91,18 @@ class P2pMatchTest {
         assertEquals(P2pMatch.Outcome.LOSE, match.outcome().orElseThrow());
     }
 
+    @Test void inflatedFinalScoreIsIgnoredWhenTheLastBoardIsKnown() {
+        var timed = new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 1);
+        var channel = new FakeConnectionChannel();
+        var match = new P2pMatch(channel, P2pRole.SERVER, timed, slowEngine(timed));
+        match.install();
+        // 상대가 마지막으로 보낸 보드의 점수는 0인데, 최종 점수 메시지는 부풀려 보낸다.
+        channel.receiveFromPeer(new com.team10.tetris.net.BoardStateMessage(1, P2pMatch.engineFor(timed).snapshot()));
+        channel.receiveFromPeer(new com.team10.tetris.net.FinalScoreMessage(1_000_000));
+        match.advance(1000);
+        assertEquals(P2pMatch.Outcome.DRAW, match.outcome().orElseThrow(), "보드 점수 0 대 0이므로 무승부여야 한다");
+    }
+
     @Test void missingFinalScoreDisconnectsInsteadOfGuessingWinner() {
         var timed = new VersusConfig(VersusRule.TIME_LIMIT, Difficulty.NORMAL, 1);
         var channel = new FakeConnectionChannel();
