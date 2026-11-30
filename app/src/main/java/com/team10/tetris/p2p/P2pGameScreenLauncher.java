@@ -19,7 +19,7 @@ import javafx.scene.Parent;
  * 실제 P2P 게임 화면을 띄우는 {@link P2pGameLauncher}.
  *
  * <p>계약: {@link #start} 안에서 게임 핸들러를 설치하고 첫 보드 상태를 보낸 뒤 반환한다.
- * 결과 화면에서 [대기실로]를 누르거나 기권하면 {@link Exit#returnToLobby()}, 연결이 끊겼으면 {@link Exit#returnToP2pStart()}.
+ * 결과 화면에서 [대기실로]를 누르면(기권한 쪽도 결과 화면을 거친다) {@link Exit#returnToLobby()}, 연결이 끊겼으면 {@link Exit#returnToP2pStart()}.
  * 두 사람의 속도가 같도록 낙하 속도 설정은 적용하지 않고 대전 기본값을 쓴다.
  * {@link #withSettingsWindow}로 설정을 연결하면 조작 키·색맹 모드를 판을 시작할 때마다 설정에서 읽고,
  * 게임 중 ESC 설정 창·기권을 쓴다(창에서 바꾼 값이 다음 판에도 이어진다).

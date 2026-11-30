@@ -102,6 +102,34 @@ class P2pGameViewTest {
                 Files.createTempDirectory("p2p-settings").resolve("settings.properties")));
     }
 
+    /** 결과 화면의 [대기실로] 버튼. */
+    private static Button lobbyButton(Parent root) {
+        return (Button) root.lookupAll(".button").stream()
+                .filter(n -> ((Button) n).getText().replaceFirst("^▶ ", "").equals("대기실로")).findFirst().orElseThrow();
+    }
+
+    /** 버튼 가운데를 마우스로 누르면 버튼이 받는지: 그 자리에서 맨 위에 닿는 노드가 버튼(또는 그 안의 글자)이어야 한다. */
+    private static void assertClickable(Button button) {
+        javafx.geometry.Bounds b = button.localToScene(button.getBoundsInLocal());
+        Node hit = topmost(button.getScene().getRoot(), b.getCenterX(), b.getCenterY());
+        for (Node n = hit; n != null; n = n.getParent()) if (n == button) return;
+        fail("버튼 위를 다른 노드가 가린다: " + hit);
+    }
+
+    /** JavaFX 마우스 선택 규칙대로 장면 좌표에서 맨 위(나중에 그려진) 노드를 찾는다. */
+    private static Node topmost(Node node, double x, double y) {
+        if (!node.isVisible() || node.isMouseTransparent()) return null;
+        if (node instanceof Parent parent) {
+            var kids = parent.getChildrenUnmodifiable();
+            for (int i = kids.size() - 1; i >= 0; i--) {
+                Node hit = topmost(kids.get(i), x, y);
+                if (hit != null) return hit;
+            }
+            if (!node.isPickOnBounds()) return null;
+        }
+        return node.contains(node.sceneToLocal(x, y)) ? node : null;
+    }
+
     private static Button button(Parent root, String id) {
         return (Button) root.lookup("#" + id);
     }
@@ -686,7 +714,8 @@ class P2pGameViewTest {
                         lobby::incrementAndGet, () -> { });
                 P2pGameView peerView = new P2pGameView(server, new CanvasBoardRenderer(), settings(), mode -> { },
                         () -> { }, () -> { });
-                peerView.setFinishClip(null); // demo-main: 결과 전 마무리 영상 없이 바로 결과 창
+                view.setFinishClip(null); // demo-main: 결과 전 마무리 영상 없이 바로 결과 창(기권한 쪽도 결과 창을 본다)
+                peerView.setFinishClip(null);
                 Scene scene = new Scene(view, 960, 640);
                 stage.setScene(scene);
                 stage.show();
@@ -699,13 +728,28 @@ class P2pGameViewTest {
                 view.applyCss(); // ScrollPane 안의 버튼은 스킨이 생긴 뒤 찾을 수 있다
                 view.layout();
                 button(view, "p2p-forfeit").fire();
-                assertEquals(1, lobby.get(), "확인 없이 바로 대기실로");
+                assertTrue(labels(view).contains("기권하겠습니까?"));
+                button(view, "p2p-forfeit-no").fire();
+                assertFalse(labels(view).contains("기권하겠습니까?"), "[아니요]는 설정 창으로 돌아간다");
+                assertTrue(client.result().isEmpty(), "아니요를 누르면 기권하지 않는다");
+                button(view, "p2p-forfeit").fire();
+                button(view, "p2p-forfeit-yes").fire();
+                assertEquals(0, lobby.get(), "[예]를 눌러도 바로 나가지 않고 결과 화면을 본다");
+                assertTrue(labels(view).contains("기권했습니다."));
+                view.applyCss();
+                view.layout();
+                assertClickable(lobbyButton(view)); // 빈 설정 창 층이 결과 버튼 클릭을 가리던 문제
+                press(scene, KeyCode.ENTER);
+                assertEquals(1, lobby.get(), "결과 화면의 [대기실로]로 나간다");
                 assertEquals(P2pMatch.Outcome.LOSE, client.outcome().orElseThrow());
                 assertEquals(P2pMatch.Outcome.WIN, server.outcome().orElseThrow());
                 assertEquals(VersusResult.Reason.FORFEIT, server.result().orElseThrow().reason());
                 peerView.redraw();
                 assertTrue(labels(peerView).contains("승리!"));
                 assertTrue(labels(peerView).contains("상대가 기권했습니다."));
+                peerView.applyCss();
+                peerView.layout();
+                assertClickable(lobbyButton(peerView));
                 capture(peerScene, "opponent-forfeit");
             } finally {
                 stage.close();
