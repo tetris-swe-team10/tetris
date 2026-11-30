@@ -46,7 +46,7 @@ import javafx.stage.Stage;
 
 /** 다인 대전의 채팅: 대기실·게임 화면에 채팅이 있고, 끄기/켜기가 보이게 동작한다. 캡처는 build/ui-smoke/multi-chat-*.png */
 @Tag("ui")
-class MultiChatUiTest {
+public class MultiChatUiTest {
     private interface Body { void run() throws Exception; }
 
     private static void onFx(Body body) throws Exception {
@@ -76,6 +76,17 @@ class MultiChatUiTest {
         Path out = Path.of("build/ui-smoke/multi-chat-" + name + ".png");
         Files.createDirectories(out.getParent());
         ImageIO.write(png, "png", out.toFile());
+    }
+
+
+    /** 채팅 버튼 위에 쌓인 층(첫 층 뒤의 일반 층)이 빈 곳의 마우스를 가로채면 버튼을 누를 수 없다. */
+    public static void assertTopLayerLetsClicksThrough(javafx.scene.layout.BorderPane view) {
+        var layers = ((com.team10.tetris.ui.DesignStage) view.getCenter()).getChildren().stream()
+                .filter(n -> n.getClass() == javafx.scene.layout.Pane.class && !n.isMouseTransparent()).toList();
+        assertTrue(layers.size() >= 2, "채팅 층과 그 위 층이 있다");
+        for (Node above : layers.subList(1, layers.size())) {
+            assertFalse(above.isPickOnBounds(), "채팅 위의 층은 빈 곳 마우스를 가로채지 않는다");
+        }
     }
 
     private static List<String> lines(ChatPanel panel) {
@@ -165,6 +176,7 @@ class MultiChatUiTest {
                 var bounds = panel.localToScene(panel.getLayoutBounds());
                 assertTrue(bounds.getMaxX() <= 960 && bounds.getMaxY() <= 640, "화면 안: " + bounds);
                 assertFalse(panel.inputField().isVisible(), "평소에는 입력칸이 닫혀 있다");
+                assertTopLayerLetsClicksThrough(view);
 
                 press(view, KeyCode.ENTER);
                 assertTrue(panel.isTyping(), "Enter로 입력 시작");
