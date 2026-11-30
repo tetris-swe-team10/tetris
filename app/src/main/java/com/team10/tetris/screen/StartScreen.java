@@ -81,9 +81,7 @@ public final class StartScreen extends BorderPane {
 
     private static final class MenuLayout extends Pane {
         private final ImageView sky = image("bg-dusk-sky.png");
-        private final ImageView character = image("menu-visual.png");
         private final ImageView wall = image("wall-front.png");
-        private final ImageView hand = image("menu-visual-hand.png");
         private final ImageView logo = image("logo-tetris.png");
         private final Label eyebrow = new Label("SEOULTECH / SOFTWARE ENGINEERING");
         private static final String GUIDE_TEXT = "↑ ↓ / W S 이동  ·  Enter / Space 선택";
@@ -109,7 +107,7 @@ public final class StartScreen extends BorderPane {
             controls.setManaged(false);
             controls.getTransforms().add(scale);
             controls.setPickOnBounds(false);
-            getChildren().addAll(sky, character, wall, hand, controls);
+            getChildren().addAll(sky, wall, controls);
             setClip(clip);
             setMinSize(0, 0);
         }
@@ -129,20 +127,6 @@ public final class StartScreen extends BorderPane {
 
             cover(sky, width, height, portrait ? .9 : .5);
             cover(wall, width, height, .5);
-            double artLeft = portrait ? 97 : wide ? 418 : 282;
-            double artTop = wide ? -215 : -100;
-            double artWidth = portrait ? 1121.22 : wide ? 1726.627 : 937.443;
-            double artHeight = portrait ? 804.771 : wide ? 1239.311 : 672.863;
-            double imageWidth = portrait ? 1010.545 : wide ? 1556.194 : 844.909;
-            double imageHeight = portrait ? 568.063 : wide ? 874.791 : 474.953;
-            place(character, left + (artLeft + (artWidth - imageWidth) / 2) * fit,
-                    top + (artTop + (artHeight - imageHeight) / 2) * fit, imageWidth * fit, imageHeight * fit);
-            character.setRotate(14.62);
-            hand.setVisible(wide);
-            if (wide) {
-                place(hand, left + 1608 * fit, top + 497 * fit, 331 * fit, 411 * fit);
-                hand.setRotate(14.62);
-            }
 
             double controlScale = wide ? 1.6875 : 1;
             scale.setX(fit * controlScale);
