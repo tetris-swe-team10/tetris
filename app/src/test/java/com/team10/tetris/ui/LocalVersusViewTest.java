@@ -251,8 +251,21 @@ class LocalVersusViewTest {
         Platform.runLater(()->{try {
             var match=new LocalVersusMatch(VersusConfig.of(VersusRule.NORMAL,Difficulty.NORMAL));
             var root=new LocalVersusView(match,new CanvasBoardRenderer(),()->{},()->{},com.team10.tetris.input.VersusKeyBindings.defaults());
-            root.setAi(new com.team10.tetris.game.versus.VersusAi(PlayerSide.PLAYER2,com.team10.tetris.game.versus.AiLevel.HARD,new java.util.Random(1)));
+            var mapping = new java.util.EnumMap<>(com.team10.tetris.input.GameKeyBindings.defaults().asMap());
+            mapping.put(GameCommand.HOLD, KeyCode.R);
+            mapping.put(GameCommand.LEFT, KeyCode.Z);
+            root.setAi(new VersusAi(PlayerSide.PLAYER2, AiLevel.HARD, new java.util.Random(1)),
+                    new com.team10.tetris.input.GameKeyBindings(mapping));
             new Scene(root,960,640); root.applyCss(); root.layout();
+            int start = match.snapshot(PlayerSide.PLAYER1).currentBlock().col();
+            key(root, KeyCode.A);
+            assertEquals(start, match.snapshot(PlayerSide.PLAYER1).currentBlock().col());
+            key(root, KeyCode.Z);
+            assertEquals(start - 1, match.snapshot(PlayerSide.PLAYER1).currentBlock().col());
+            key(root, KeyCode.Q);
+            assertNull(match.snapshot(PlayerSide.PLAYER1).holdBlock());
+            key(root, KeyCode.R);
+            assertNotNull(match.snapshot(PlayerSide.PLAYER1).holdBlock());
             key(root,KeyCode.SLASH);
             assertNull(match.snapshot(PlayerSide.PLAYER2).holdBlock(),"AI 쪽 키보드 입력은 무시");
             root.advanceFrame(2000);

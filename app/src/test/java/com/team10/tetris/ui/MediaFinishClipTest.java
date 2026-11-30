@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class MediaFinishClipTest {
     @Test void recognizesTheLastFrameWithoutTreatingLoadingOrMidplayAsFinished() {
         assertTrue(MediaFinishClip.reachedEnd(Duration.seconds(10), Duration.seconds(10)));
-        assertTrue(MediaFinishClip.reachedEnd(Duration.millis(9970), Duration.seconds(10)));
+        assertFalse(MediaFinishClip.reachedEnd(Duration.millis(9970), Duration.seconds(10)));
         assertFalse(MediaFinishClip.reachedEnd(Duration.seconds(5), Duration.seconds(10)));
         assertFalse(MediaFinishClip.reachedEnd(Duration.ZERO, Duration.seconds(10)));
         assertFalse(MediaFinishClip.reachedEnd(Duration.ZERO, Duration.millis(20)));

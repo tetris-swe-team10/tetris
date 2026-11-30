@@ -203,6 +203,45 @@ class P2pGameViewTest {
     }
 
     @Test
+    void plainLandingShakesAndOneLineClearGlowsMyBoard() throws Exception {
+        onFx(() -> {
+            LinkedFakeChannels link = new LinkedFakeChannels();
+            VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+            com.team10.tetris.game.GameEngine engine = P2pMatch.engineFor(config);
+            P2pMatch match = new P2pMatch(link.server(), P2pRole.SERVER, config, engine);
+            match.install();
+            P2pGameView view = new P2pGameView(match, new CanvasBoardRenderer(), GameKeyBindings.defaults(), () -> { }, () -> { });
+            view.setEffectVolume(() -> 0);
+            new Scene(view, 960, 640);
+            view.applyCss();
+            view.layout();
+            javafx.scene.canvas.Canvas mine = view.lookupAll("*").stream()
+                    .filter(n -> n instanceof javafx.scene.canvas.Canvas c && c.getWidth() == 280).map(n -> (javafx.scene.canvas.Canvas) n)
+                    .findFirst().orElseThrow();
+            view.redraw();
+            engine.setCurrentBlock(new com.team10.tetris.game.Tetromino(com.team10.tetris.game.TetrominoType.O, 0, 0));
+            engine.hardDrop(); // 줄 삭제 없는 착지
+            boolean shook = false;
+            for (int i = 0; i < 20; i++) { view.advanceFrame(10); shook |= mine.getTranslateY() != 0; }
+            assertTrue(shook, "블록이 내려앉기만 해도 내 보드가 흔들린다");
+            assertNull(mine.getEffect(), "줄을 안 지웠으면 빛나지 않는다");
+
+            int bottom = com.team10.tetris.game.Board.HEIGHT - 1;
+            for (int row = 0; row <= bottom; row++)
+                for (int col = 0; col < com.team10.tetris.game.Board.WIDTH; col++)
+                    engine.getBoard().setCell(row, col, row == bottom && col > 0 ? 1 : 0); // 맨 아랫줄 0열만 빈칸
+            engine.setCurrentBlock(new com.team10.tetris.game.Tetromino(com.team10.tetris.game.TetrominoType.I, 0, 0));
+            engine.rotateClockwise();
+            int before = engine.getTotalClearedLines();
+            engine.hardDrop();
+            engine.advanceClear(com.team10.tetris.game.GameEngine.LINE_CLEAR_DURATION_MS);
+            view.redraw();
+            assertTrue(engine.getTotalClearedLines() > before, "테스트 준비: 줄이 지워져야 한다");
+            assertInstanceOf(javafx.scene.effect.Glow.class, mine.getEffect(), "한 줄만 지워도 빛난다");
+        });
+    }
+
+    @Test
     void clearingFourLinesShakesAndGlowsMyBoard() throws Exception {
         onFx(() -> {
             LinkedFakeChannels link = new LinkedFakeChannels();

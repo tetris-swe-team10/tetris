@@ -51,6 +51,7 @@ class AiLevelDialogUiTest {
         StartScreen[] self = new StartScreen[1];
         self[0] = new StartScreen(Map.of(
                 StartMenuAction.START_GAME, () -> { },
+                StartMenuAction.LOCAL_VERSUS, () -> { },
                 StartMenuAction.AI_VERSUS, () -> self[0].openAiDialog(started::set),
                 StartMenuAction.OPEN_SETTINGS, () -> { },
                 StartMenuAction.OPEN_SCOREBOARD, () -> { },
@@ -78,14 +79,19 @@ class AiLevelDialogUiTest {
     }
 
     @Test
-    void aiVersusSitsRightBelowSamePcVersusAndIsStyledSmaller() throws Exception {
+    void aiVersusSitsRightBelowSamePcVersusAndSharesItsStyle() throws Exception {
         onFx(() -> {
             StartScreen view = screen(new AtomicReference<>());
             Scene scene = new Scene(view, 960, 640);
             settle(scene);
             var texts = view.lookupAll(".menu-button").stream().map(n -> ((Button) n).getText()).toList();
             assertEquals(texts.indexOf("같은 PC 대전") + 1, texts.indexOf("AI 대전"), "시안 J1: 같은 PC 대전 바로 아래: " + texts);
-            assertTrue(button(view, "AI 대전").getStyleClass().contains("menu-button-sub"));
+            var ai = button(view, "AI 대전");
+            var local = button(view, "같은 PC 대전");
+            assertEquals(local.getFont(), ai.getFont());
+            assertEquals(local.getTextFill(), ai.getTextFill());
+            assertEquals(local.getBackground(), ai.getBackground());
+            assertEquals(local.getBorder(), ai.getBorder());
         });
     }
 

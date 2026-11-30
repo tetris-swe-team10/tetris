@@ -20,6 +20,12 @@ import com.team10.tetris.multi.MultiMatch.AttackEvent;
 import com.team10.tetris.multi.MultiProtocol.PlayerInfo;
 import com.team10.tetris.multi.MultiProtocol.Standing;
 import com.team10.tetris.ui.AppFonts;
+import com.team10.tetris.ui.AttackFx;
+import com.team10.tetris.ui.AttackSound;
+import com.team10.tetris.ui.ClearBanner;
+import com.team10.tetris.ui.FinishClip;
+import com.team10.tetris.ui.GlowPulse;
+import com.team10.tetris.ui.ScreenShake;
 import com.team10.tetris.ui.BoardRenderer;
 import com.team10.tetris.ui.CanvasBoardRenderer;
 import com.team10.tetris.ui.DesignStage;
@@ -27,12 +33,14 @@ import com.team10.tetris.ui.KeyText;
 
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.GaussianBlur;
+import javafx.scene.effect.Glow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
@@ -83,6 +91,16 @@ public final class MultiGameView extends BorderPane {
     /** 있으면 오른쪽 아래에 채팅을 둔다. Enter(또는 안내 글 클릭)로 입력을 열고 F1~F6으로 이모티콘을 보낸다. */
     private final ChatPanel chat;
     private boolean overlayShown;
+    private FinishClip finishClip;
+    private boolean leaving;
+    private final ScreenShake shake = new ScreenShake();
+    private final GlowPulse glow = new GlowPulse();
+    private final AttackFx attackFx = new AttackFx();
+    private final ClearBanner clearBanner = new ClearBanner(0, 0, 240);
+    private int seenLandings = -1, seenCleared = -1;
+    private long seenAttack;
+    private java.util.function.BooleanSupplier screenShake = () -> true;
+    private java.util.function.IntSupplier attackVolume = () -> 100;
     private DesignStage designStage;
     private boolean portrait, orientationApplied;
     /** 가로 배치의 위치 기록. 세로 배치를 걷어낼 때 돌려놓는다. */
@@ -109,6 +127,22 @@ public final class MultiGameView extends BorderPane {
         this.effectVolume = Objects.requireNonNull(effectVolume);
     }
 
+    public void setScreenShake(java.util.function.BooleanSupplier enabled) {
+        screenShake = Objects.requireNonNull(enabled);
+    }
+
+    public void setAttackVolume(java.util.function.IntSupplier volume) {
+        attackVolume = Objects.requireNonNull(volume);
+    }
+
+    public void setFinishClip(FinishClip clip) {
+        finishClip = clip;
+        if (clip != null) {
+            designStage.fullBleed(clip.view());
+            clip.view().setMouseTransparent(false);
+        }
+    }
+
     public MultiGameView(MultiMatch match, BoardRenderer renderer, GameKeyBindings keys,
             Runnable onBackToLobby, Runnable onLeave) {
         this(match, renderer, keys, onBackToLobby, onLeave, null);
@@ -116,6 +150,7 @@ public final class MultiGameView extends BorderPane {
 
     public MultiGameView(MultiMatch match, BoardRenderer renderer, GameKeyBindings keys,
             Runnable onBackToLobby, Runnable onLeave, ChatFeed chatFeed) {
+        myBoard.setId("multi-my-board");
         this.chat = chatFeed == null ? null : ChatPanel.compact(chatFeed, this::requestFocus);
         this.match = Objects.requireNonNull(match);
         this.renderer = Objects.requireNonNull(renderer);
@@ -232,6 +267,7 @@ public final class MultiGameView extends BorderPane {
         stage.layer(nodes.toArray(new Node[0]));
         character.setVolumeSupplier(() -> effectVolume.getAsInt());
         character.layoutFor(false);
+        stage.clippedLayer(attackFx, clearBanner).setMouseTransparent(true);
         stage.clippedLayer(character).setMouseTransparent(true);
         stage.fullBleed(overlayDim);
         // 맨 위 층이 빈 곳에서 마우스를 가로채면 아래 채팅 버튼(끄기·이모티콘·보내기)을 누를 수 없다.
@@ -265,7 +301,10 @@ public final class MultiGameView extends BorderPane {
             if (scene == null) {
                 timer.stop();
                 character.dismiss();
+                leaving = true;
+                if (finishClip != null && finishClip.playing()) finishClip.skip();
             } else {
+                leaving = false;
                 timer.start();
                 requestFocus();
             }
@@ -569,6 +608,13 @@ public final class MultiGameView extends BorderPane {
     public void setDemoMode(java.util.function.BooleanSupplier enabled) { demoMode = Objects.requireNonNull(enabled); }
 
     private void onKeyPressed(KeyEvent event) {
+        if (finishClip != null && finishClip.playing()) {
+            if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE) {
+                finishClip.skip();
+            }
+            event.consume();
+            return;
+        }
         if (chat != null && !match.finished() && handleChatKey(event)) return;
         if (match.finished()) {
             if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
@@ -603,6 +649,8 @@ public final class MultiGameView extends BorderPane {
     /** 한 프레임: 경과 시간 진행과 누르고 있는 키 반복. */
     void advanceFrame(int elapsedMs) {
         character.advance(elapsedMs);
+        shake.advance(elapsedMs);
+        glow.advance(elapsedMs);
         match.advance(elapsedMs);
         if (!match.finished()) {
             for (KeyCode code : List.copyOf(held)) {
@@ -626,7 +674,7 @@ public final class MultiGameView extends BorderPane {
         GameSnapshot mine = match.mySnapshot();
         if (!match.iAmOut() && !match.finished()) character.observeCleared(mine.totalClearedLines());
         else character.dismiss();
-        landingSound.observe(match.myLandingCount());
+        drawBoardFeedback(mine);
         renderer.drawBoard(myBoard, mine);
         renderer.drawOverflow(myOverflow, mine);
         renderer.drawNext(next, mine);
@@ -640,6 +688,7 @@ public final class MultiGameView extends BorderPane {
         myOut.setVisible(out && !match.finished());
         myOut.setText(myPlace.map(place -> "탈락 · " + place + "위\n다른 사람의 경기를 보는 중").orElse("탈락\n결과를 기다리는 중"));
         List<AttackEvent> attacks = match.recentAttacks();
+        drawAttackFeedback(attacks);
         drawOpponents(attacks);
         drawIncoming(attacks);
         drawLog(attacks);
@@ -650,11 +699,61 @@ public final class MultiGameView extends BorderPane {
         if (match.finished() && !overlayShown) {
             overlayShown = true;
             if (match.disconnected()) showDisconnected();
-            else showStandings(match.standings().orElseThrow());
+            else {
+                List<Standing> standings = match.standings().orElseThrow();
+                if (finishClip == null) showStandings(standings);
+                else finishClip.play(() -> {
+                    if (!leaving) showStandings(standings);
+                });
+            }
         }
     }
 
     public void setCharacterSkin(com.team10.tetris.shop.Skin skin) { character.useImage(skin.characterImage()); }
+
+    private void drawBoardFeedback(GameSnapshot snapshot) {
+        int landed = match.myLandingCount();
+        int cleared = snapshot.totalClearedLines();
+        if (seenLandings >= 0 && landed != seenLandings) {
+            int rows = snapshot.clearingRows().size();
+            if (rows >= 4) shake.start(ScreenShake.TETRIS_PX, ScreenShake.TETRIS_MS);
+            else if (rows > 0) shake.start(ScreenShake.CLEAR_PX, ScreenShake.CLEAR_MS);
+            else shake.start(ScreenShake.LAND_PX, ScreenShake.LAND_MS);
+        }
+        if (seenCleared >= 0 && cleared > seenCleared) {
+            if (cleared - seenCleared >= 4) glow.startTetris();
+            else glow.start();
+        }
+        seenLandings = landed;
+        seenCleared = cleared;
+        landingSound.observe(landed);
+        myBoard.setTranslateY(screenShake.getAsBoolean() ? shake.offsetY() : 0);
+        myBoard.setEffect(glow.active() ? new Glow(glow.level()) : null);
+        Rectangle2D board = boardBounds(myBoard);
+        clearBanner.relocate(board.getMinX(), board.getMinY() + 100);
+        clearBanner.update(match.myClearBannerSeq(), match.myClearBanner());
+    }
+
+    private void drawAttackFeedback(List<AttackEvent> attacks) {
+        for (AttackEvent event : attacks) {
+            if (event.sequence() <= seenAttack) continue;
+            seenAttack = event.sequence();
+            if (match.finished()) continue;
+            boolean outgoing = event.fromId() == match.myId();
+            if (!outgoing && event.toId() != match.myId()) continue;
+            int otherId = outgoing ? event.toId() : event.fromId();
+            opponents.stream().filter(other -> other.id() == otherId).findFirst().ifPresent(other -> {
+                Rectangle2D mine = boardBounds(myBoard), theirs = boardBounds(other.board());
+                attackFx.fire(outgoing ? mine : theirs, outgoing ? theirs : mine, event.lineCount());
+                AttackSound.play(attackVolume.getAsInt(), event.lineCount(), outgoing);
+            });
+        }
+    }
+
+    private static Rectangle2D boardBounds(Canvas board) {
+        var bounds = board.getBoundsInParent();
+        return new Rectangle2D(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight());
+    }
 
     private void drawOpponents(List<AttackEvent> attacks) {
         for (Opponent opponent : opponents) {

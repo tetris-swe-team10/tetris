@@ -6,7 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.animation.KeyFrame;
 import javafx.scene.layout.Region;
@@ -25,8 +24,6 @@ import javafx.util.Duration;
  */
 public final class MediaFinishClip implements FinishClip {
     public static final String RESOURCE = "/com/team10/tetris/clips/versus-finish.mp4";
-    /** 영상 길이를 알기 전에 쓰는 최대 재생 시간. 길이를 알면 길이 + 1초를 쓴다. */
-    static final Duration MAX_DURATION = Duration.seconds(12);
     private static final Duration STALL_LIMIT = Duration.millis(1500);
     private static final Duration START_GRACE = Duration.seconds(4);
 
@@ -39,7 +36,6 @@ public final class MediaFinishClip implements FinishClip {
     private final Region progress = new Region();
     private MediaPlayer player;
     private Runnable onDone;
-    private PauseTransition timeout;
     private Timeline watchdog;
     private Duration lastTime = Duration.ZERO;
     private long lastProgressNanos;
@@ -118,6 +114,7 @@ public final class MediaFinishClip implements FinishClip {
             Runnable start = () -> {
                 if (onDone == null || player != current) return;
                 current.setOnStopped(null);
+                current.seek(Duration.ZERO);
                 awaitingStart = false;
                 current.play();
             };
@@ -180,9 +177,6 @@ public final class MediaFinishClip implements FinishClip {
         startedNanos = System.nanoTime();
         lastProgressNanos = startedNanos;
         lastTime = Duration.ZERO;
-        timeout = new PauseTransition(MAX_DURATION);
-        timeout.setOnFinished(event -> finish());
-        timeout.play();
         watchdog = new Timeline(new KeyFrame(Duration.millis(250), event -> checkProgress()));
         watchdog.setCycleCount(Timeline.INDEFINITE);
         watchdog.play();
@@ -193,12 +187,11 @@ public final class MediaFinishClip implements FinishClip {
         updateProgress();
         Duration total = player.getTotalDuration();
         Duration current = awaitingStart ? Duration.ZERO : player.getCurrentTime();
-        if (reachedEnd(current, total)) { finish(); return; }
-        if (total != null && !total.isUnknown() && total.greaterThan(Duration.ZERO) && total.add(Duration.seconds(1)).lessThan(MAX_DURATION)
-                && !timeout.getDuration().equals(total.add(Duration.seconds(1)))) {
-            timeout.stop();
-            timeout.setDuration(total.add(Duration.seconds(1)));
-            timeout.playFrom(Duration.millis((System.nanoTime() - startedNanos) / 1_000_000.0));
+        boolean started = lastTime.greaterThan(Duration.ZERO);
+        if (reachedEnd(current, total)) {
+            if (started) { finish(); return; }
+            // 재사용 플레이어가 seek 완료 전 직전 판의 마지막 위치를 잠깐 보고할 수 있다.
+            current = Duration.ZERO;
         }
         long now = System.nanoTime();
         if (current.greaterThan(lastTime.add(Duration.millis(30)))) {
@@ -208,7 +201,6 @@ public final class MediaFinishClip implements FinishClip {
         }
         double sinceProgressMs = (now - lastProgressNanos) / 1_000_000.0;
         double sinceStartMs = (now - startedNanos) / 1_000_000.0;
-        boolean started = lastTime.greaterThan(Duration.ZERO);
         if (started ? sinceProgressMs > STALL_LIMIT.toMillis() : sinceStartMs > START_GRACE.toMillis()) {
             // 멈췄다. 이 재생기는 믿지 않고 다음 재생 때 새로 만든다.
             log(started ? "재생이 멈춤" : "4초 안에 시작하지 못함", player.getError());
@@ -221,14 +213,13 @@ public final class MediaFinishClip implements FinishClip {
     static boolean reachedEnd(Duration current, Duration total) {
         return current != null && total != null && !total.isUnknown() && !total.isIndefinite()
                 && total.greaterThan(Duration.ZERO) && current.greaterThan(Duration.ZERO)
-                && current.greaterThanOrEqualTo(total.subtract(Duration.millis(50)));
+                && current.greaterThanOrEqualTo(total);
     }
 
     private void finish() {
         Runnable done = onDone;
         if (done == null) return;
         onDone = null;
-        if (timeout != null) timeout.stop();
         if (watchdog != null) watchdog.stop();
         if (player != null) {
             player.setOnEndOfMedia(null);

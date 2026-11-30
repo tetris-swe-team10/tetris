@@ -31,6 +31,8 @@ import javafx.scene.layout.StackPane;
 
 @Tag("ui")
 class LocalVersusSetupScreenTest {
+    @org.junit.jupiter.api.io.TempDir Path temp;
+
     private static void fx(Runnable task) throws Exception {
         try { Platform.startup(() -> Platform.setImplicitExit(false)); } catch (IllegalStateException ready) { }
         CountDownLatch done = new CountDownLatch(1);
@@ -63,7 +65,7 @@ class LocalVersusSetupScreenTest {
                 Scene scene = new Scene(root, size[0], size[1]);
                 root.applyCss(); root.layout(); root.applyCss(); root.layout();
                 assertTrue(root.lookupAll(".scroll-pane").isEmpty());
-                for (var node : root.lookupAll(".setup-start, .setup-secondary, .setup-chip")) {
+                for (var node : root.lookupAll(".setup-start, .setup-secondary, .setup-chip, #versus-key-summary, .setup-key")) {
                     var bounds = node.localToScene(node.getBoundsInLocal());
                     assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= size[0] + 1, node + " x " + bounds);
                     assertTrue(bounds.getMinY() >= 0 && bounds.getMaxY() <= size[1] + 1, node + " y " + bounds);
@@ -73,9 +75,46 @@ class LocalVersusSetupScreenTest {
             }
             Scene scene = new Scene(root, 960, 720);
             root.applyCss(); root.layout();
-            assertTrue(root.lookupAll(".setup-key").isEmpty());
+            assertEquals(12, root.lookupAll(".setup-key").size());
             assertNotNull(root.lookup("#versus-configure-keys"));
             scene.setRoot(new StackPane());
+        });
+    }
+
+    @Test void savingAChangedKeyRefreshesTheSummaryImmediately() throws Exception {
+        fx(() -> {
+            Path file = temp.resolve("versus-keys.properties");
+            var root = new LocalVersusSetupScreen(config -> {}, () -> {}, Difficulty.NORMAL, file);
+            var owner = new javafx.stage.Stage();
+            owner.setScene(new Scene(root, 960, 640));
+            owner.show();
+            try {
+                assertEquals("A", ((Label) root.lookup("#versus-key-PLAYER1-LEFT")).getText());
+                var failure = new AtomicReference<Throwable>();
+                Platform.runLater(() -> {
+                    var modal = javafx.stage.Window.getWindows().stream()
+                            .filter(window -> window != owner && window.isShowing()).findFirst().orElseThrow();
+                    try {
+                        var dialog = modal.getScene().getRoot();
+                        dialog.applyCss();
+                        dialog.lookupAll(".keys-button").stream().map(Button.class::cast)
+                                .filter(button -> button.getText().equals("변경")).findFirst().orElseThrow().fire();
+                        press(dialog, KeyCode.Z);
+                        dialog.lookupAll(".keys-primary").stream().map(Button.class::cast).findFirst().orElseThrow().fire();
+                    } catch (Throwable error) {
+                        failure.set(error);
+                    } finally {
+                        modal.hide();
+                    }
+                });
+                ((Button) root.lookup("#versus-configure-keys")).fire();
+                if (failure.get() != null) throw new AssertionError(failure.get());
+                assertEquals("Z", ((Label) root.lookup("#versus-key-PLAYER1-LEFT")).getText());
+                assertEquals("Z", ((Label) new LocalVersusSetupScreen(config -> {}, () -> {}, Difficulty.NORMAL, file)
+                        .lookup("#versus-key-PLAYER1-LEFT")).getText());
+            } finally {
+                owner.close();
+            }
         });
     }
 
@@ -119,7 +158,7 @@ class LocalVersusSetupScreenTest {
             assertTrue(second.getMinY() >= first.getMaxY() && third.getMinY() >= second.getMaxY(),
                     "세로 창에서는 모드 카드가 위아래로 쌓인다");
             assertTrue(first.getWidth() > 500, "카드가 화면 너비를 쓴다: " + first);
-            assertTrue(root.lookupAll(".setup-key").isEmpty());
+            assertEquals(12, root.lookupAll(".setup-key").size());
             assertTrue(root.lookup("#versus-configure-keys").isVisible());
             scene.setRoot(new StackPane());
             Scene wide = new Scene(root, 960, 640);

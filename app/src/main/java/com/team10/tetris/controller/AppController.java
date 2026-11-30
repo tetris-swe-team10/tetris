@@ -239,6 +239,7 @@ public final class AppController {
     private void showMultiLobby(ConnectionChannel channel, int myId, MultiServer server) {
         MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
                 settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume)
+                .withScreenShake(settings::isScreenShake).withAttackVolume(settings::getAttackVolume)
                 .withCharacterSkin(() -> com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
         MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
         launcher.withDemoMode(settings::isDemoMode);
@@ -271,7 +272,7 @@ public final class AppController {
         var view = new LocalVersusView(
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
                 () -> showAiVersus(level), this::showStartMenu);
-        view.setAi(new VersusAi(PlayerSide.PLAYER2, level, new java.util.Random()));
+        view.setAi(new VersusAi(PlayerSide.PLAYER2, level, new java.util.Random()), settings.getKeyBindings());
         view.setOnFinished(result -> menuMusic.pause());
         view.setAttackVolume(settings::getAttackVolume);
         view.setEffectVolume(settings::getEffectVolume);
