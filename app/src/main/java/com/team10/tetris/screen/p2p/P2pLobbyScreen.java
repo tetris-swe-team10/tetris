@@ -32,6 +32,7 @@ public final class P2pLobbyScreen extends P2pScreen {
 
     private final P2pLobbyFlow flow;
     private final ChatPanel chat;
+    private final ChatPanel portraitChat;
     private final ChatSession session;
     private Button readyButton;
     private Label latencyLabel;
@@ -47,6 +48,7 @@ public final class P2pLobbyScreen extends P2pScreen {
         this.flow = Objects.requireNonNull(flow);
         this.session = chatSession;
         this.chat = chatSession == null ? null : ChatPanel.lobby(chatSession, this::requestFocus);
+        this.portraitChat = chatSession == null ? null : ChatPanel.lobbyPortrait(chatSession, this::requestFocus);
         if (chatSession != null) chatSession.addOnNameChange(this::render); // 상대 닉네임이 도착하면 이름 표시를 다시 그린다
         flow.setOnChange(this::render);
         render();
@@ -88,15 +90,14 @@ public final class P2pLobbyScreen extends P2pScreen {
                 : "서버가 고른 방식으로 대전합니다. 준비를 누르면 서버도 준비됐을 때 시작됩니다."));
         nodes.add(settingsPanel(server));
         nodes.add(playersPanel(server));
-        if (chat != null) {
-            chat.hideKeyHints();
-            double scale = portrait() ? 592 / chat.getPrefWidth() : 1;
-            chat.setScaleX(scale);
-            chat.setScaleY(scale);
-            double x = portrait() ? 24 : 56;
-            double y = portrait() ? 820 : 502;
-            nodes.add(at(chat, x - chat.getPrefWidth() * (1 - scale) / 2,
-                    y - chat.getPrefHeight() * (1 - scale) / 2));
+        ChatPanel activeChat = portrait() ? portraitChat : chat;
+        if (activeChat != null) {
+            ChatPanel previousChat = portrait() ? chat : portraitChat;
+            if (previousChat.getScene() != null) {
+                activeChat.inputField().setText(previousChat.inputField().getText());
+            }
+            activeChat.hideKeyHints();
+            nodes.add(at(activeChat, portrait() ? 24 : 56, portrait() ? 752 : 502));
         }
         return nodes;
     }
@@ -108,14 +109,15 @@ public final class P2pLobbyScreen extends P2pScreen {
 
     @Override
     protected boolean onExtraKey(KeyEvent event) {
-        if (chat == null) return false;
+        ChatPanel activeChat = portrait() ? portraitChat : chat;
+        if (activeChat == null) return false;
         if (event.getCode() == javafx.scene.input.KeyCode.T) {
-            chat.focusInput();
+            activeChat.focusInput();
             return true;
         }
         int emoji = ChatPanel.emojiIndexOf(event.getCode());
         if (emoji < 0) return false;
-        chat.sendEmoji(emoji);
+        activeChat.sendEmoji(emoji);
         return true;
     }
 
@@ -224,9 +226,9 @@ public final class P2pLobbyScreen extends P2pScreen {
         return panel;
     }
 
-    /** 세로 시안: 592×284 준비 상태 판. 두 사람이 한 줄에 나란히, 아이콘 칸 없이. */
+    /** 세로 시안: 592×216 준비 상태 판. 두 사람이 한 줄에 나란히, 아이콘 칸 없이. */
     private Pane portraitPlayersPanel(boolean server) {
-        Pane panel = at(panel(592, 284), 24, 528);
+        Pane panel = at(panel(592, 216), 24, 528);
         panel.getChildren().add(at(label("준비 상태", "p2p-card-overline"), 24, 22));
         panel.getChildren().add(portraitPlayerRow("나 (" + (server ? "서버" : "클라이언트") + ")",
                 flow.myReady() ? "준비 완료" : "대기 중", flow.myReady(), 24));
@@ -236,14 +238,14 @@ public final class P2pLobbyScreen extends P2pScreen {
         latencyLabel = pill(latencyText(flow.latencyMs()), flow.lagging() ? "lag" : "ok");
         panel.getChildren().add(at(latencyLabel, 24, 140));
         if (flow.lagging()) {
-            Region box = place(new Region(), 24, 184, 544, 48);
+            Region box = place(new Region(), 158, 132, 410, 42);
             box.getStyleClass().add("p2p-lag-box");
             Label warning = label("연결이 느립니다. 네트워크 상태를 확인하세요.", "p2p-notice");
             warning.getStyleClass().addAll("error", "lag");
-            wrap(warning, 520);
-            panel.getChildren().addAll(box, at(warning, 36, 200));
+            wrap(warning, 386);
+            panel.getChildren().addAll(box, at(warning, 170, 144));
         }
-        panel.getChildren().add(at(wrap(label("상대가 결과 화면에 있으면 '돌아오는 중'으로 표시되고 준비가 잠깁니다.", "p2p-help-small"), 544), 24, 248));
+        panel.getChildren().add(at(wrap(label("상대가 결과 화면에 있으면 '돌아오는 중'으로 표시되고 준비가 잠깁니다.", "p2p-help-small"), 544), 24, 184));
         return panel;
     }
 

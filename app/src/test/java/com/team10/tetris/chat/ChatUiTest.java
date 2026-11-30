@@ -215,6 +215,37 @@ class ChatUiTest {
     }
 
     @Test
+    void p2pLobbyKeepsChatVisibleAndPreservesDraftOnOrientationChange() throws Exception {
+        onFx(() -> {
+            LinkedFakeChannels link = new LinkedFakeChannels();
+            ChatSession mine = new ChatSession(link.server());
+            P2pLobbyFlow flow = new P2pLobbyFlow(mine, P2pRole.SERVER, NO_GAME);
+            P2pLobbyScreen screen = new P2pLobbyScreen(flow, mine);
+            Scene scene = new Scene(screen, 960, 640);
+            settle(scene);
+
+            ChatPanel wide = (ChatPanel) screen.lookup(".chat-panel");
+            wide.focusInput();
+            wide.inputField().setText("작성 중");
+
+            screen.resize(640, 900);
+            settle(scene);
+            ChatPanel narrow = (ChatPanel) screen.lookup(".chat-panel");
+            assertEquals(592.0, narrow.getWidth());
+            assertEquals(128.0, narrow.getHeight());
+            assertTrue(narrow.localToScene(narrow.getLayoutBounds()).getMaxY() <= 900);
+            assertEquals("작성 중", narrow.inputField().getText());
+            assertSame(narrow.inputField(), scene.getFocusOwner());
+
+            narrow.inputField().setText("수정한 메시지");
+            screen.resize(960, 640);
+            settle(scene);
+            assertEquals("수정한 메시지", wide.inputField().getText());
+            assertSame(wide.inputField(), scene.getFocusOwner());
+        });
+    }
+
+    @Test
     void nicknamesReplaceMeAndPeerInTheLobbyTheGameAndTheChatLines() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();
