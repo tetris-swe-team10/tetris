@@ -55,6 +55,11 @@ public final class CanvasBoardRenderer implements BoardRenderer {
 
     @Override
     public void drawBoard(Canvas canvas, GameSnapshot snapshot) {
+        drawBoard(canvas, snapshot, null);
+    }
+
+    /** Local effect marker in board coordinates, retained while the active piece is hidden. */
+    void drawBoard(Canvas canvas, GameSnapshot snapshot, PieceSnapshot.ItemMarker effectItem) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.setImageSmoothing(false);
         double cell = canvas.getWidth() / Board.WIDTH;
@@ -142,16 +147,14 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         }
 
         // 삭제 예정 행과 아이템 효과는 압축 전 좌표에 표시한다.
-        var active = snapshot.currentBlock();
-        var marker = active == null ? null : active.item();
-        boolean lineItem = checkerboard && marker != null && "L".equals(marker.symbol());
+        boolean lineItem = checkerboard && effectItem != null && "L".equals(effectItem.symbol());
         for (int row : snapshot.clearingRows()) {
-            gc.setFill(lineItem && row == active.row() + marker.row()
+            gc.setFill(lineItem && row == effectItem.row()
                     ? Color.web("#FFD174", .8) : Color.rgb(255, 255, 255, .75));
             gc.fillRect(0, row * cell, canvas.getWidth(), cell);
         }
         if (snapshot.effectFlashVisible()) {
-            boolean bomb = checkerboard && marker != null && "E".equals(marker.symbol());
+            boolean bomb = checkerboard && effectItem != null && "E".equals(effectItem.symbol());
             gc.setFill(bomb ? Color.web("#FB9159", .65) : Color.rgb(255, 255, 255, .75));
             if (bomb) gc.setStroke(Color.web("#FFAD66"));
             for (var target : snapshot.effectCells()) {
