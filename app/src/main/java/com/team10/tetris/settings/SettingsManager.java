@@ -42,7 +42,7 @@ public class SettingsManager {
 
     /** 색맹 모드 값을 저장한다. 파일에 있던 다른 설정은 그대로 둔다. */
     public void saveColorBlindMode(boolean colorBlindMode) throws IOException {
-        Properties properties = load();
+        Properties properties = loadForSave();
 
         properties.setProperty(
                 COLOR_BLIND_MODE_KEY,
@@ -57,7 +57,7 @@ public class SettingsManager {
 
     /** 마지막으로 고른 난이도를 저장한다. 파일에 있던 다른 설정은 그대로 둔다. */
     public void saveDifficulty(Difficulty difficulty) throws IOException {
-        Properties properties = load();
+        Properties properties = loadForSave();
         properties.setProperty(DIFFICULTY_KEY, Objects.requireNonNull(difficulty).name());
         write(properties);
     }
@@ -107,7 +107,7 @@ public class SettingsManager {
 
     /** 음량 세 값만 저장한다. 파일에 있던 다른 설정은 그대로 둔다. */
     public void saveVolumes(int bgm, int effect, int attack) throws IOException {
-        Properties properties = load();
+        Properties properties = loadForSave();
         properties.setProperty("bgmVolume", Integer.toString(bgm));
         properties.setProperty("effectVolume", Integer.toString(effect));
         properties.setProperty("attackVolume", Integer.toString(attack));
@@ -128,7 +128,7 @@ public class SettingsManager {
      * {@code difficulty}가 null이면 저장된 난이도는 그대로 둔다.
      */
     public void saveSettings(SettingsData data, Difficulty difficulty) throws IOException {
-        Properties properties = load();
+        Properties properties = loadForSave();
         if (difficulty != null) properties.setProperty(DIFFICULTY_KEY, difficulty.name());
         properties.setProperty(COLOR_BLIND_MODE_KEY, Boolean.toString(data.colorBlindMode()));
         properties.setProperty("dropSpeed", data.dropSpeed().name());
@@ -148,6 +148,14 @@ public class SettingsManager {
         com.team10.tetris.io.AtomicFile.store(filePath, properties, "Tetris settings", false);
     }
 
+    private Properties loadForSave() throws IOException {
+        try { return load(); }
+        catch (IllegalArgumentException broken) {
+            com.team10.tetris.io.AtomicFile.backupBroken(filePath);
+            return new Properties();
+        }
+    }
+
     private Properties load() throws IOException {
         Properties properties = new Properties();
 
@@ -158,8 +166,6 @@ public class SettingsManager {
             properties.load(reader);
         } catch (java.nio.file.NoSuchFileException missing) {
             return properties;
-        } catch (IllegalArgumentException broken) {
-            throw new IOException("설정 파일을 읽지 못해 저장을 취소했습니다.", broken);
         }
 
         return properties;

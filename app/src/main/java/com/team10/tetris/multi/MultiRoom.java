@@ -68,7 +68,7 @@ public final class MultiRoom {
     private final Map<ConnectionChannel, Seat> seatsByChannel = new HashMap<>();
     private final Map<Integer, Seat> seats = new LinkedHashMap<>();
     private int nextId = 1;
-    private int wrongCodeAttempts;
+    private final Map<String, Integer> wrongCodesByAddress = new HashMap<>();
     private VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
     private Match match;
     private long nextRoundId;
@@ -150,6 +150,7 @@ public final class MultiRoom {
         channels.addAll(closingRejected.keySet());
         waitingJoin.clear();
         closingRejected.clear();
+        wrongCodesByAddress.clear();
         seatsByChannel.clear();
         seats.clear();
         match = null;
@@ -256,13 +257,14 @@ public final class MultiRoom {
             return;
         }
         boolean host = join.hostKey() == hostKey && seats.values().stream().noneMatch(seat -> seat.host);
-        if (!host && wrongCodeAttempts >= MAX_WRONG_CODES) {
-            reject(channel, "방 코드 오류가 누적되어 입장이 잠겼습니다. 방장에게 새 방을 요청하세요.");
+        String address = channel.remoteAddress();
+        if (!host && wrongCodesByAddress.getOrDefault(address, 0) >= MAX_WRONG_CODES) {
+            reject(channel, "이 주소의 방 코드 오류가 누적되어 입장이 잠겼습니다. 방장에게 새 방을 요청하세요.");
             return;
         }
         if (!host && roomCode != null && !MessageDigest.isEqual(roomCode.getBytes(StandardCharsets.UTF_8),
                 join.roomCode().strip().getBytes(StandardCharsets.UTF_8))) {
-            wrongCodeAttempts++;
+            wrongCodesByAddress.merge(address, 1, Integer::sum);
             reject(channel, "방 코드가 맞지 않습니다. 방장 화면의 방 코드를 확인하세요.");
             return;
         }

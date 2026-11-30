@@ -321,7 +321,7 @@ public final class P2pMatch {
             }
         } else if (message instanceof FinalScoreMessage finalScore) {
             if (role == P2pRole.SERVER && config.rule() == VersusRule.TIME_LIMIT && peerFinalScore == null) {
-                // 최종 보드를 먼저 보내는 전송 순서에 맞춰, 메시지와 다르면 보드 점수를 쓴다.
+                // 최종 보드를 먼저 보내는 전송 순서에 맞춰, 수신한 보드가 있으면 그 점수를 우선한다.
                 peerFinalScore = opponent != null ? opponent.score() : finalScore.score();
                 if (result == null && timeExpired && topOutDecisionInMs < 0) decideTimeUp();
             }

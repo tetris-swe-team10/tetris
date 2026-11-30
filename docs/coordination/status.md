@@ -1,5 +1,13 @@
 # 팀 작업 현황과 인수인계
 
+## 2026-12-01 · A/Codex PR #314 리뷰 반영
+
+- xeohyun 리뷰 1~3 반영: 파일 형식 손상은 `*.broken-*` 백업 성공 후 기본 프로필/설정으로 저장을 재개한다. IO 읽기 오류·백업 실패는 원본을 보호하고 저장을 차단한다. 자산을 백업에서 자동 추출하지는 않는다. 방 코드 제한은 방 전체 대신 원격 주소별 20회로 바꾸고, 최종 점수 주석은 보드 우선 동작을 그대로 설명하도록 수정했다.
+- 병합된 demo-main #316(배경·캐릭터 독립 장착)을 A-codex에 통합하고 프로필 테스트 생성자를 두 장착 필드에 맞췄다. #315 에렌 음성은 기존 로컬 변경과 같은 해시임을 확인했다. 임시 보존본 `app/build/pr314-voice-eren-preserved.wav`와 stash `preserve-eren-before-pr314-reviewed-merge`를 남겼고 현재 파일의 내용은 동일하다.
+- CI에서 실패한 DropSpeedSettingsTest는 선택한 초기 속도에 가산점이 없도록 기대값을 수정했다. ScoringDifficultyTest는 줄 삭제 후 숨은 줄로 생성되는 규칙에 맞춰, 그 위치에서 고정되면 게임 오버·추가 점수 없음까지 검증한다. 게임 규칙을 테스트에 맞춰 되돌리지 않았다.
+- Windows 선별 검증 143개 통과: 단위 132(15클래스), UI 11(3클래스). 명령은 `:app:test`에 AtomicFileTest·LocalProfileStoreTest·GuestProfileTest·SettingsReadFailureTest·SettingsManagerTest·SettingsPersistenceTest·ProfileStoreAdapterTest·MultiRoomTest·MultiLocalhostTest·ShopRulesTest·CharacterShopTest·DropSpeedSettingsTest·ScoringDifficultyTest·RequirementScoringProbabilityTest·P2pMatchTest를 `--tests '*클래스명'`으로 지정하고, `:app:uiTest`에 ShopScreenUiTest·CharacterShopUiTest·SettingsInteractionTest를 지정했다. 공통 인자: `-I app/build/pr314-review-fixes.init.gradle --no-configuration-cache --console=plain`(출력 경로만 분리).
+- 같은 PR에 커밋·푸시하고 리뷰 답글 후 사용자 승인에 따라 demo-main에 병합한다. 위 결과는 로컬 선별 검증이며 전체 CI·배포·macOS·여러 PC 측정과 구분한다.
+
 ## 2026-12-01 · A/Codex 악마의 아이 편집본 교체
 
 - 사용자 제공 `cut_225sec.mp3`를 기존 `audio/game-akuma-no-ko.mp3`에 추가 변환 없이 복사했다(8,988,480 bytes, SHA-256 `8538C4F8DB4EF4301EB263D5ADD9EDC38655BBCF586571FD1CACF4DD8B932715`). 세 곡 선택 순서·0초 시작·같은 곡 반복은 그대로다.

@@ -14,6 +14,18 @@ import java.util.Properties;
 public final class AtomicFile {
     private AtomicFile() { }
 
+    /** 형식이 깨진 파일은 고유한 백업을 만든 뒤에만 교체한다. */
+    public static Path backupBroken(Path target) throws IOException {
+        Path file = target.toAbsolutePath();
+        Path backup = Files.createTempFile(file.getParent(), file.getFileName() + ".broken-", "");
+        try {
+            return Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException failure) {
+            Files.deleteIfExists(backup);
+            throw failure;
+        }
+    }
+
     /** 내용을 UTF-8로 쓴다. {@code ownerOnly}면 POSIX에서 본인만 읽고 쓸 수 있게 한다(Windows는 사용자 폴더 권한에 맡긴다). */
     public static void write(Path target, String content, boolean ownerOnly) throws IOException {
         Path file = target.toAbsolutePath();

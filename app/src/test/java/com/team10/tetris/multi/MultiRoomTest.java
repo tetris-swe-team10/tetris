@@ -39,7 +39,7 @@ class MultiRoomTest {
         assertEquals(1, room.players().size());
     }
 
-    @Test void twentyWrongCodesLockGuestAdmissionButNotTheHost() {
+    @Test void twentyWrongCodesLockTheSameAddressButNotTheHost() {
         var secured = new MultiRoom(HOST_KEY, "123456");
         for (int i = 0; i < MultiRoom.MAX_WRONG_CODES; i++) {
             var link = new LinkedFakeChannels();
@@ -63,6 +63,28 @@ class MultiRoomTest {
         assertEquals(1, host.all(Welcome.class).size());
         secured.advance(MultiRoom.JOIN_TIMEOUT_MS);
         assertNotEquals(ConnectionState.DISCONNECTED, host.channel.state());
+        secured.close();
+    }
+
+    @Test void codeLockForOneAddressDoesNotBlockAnotherAddress() {
+        var secured = new MultiRoom(HOST_KEY, "123456");
+        for (int i = 0; i < MultiRoom.MAX_WRONG_CODES; i++) {
+            var bad = new com.team10.tetris.net.FakeConnectionChannel();
+            bad.setRemoteAddress("192.168.0.10");
+            secured.attach(bad);
+            bad.receiveFromPeer(new Join("손님", 0, "000000"));
+            secured.advance(MultiRoom.REJECT_CLOSE_DELAY_MS);
+        }
+        var blocked = new com.team10.tetris.net.FakeConnectionChannel();
+        blocked.setRemoteAddress("192.168.0.10");
+        secured.attach(blocked);
+        blocked.receiveFromPeer(new Join("손님", 0, "123456"));
+        assertTrue(blocked.sentMessages().stream().anyMatch(Rejected.class::isInstance));
+        var allowed = new com.team10.tetris.net.FakeConnectionChannel();
+        allowed.setRemoteAddress("192.168.0.11");
+        secured.attach(allowed);
+        allowed.receiveFromPeer(new Join("다른 손님", 0, "123456"));
+        assertTrue(allowed.sentMessages().stream().anyMatch(Welcome.class::isInstance));
         secured.close();
     }
 

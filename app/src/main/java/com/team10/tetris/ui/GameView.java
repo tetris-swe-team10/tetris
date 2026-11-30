@@ -73,16 +73,22 @@ public class GameView extends BorderPane {
         this(new GameEngine(GameConfig.DEFAULT));
     }
     public void setSkin(com.team10.tetris.shop.Skin skin) {
-        com.team10.tetris.shop.SkinArtwork.apply(skinArtwork, skin);
+        setSkins(skin, skin);
+    }
+
+    private void setSkins(com.team10.tetris.shop.Skin background, com.team10.tetris.shop.Skin character) {
+        com.team10.tetris.shop.SkinArtwork.apply(skinArtwork, background);
         skinArtwork.setOpacity(.55);
-        characterCutIn.useImage(skin.characterImage());
+        characterCutIn.useImage(character.characterImage());
     }
 
     public GameView(GameEngine engine, GameSettings settings) {
         this(engine);
 
         this.gameSettings = settings;
-        setSkin(com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
+        var profile = settings.getProfile();
+        setSkins(com.team10.tetris.shop.SkinCatalog.backgroundOf(profile),
+                com.team10.tetris.shop.SkinCatalog.characterOf(profile));
         applyOrientation();
         engine.setBaseDropIntervalMs(settings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
         engine.configureDemoItems(settings.isDemoMode(), settings.getDemoItemLines());

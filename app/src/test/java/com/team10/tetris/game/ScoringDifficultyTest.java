@@ -128,12 +128,15 @@ class ScoringDifficultyTest {
         assertEquals(2, calls[0]);
     }
 
-    @Test void spawnFailureAfterClearGivesGameOverAndStopsScoring() {
+    @Test void lockingTheLiftedSpawnAboveTheBoardGivesGameOverAndStopsScoring() {
         GameEngine game = landingEngine(1, Difficulty.NORMAL);
         game.getBoard().setCell(0, 3, 1);
         game.moveDown();
-        // 줄 압축 후 O 블록의 생성 위치인 row1을 막는다.
+        // 압축 후 row1이 막히면 O 블록은 숨은 줄로 올라가 생성된다. 내려갈 수 없이 고정되면 게임 오버다.
         game.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
+        assertEquals(GameState.PLAYING, game.getState());
+        assertEquals(-1, game.getCurrentBlock().getRow());
+        game.hardDrop();
         assertEquals(GameState.GAME_OVER, game.getState());
         game.resume(); game.tick(); game.hardDrop();
         assertEquals(100, game.getScore());

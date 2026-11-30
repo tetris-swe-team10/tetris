@@ -14,6 +14,22 @@ import org.junit.jupiter.api.io.TempDir;
 class AtomicFileTest {
     @TempDir Path temp;
 
+    @Test void brokenBackupsAreUniqueAndKeepTheOriginalBytes() throws Exception {
+        Path file = temp.resolve("profile.properties");
+        byte[] original = {0, 1, 2, (byte) 255};
+        Files.write(file, original);
+        Path first = AtomicFile.backupBroken(file), second = AtomicFile.backupBroken(file);
+        assertNotEquals(first, second);
+        assertArrayEquals(original, Files.readAllBytes(first));
+        assertArrayEquals(original, Files.readAllBytes(second));
+        assertArrayEquals(original, Files.readAllBytes(file));
+    }
+
+    @Test void failedBackupLeavesNoEmptyBackupFile() throws Exception {
+        assertThrows(java.io.IOException.class, () -> AtomicFile.backupBroken(temp.resolve("missing.properties")));
+        try (var files = Files.list(temp)) { assertEquals(0, files.count()); }
+    }
+
     @Test
     void writesCreatesFoldersOverwritesAndLeavesNoTemporaryFile() throws Exception {
         Path file = temp.resolve("a").resolve("b.txt");

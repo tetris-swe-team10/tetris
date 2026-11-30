@@ -11,21 +11,24 @@ import org.junit.jupiter.api.io.TempDir;
 class LocalProfileStoreTest {
     @TempDir Path temp;
 
-    @Test void malformedFileSurvivesLoadAndEveryLaterSaveInThatRun() throws Exception {
+    @Test void malformedFileIsBackedUpAndRecoveredProfileCanBeSavedAcrossRestarts() throws Exception {
         Path file = temp.resolve("profile.properties");
         String original = "id=" + GuestProfile.create().id()
                 + "\npoints=45000\nownedSkins=default,levi\nnickname=" + "\\" + "uZZZZ\n";
         Files.writeString(file, original);
         var store = new LocalProfileStore(file);
-        GuestProfile temporary = store.load();
-        assertSame(temporary, store.load());
-        assertThrows(IOException.class, () -> store.save(temporary));
-        assertEquals(original, Files.readString(file));
-        var recovered = new GuestProfile(GuestProfile.create().id(), "리바이", Set.of("default", "levi"), "levi", null, 45000);
-        Files.delete(file);
-        new LocalProfileStore(file).save(recovered);
-        assertThrows(IOException.class, () -> store.save(temporary), "읽기 실패한 실행의 저장은 계속 차단");
-        assertEquals(recovered, new LocalProfileStore(file).load(), "다음 실행에는 자산을 정상적으로 읽는다");
+        GuestProfile fresh = store.load();
+        assertSame(fresh, store.load());
+        java.util.List<Path> backups;
+        try (var files = Files.list(temp)) {
+            backups = files.filter(p -> p.getFileName().toString().startsWith("profile.properties.broken-")).toList();
+        }
+        assertEquals(1, backups.size());
+        assertEquals(original, Files.readString(backups.getFirst()), "손상 원본은 별도 파일로 남긴다");
+        var recovered = new GuestProfile(fresh.id(), "리바이", Set.of("default", "levi"), "default", "levi", null, 45000);
+        assertDoesNotThrow(() -> store.save(recovered));
+        assertEquals(recovered, new LocalProfileStore(file).load(), "복구 후 변경은 다음 실행에도 유지");
+        assertEquals(original, Files.readString(backups.getFirst()), "새 프로필 저장으로 백업을 덮어쓰지 않는다");
     }
 
     @Test void readIoFailureAlsoDisablesWrites() throws Exception {
