@@ -16,7 +16,8 @@ import com.team10.tetris.NfrReport;
 /**
  * 요구사항 2-18~2-20(평가표 6-9·6-10, R2 5쪽): 실제 게임이 블럭을 만드는 경로({@code new GameEngine(config)})로
  * 난이도별 10만 개를 뽑아 설정 확률과의 차이를 보여 준다. 시드를 고정하지 않으므로 실행할 때마다 새 표본이다.
- * 판정은 확률별 상대 오차 5% 이내(퍼센트포인트 ±5%보다 엄격, D-016)이고, Normal 대비 I 블럭 배율도 함께 적는다.
+ * 판정은 확률별 상대 오차 5% 이내(퍼센트포인트 ±5%보다 엄격, D-016)이다. 마지막 줄에는 요구사항 PDF 기준
+ * 「다른 블럭 가중치 10일 때 I는 Easy 12·Hard 8」(D-022)과 그 설정 확률 대비 실제 I 확률을 함께 적는다.
  */
 @Tag("nfr")
 class BlockDistributionReportTest {
@@ -63,13 +64,18 @@ class BlockDistributionReportTest {
                             observedI.get(difficulty), expectedI, worstPoints, worstRelative),
                     "상대 오차 5% 이내", pass);
         }
-        double easyRatio = observedI.get(Difficulty.EASY) / observedI.get(Difficulty.NORMAL);
-        double hardRatio = observedI.get(Difficulty.HARD) / observedI.get(Difficulty.NORMAL);
-        boolean ratioPass = Math.abs(easyRatio - 1.2) <= 0.06 && Math.abs(hardRatio - 0.8) <= 0.04;
-        NfrReport.result("2-19·2-20", "Normal 대비 I 블럭 등장 배율",
-                String.format("Easy ×%.3f · Hard ×%.3f", easyRatio, hardRatio), "×1.2 / ×0.8 (±5%)", ratioPass);
+        int other = Difficulty.EASY.weight(TetrominoType.O);
+        int easyI = Difficulty.EASY.weight(TetrominoType.I);
+        int hardI = Difficulty.HARD.weight(TetrominoType.I);
+        boolean ratioPass = other == 10 && easyI == 12 && hardI == 8
+                && Difficulty.HARD.weight(TetrominoType.O) == 10 && Difficulty.NORMAL.weight(TetrominoType.I) == 10;
+        NfrReport.result("2-19·2-20", "I 블럭 가중치 (다른 블럭 10 기준, 요구사항 PDF 예시)",
+                String.format("Easy I %d(×%.1f) %.2f%% (설정 %.2f%%) · Hard I %d(×%.1f) %.2f%% (설정 %.2f%%)",
+                        easyI, easyI / (double) other, observedI.get(Difficulty.EASY), 100.0 * easyI / (easyI + 6 * other),
+                        hardI, hardI / (double) other, observedI.get(Difficulty.HARD), 100.0 * hardI / (hardI + 6 * other)),
+                "I 12:10 / 8:10, 실제 분포는 위 상대 오차 5% 이내", ratioPass);
         NfrReport.csv("block-distribution.csv", csv);
         assertTrue(allPass, "설정 확률과 5%를 넘게 차이 나는 블럭이 있음(block-distribution.csv 참고)");
-        assertTrue(ratioPass, "I 블럭 배율이 1.2/0.8에서 벗어남");
+        assertTrue(ratioPass, "I 블럭 가중치가 요구사항 예시(다른 블럭 10일 때 Easy 12·Hard 8)와 다름");
     }
 }

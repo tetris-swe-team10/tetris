@@ -34,7 +34,7 @@
 | 2-7~2-11 | 자동 낙하, 가속, 좌우·아래·회전·하드드롭 | ✅ | `GameEngine`, `DropSpeed`, `DropSpeedSettingsTest` |
 | 2-12·2-13 | 초당 3회 이하 입력 모두 반영, 지연 1초 미만 | ✅ | `GameKeyInput`, `GameLoop`, `InputPerformanceTest`, `InputLatencyUiTest` |
 | 2-14~2-16 | 일시정지·재개, 정지 중 종료 방법 | ✅ | ESC → `PauseSettingsPane` |
-| 2-17~2-21 | 7종 블록, 난이도별 I 확률(Easy +20%·Hard −20%) | ✅ | `TetrominoType`, `Difficulty`(I 확률 Easy 17.14%, Normal 14.29%, Hard 11.43%), `WeightedPieceGenerator`. #127에서 실제 확률 ±20%로 고침 |
+| 2-17~2-21 | 7종 블록, 난이도별 I 확률(Easy +20%·Hard −20%) | ✅ | `TetrominoType`, `Difficulty`(가중치 다른 블럭 10일 때 I 12/10/8, I 확률 Easy 16.67%, Normal 14.29%, Hard 11.76%), `WeightedPieceGenerator`. #127의 실제 확률 ±20%를 PDF 예시 가중치로 되돌림(D-022, #241) |
 | 2-22~2-24 | 블록별 색, 비슷한 모양 대비, 색맹 모드 | ✅ | `BlockPalette`, `BlockPattern`, `BlockPaletteTest` |
 | 2-25~2-28 | 1칸당 점수, 자동/수동 동일, 가속 시 추가 점수 | ✅ | `StandardScoringPolicy`, `ScoringDifficultyTest`, `StandardScoringPolicyTest`. #127에서 "선택한 시작 속도 대비 실제 가속"으로 고침 |
 | 2-29~2-31 | 막히면 종료, 스코어보드 표시, 닫으면 메뉴/종료 | ✅ | `GameOverView`, `GameFlowTest` |
@@ -112,5 +112,5 @@
 ## 이 표의 한계
 
 - ✅는 "main에 구현·테스트 파일이 있다"이지 "교수님 평가를 통과한다"가 아니다. 테스트가 지금 실제로 통과하는지는 이번에 돌리지 않았다(마지막 전체 통과: 11-28 후보 425건).
-- 점수·확률은 팀 합의(가중치 12/10/8)에서 실제 확률 ±20%로 바뀌었다([검증 보고서](requirements-verification-2026-11-28.md)).
+- 점수·확률은 팀 합의(가중치 12/10/8)에서 실제 확률 ±20%로 바뀌었다가([검증 보고서](requirements-verification-2026-11-28.md)), 2026-11-30 요구사항 PDF 예시와 맞추려고 가중치 12/10/8로 되돌렸다(D-022).
 - 상세 근거와 위험: [main 요구사항 점검](main-requirements-audit-2026-11-28.md), [보완 검증 보고서](requirements-verification-2026-11-28.md).
