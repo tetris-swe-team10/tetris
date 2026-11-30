@@ -155,6 +155,12 @@ class ScoringDifficultyTest {
             int[] counts = new int[TetrominoType.values().length];
             for (int i = 0; i < samples; i++) counts[game.createRandomTetromino().getType().ordinal()]++;
             int totalWeight = java.util.Arrays.stream(TetrominoType.values()).mapToInt(difficulty::weight).sum();
+            StringBuilder table = new StringBuilder("[블록 생성 확률] " + difficulty + " (10만 개, 관측/기대)");
+            for (TetrominoType type : TetrominoType.values()) {
+                table.append(String.format(" | %s %.2f%%/%.2f%%", type,
+                        counts[type.ordinal()] * 100.0 / samples, difficulty.weight(type) * 100.0 / totalWeight));
+            }
+            System.out.println(table);
             for (TetrominoType type : TetrominoType.values()) {
                 double expected = (double) difficulty.weight(type) / totalWeight;
                 double observed = (double) counts[type.ordinal()] / samples;
