@@ -1,6 +1,6 @@
 package com.team10.tetris.audio;
 
-/** 사용자 제공 MP3의 길이. 파일 교체 시 길이와 CharacterVoiceTest도 함께 갱신한다. */
+/** 사용자 제공 대사를 2배 증폭한 WAV의 길이. 파일 교체 시 길이와 CharacterVoiceTest도 함께 갱신한다. */
 public enum CharacterVoice {
     LEVI("levi", "levi", 1824),
     ERWIN("annie", "erwin", 1584),
@@ -18,7 +18,7 @@ public enum CharacterVoice {
     }
 
     public int durationMs() { return durationMs; }
-    public String resource() { return "/com/team10/tetris/audio/voice-" + audioName + ".mp3"; }
+    public String resource() { return "/com/team10/tetris/audio/voice-" + audioName + ".wav"; }
 
     public static CharacterVoice forImage(String resource) {
         if (resource != null)
