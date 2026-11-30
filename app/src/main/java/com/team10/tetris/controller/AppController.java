@@ -35,6 +35,7 @@ import com.team10.tetris.ui.GameOverView;
 import com.team10.tetris.ui.GameView;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.LocalVersusView;
+import com.team10.tetris.ui.PortraitFrame;
 import com.team10.tetris.ui.ScoreboardView;
 import com.team10.tetris.ui.CanvasBoardRenderer;
 
@@ -47,6 +48,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.DialogPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
@@ -57,8 +59,11 @@ public final class AppController {
 
     private final Stage stage;
     private final GameSettings settings;
+    /** 세로 모드 창(장면)의 높이 범위. 화면이 매우 낮거나 매우 커도 이 안에서 맞춘다. */
+    private static final double PORTRAIT_MIN_HEIGHT = 560, PORTRAIT_MAX_HEIGHT = 1200;
     private final ScoreboardManager scoreboardManager;
     private Scene scene;
+    private Parent currentScreen;
 
     public AppController(Stage stage, GameSettings settings, ScoreboardManager scoreboardManager) {
         this.stage = Objects.requireNonNull(stage);
@@ -68,6 +73,7 @@ public final class AppController {
 
     public void start() {
         StartScreen startScreen = createStartScreen();
+        currentScreen = startScreen;
         scene = new Scene(startScreen, WINDOW_WIDTH, WINDOW_HEIGHT);
         addStylesheet("start-screen.css");
         addStylesheet("settings.css");
@@ -77,6 +83,7 @@ public final class AppController {
         stage.setScene(scene);
         stage.show();
         applyDisplayMode(settings.getDisplayMode());
+        rewrapCurrentScreen();
         startScreen.requestMenuFocus();
     }
 
@@ -141,7 +148,7 @@ public final class AppController {
     }
 
     private void showVersus(VersusConfig config) {
-        var renderer = new CanvasBoardRenderer();
+        var renderer = new CanvasBoardRenderer(true);
         renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
         showScreen(new LocalVersusView(
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
@@ -204,11 +211,47 @@ public final class AppController {
         stage.setFullScreenExitHint("");
         stage.setFullScreenExitKeyCombination(javafx.scene.input.KeyCombination.NO_MATCH);
         stage.setFullScreen(mode == DisplayMode.FULL_SCREEN);
+        // 모드가 바뀌면 지금 화면을 세로 틀에 넣거나 꺼낸다(설정 화면의 선택 처리가 끝난 뒤에).
+        if (scene != null) Platform.runLater(this::rewrapCurrentScreen);
         if (mode == DisplayMode.FULL_SCREEN) return;
-        stage.setMinWidth(mode == DisplayMode.PORTRAIT ? 600 : 800);
-        stage.setWidth(mode == DisplayMode.PORTRAIT ? 640 : WINDOW_WIDTH);
-        stage.setHeight(mode == DisplayMode.PORTRAIT ? 900 : WINDOW_HEIGHT);
+        if (mode == DisplayMode.PORTRAIT) {
+            fitPortraitWindow();
+            return;
+        }
+        stage.setMaximized(false);
+        stage.setMinWidth(800);
+        stage.setMinHeight(560);
+        stage.setWidth(WINDOW_WIDTH);
+        stage.setHeight(WINDOW_HEIGHT);
         stage.centerOnScreen();
+    }
+
+    /**
+     * 세로 모드 창: 고정 크기(640×900) 대신 이 화면의 작업 영역 높이에 맞춰 시안 비율(640:900)로 만들어 가운데에 놓는다.
+     * 노트북처럼 화면이 낮으면 창도 그만큼 작아진다.
+     */
+    private void fitPortraitWindow() {
+        stage.setMaximized(false);
+        var areas = javafx.stage.Screen.getScreensForRectangle(stage.getX(), stage.getY(),
+                Math.max(1, stage.getWidth()), Math.max(1, stage.getHeight()));
+        var area = (areas.isEmpty() ? javafx.stage.Screen.getPrimary() : areas.get(0)).getVisualBounds();
+        double frameWidth = scene == null ? 0 : Math.max(0, stage.getWidth() - scene.getWidth());
+        double frameHeight = scene == null ? 0 : Math.max(0, stage.getHeight() - scene.getHeight());
+        double sceneHeight = fitPortraitSceneHeight(area.getWidth(), area.getHeight(), frameWidth, frameHeight);
+        double sceneWidth = sceneHeight * 640 / 900;
+        // 작은 작업 영역에서는 기본 최소 크기보다 화면 안에 들어가는 것을 우선한다.
+        stage.setMinWidth(Math.min(PORTRAIT_MIN_HEIGHT * 640 / 900, sceneWidth) + frameWidth);
+        stage.setMinHeight(Math.min(PORTRAIT_MIN_HEIGHT, sceneHeight + frameHeight));
+        stage.setWidth(sceneWidth + frameWidth);
+        stage.setHeight(sceneHeight + frameHeight);
+        stage.setX(area.getMinX() + (area.getWidth() - stage.getWidth()) / 2);
+        stage.setY(area.getMinY() + (area.getHeight() - stage.getHeight()) / 2);
+    }
+
+    static double fitPortraitSceneHeight(double workWidth, double workHeight,
+                                         double frameWidth, double frameHeight) {
+        return Math.max(1, Math.min(PORTRAIT_MAX_HEIGHT,
+                Math.min(workHeight - frameHeight, (workWidth - frameWidth) * 900 / 640)));
     }
 
     private void resetScores() {
@@ -251,12 +294,33 @@ public final class AppController {
         GameOverView view = new GameOverView(scoreboardManager);
         view.setOnRestart(() -> showScreen(createGameView(config)));
         view.setOnMainMenu(this::showStartMenu);
+        view.setOnQuit(Platform::exit);
         showScreen(view);
         view.showResult(score, clearedLines, config, finalBoard);
     }
 
     private void showScreen(Parent screen) {
-        scene.setRoot(screen);
+        currentScreen = screen;
+        scene.setRoot(rootFor(screen));
         screen.requestFocus();
+    }
+
+    /** 세로 모드면 화면을 {@link PortraitFrame}에 넣어, 창이 가로로 넓어져도(최대화) 세로 배치를 유지한다. */
+    private Parent rootFor(Parent screen) {
+        if (settings.getDisplayMode() == DisplayMode.PORTRAIT && screen instanceof Region region) {
+            return new PortraitFrame(region);
+        }
+        return screen;
+    }
+
+    private void rewrapCurrentScreen() {
+        if (scene == null || currentScreen == null) return;
+        Parent root = scene.getRoot();
+        boolean wrapped = root instanceof PortraitFrame;
+        boolean wantWrapped = settings.getDisplayMode() == DisplayMode.PORTRAIT && currentScreen instanceof Region;
+        if (wrapped == wantWrapped) return;
+        if (root instanceof PortraitFrame frame) frame.getChildren().clear();
+        scene.setRoot(rootFor(currentScreen));
+        currentScreen.requestFocus();
     }
 }

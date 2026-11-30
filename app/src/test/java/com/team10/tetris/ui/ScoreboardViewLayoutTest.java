@@ -112,4 +112,23 @@ class ScoreboardViewLayoutTest {
             scene.setRoot(new StackPane());
         });
     }
+
+    @Test
+    void aPortraitWindowUsesTheTallTableAndAnEmptyBoardShowsTheMessage() throws Exception {
+        fx(() -> {
+            ScoreboardManager manager = new ScoreboardManager(dir.resolve("portrait-scores.tsv"));
+            ScoreboardView view = new ScoreboardView(manager);
+            Scene scene = new Scene(view, 640, 900);
+            view.applyCss(); view.layout(); view.applyCss(); view.layout();
+            var table = view.lookup(".scoreboard-table");
+            var bounds = table.localToScene(table.getLayoutBounds());
+            assertTrue(bounds.getHeight() > 600 && bounds.getWidth() > 560, "세로 창의 표는 길고 넓다: " + bounds);
+            assertTrue(view.lookupAll(".scoreboard-empty-title").size() == 1, "기록이 없으면 안내 문구가 나온다");
+            var empty = view.lookup(".scoreboard-empty-title");
+            var emptyBounds = empty.localToScene(empty.getLayoutBounds());
+            assertTrue(emptyBounds.getMinX() >= bounds.getMinX() && emptyBounds.getMaxX() <= bounds.getMaxX() + 1,
+                    "안내 문구가 표 안에 있다: " + emptyBounds);
+            scene.setRoot(new StackPane());
+        });
+    }
 }

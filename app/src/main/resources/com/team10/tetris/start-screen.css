@@ -1,6 +1,19 @@
 .start-screen { -fx-background-color: #120c0a; }
 .start-screen .eyebrow { -fx-text-fill: #e0b060; -fx-font-size: 12px; -fx-font-weight: bold; }
 .start-screen .guide { -fx-text-fill: #f2e6d0; -fx-font-size: 14px; -fx-font-weight: bold; }
+/* 메뉴에서 쓰지 않는 키를 눌렀을 때 2초 동안 아래 안내 문구 자리에 뜨는 창(1-8). 메뉴 판과 같은 색, 테두리만 금색. */
+.start-screen .key-hint {
+    -fx-background-color: rgba(26, 20, 17, 0.94);
+    -fx-background-radius: 4;
+    -fx-border-color: #e0b060;
+    -fx-border-width: 2;
+    -fx-border-radius: 4;
+    -fx-padding: 6 12 6 12;
+    -fx-text-fill: #f2e6d0;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-line-spacing: 4;
+}
 .start-screen .menu {
     -fx-background-color: rgba(26, 20, 17, 0.92);
     -fx-border-color: #6a5240;
