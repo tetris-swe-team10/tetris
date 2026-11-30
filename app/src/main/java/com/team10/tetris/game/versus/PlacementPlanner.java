@@ -51,6 +51,30 @@ public final class PlacementPlanner {
         return plans;
     }
 
+    /**
+     * 엔진이 이 블록을 생성 자리(0행 3열, 회전 0)에 놓을 수 있는지. 막혀 있으면 보드 위 숨은 줄로 한 칸씩 올려 보는 것까지
+     * {@code GameEngine}의 생성 규칙과 같다(맨 아래 줄은 보드 안에 남도록 블록 높이-1, 최대 {@link Board#HIDDEN_ROWS}칸).
+     * 보관으로 나올 블록이 놓일 자리가 없으면 바로 게임 오버이므로 보관하기 전에 확인한다.
+     */
+    public static boolean canSpawn(GameSnapshot snapshot, TetrominoType type) {
+        if (type == null) return false;
+        int[][] shape = shapeOf(type, 0);
+        boolean[][] grid = grid(snapshot);
+        int maxLift = Math.min(Board.HIDDEN_ROWS, shape.length - 1);
+        for (int lift = 0; lift <= maxLift; lift++) {
+            boolean free = true;
+            for (int r = 0; r < shape.length && free; r++) {
+                for (int c = 0; c < shape[r].length; c++) {
+                    if (shape[r][c] == 0) continue;
+                    int y = r - lift, x = 3 + c;
+                    if (y >= 0 && (y >= Board.HEIGHT || x >= Board.WIDTH || grid[y][x])) { free = false; break; }
+                }
+            }
+            if (free) return true;
+        }
+        return false;
+    }
+
     private static Double evaluate(boolean[][] grid, int[][] shape, int col) {
         if (collides(grid, shape, 0, col)) return null;
         int row = 0;

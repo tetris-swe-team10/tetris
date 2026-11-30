@@ -162,4 +162,22 @@ class VersusAiTest {
         for (int t = 0; t < 600; t += 10) { match.advance(10); ai.update(10, match); }
         assertNull(second.getHoldBlock(), "빈 판에서 O 다음 O는 보관할 이유가 없다");
     }
+
+    /** 0행 3열이 막혀 있어 I는 생성될 수 없다. 오른쪽 우물에 I를 넣고 싶어도 보관하면 즉시 게임 오버다. */
+    @Test void aiDoesNotHoldWhenTheIncomingPieceCannotSpawn() {
+        Board board = new Board();
+        for (int row = Board.HEIGHT - 2; row < Board.HEIGHT; row++)
+            for (int col = 0; col < Board.WIDTH - 1; col++) board.setCell(row, col, 1);
+        board.setCell(0, 3, 1);
+        GameEngine second = new GameEngine(board, new Tetromino(TetrominoType.O, 0, 0), new GameConfig(GameMode.NORMAL, Difficulty.NORMAL),
+                () -> new Tetromino(TetrominoType.I, 0, 3), new com.team10.tetris.game.StandardScoringPolicy());
+        assertFalse(PlacementPlanner.canSpawn(second.snapshot(), TetrominoType.I), "I는 막힌 생성 자리에 놓일 수 없다");
+        // 막히지 않은 열에서 나오는 블록(T는 3열 위쪽 한 칸만 쓰는 모양이라 숨은 줄로 올리면 놓인다)은 보관할 수 있다.
+        assertTrue(PlacementPlanner.canSpawn(new GameEngine(new Board(), new Tetromino(TetrominoType.O, 0, 0)).snapshot(), TetrominoType.I), "빈 판에서는 I가 생성된다");
+        LocalVersusMatch match = matchWith(second);
+        VersusAi ai = new VersusAi(PlayerSide.PLAYER2, AiLevel.HARD, new Random(1));
+        ai.update(AiLevel.HARD.actionIntervalMs(), match);
+        assertNull(second.getHoldBlock(), "나올 블록이 생성될 수 없으면 보관하지 않는다");
+        assertFalse(second.isGameOver(), "보관 때문에 게임 오버가 되면 안 된다");
+    }
 }

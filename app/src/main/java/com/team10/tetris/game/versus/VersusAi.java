@@ -107,6 +107,8 @@ public final class VersusAi {
         if (!level.usesHold() || snapshot.holdUsed() || piece.item() != null) return false;
         PieceSnapshot alternative = snapshot.holdBlock() != null ? snapshot.holdBlock() : snapshot.nextBlock();
         if (alternative == null) return false;
+        // 나올 블록이 생성 자리에 놓일 수 없으면 보관하자마자 게임 오버다(엔진과 같은 생성 규칙으로 확인).
+        if (!PlacementPlanner.canSpawn(snapshot, alternative.type())) return false;
         List<PlacementPlanner.Plan> other = PlacementPlanner.candidates(snapshot, alternative.type());
         if (other.isEmpty()) return false;
         double current = plans.isEmpty() ? Double.NEGATIVE_INFINITY : plans.get(0).score();
