@@ -83,7 +83,7 @@ class VersusKeyDialogTest {
                         "세로 창에서는 판이 화면 너비를 쓴다: " + bounds + " / " + scene.getWidth());
                 long changeButtons = scene.getRoot().lookupAll(".keys-button").stream()
                         .filter(n -> ((Button) n).getText().equals("변경")).count();
-                assertEquals(10, changeButtons, "변경 버튼 10개");
+                assertEquals(12, changeButtons, "변경 버튼 12개(HOLD 포함)");
                 capture(scene, "640x900");
             } finally {
                 if (dialog != null) dialog.close();

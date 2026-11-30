@@ -74,20 +74,20 @@ public final class VersusKeyDialog {
         for (PlayerSide side : PlayerSide.values()) caps.put(side, new EnumMap<>(GameCommand.class));
         for (int row = 0; row < ROWS.length; row++) {
             GameCommand command = ROWS[row];
-            double top = portrait ? 136 + 62 * row : 134 + 52 * row;
+            double top = (portrait ? 136 : 134) + 52 * row;
             Region band = at(new Region(), portrait ? 16 : 22, top);
             band.getStyleClass().add(row % 2 == 0 ? "keys-band-odd" : "keys-band-even");
-            size(band, portrait ? 560 : 672, portrait ? 52 : 46);
-            Label name = at(new Label(rowName(command)), portrait ? 32 : 38, top + (portrait ? 14 : 13));
+            size(band, portrait ? 560 : 672, 46);
+            Label name = at(new Label(rowName(command)), portrait ? 32 : 38, top + 13);
             name.getStyleClass().add("keys-name");
             panel.getChildren().addAll(band, name);
             for (PlayerSide side : PlayerSide.values()) {
                 double x = columns[side.ordinal()];
-                Label cap = at(new Label(), x, top + (portrait ? 11 : 9));
+                Label cap = at(new Label(), x, top + 9);
                 cap.setAlignment(Pos.CENTER);
                 caps.get(side).put(command, cap);
                 Button change = button("변경", 64, 32, 15);
-                at(change, x + (portrait ? 118 : 130), top + (portrait ? 9 : 7));
+                at(change, x + (portrait ? 118 : 130), top + 7);
                 VersusKeyBindings.Input input = new VersusKeyBindings.Input(side, command);
                 change.setOnAction(event -> { waiting = input; message.setText("새 키를 누르세요…"); clearError(); draw(); });
                 panel.getChildren().addAll(cap, change);
