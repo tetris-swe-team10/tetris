@@ -161,6 +161,9 @@ class LineClearItemTest {
         game.moveDown();
         game.advanceClear(GameEngine.LINE_CLEAR_DURATION_MS);
 
+        var nextItem = PieceSnapshot.of(game.getNextBlock()).item();
+        System.out.printf("[5-1] 아이템(L)으로 지운 줄 포함 누적 %d줄 → NEXT 아이템: %s · 낙하 간격 %dms%n",
+                game.getTotalClearedLines(), nextItem == null ? "없음" : nextItem.symbol(), game.getDropIntervalMs());
         assertEquals(10, game.getTotalClearedLines());
         assertEquals("L", PieceSnapshot.of(game.getNextBlock()).item().symbol());
         assertEquals(800, game.getDropIntervalMs()); // Normal: 5줄·10줄에서 100ms씩 2회 가속

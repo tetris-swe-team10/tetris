@@ -47,6 +47,24 @@ tasks.named('test') {
     }
 }
 
+// 시연·평가용: 모든 테스트 작업이 테스트마다 결과(PASSED/FAILED/SKIPPED)와 테스트가 출력한 측정값을 콘솔에 보여 주고,
+// 끝에 작업별 합계를 한 줄로 남긴다. 같은 명령을 다시 실행해도 결과가 보이도록 이전 결과를 재사용하지 않는다.
+tasks.withType(Test).configureEach { task ->
+    outputs.upToDateWhen { false }
+    testLogging {
+        events 'passed', 'skipped', 'failed', 'standard_out', 'standard_error'
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+    afterSuite { descriptor, result ->
+        if (descriptor.parent == null) {
+            println ''
+            println "[${task.name}] 결과: ${result.resultType} | 전체 ${result.testCount}개, 통과 ${result.successfulTestCount}개, " +
+                    "실패 ${result.failedTestCount}개, 건너뜀 ${result.skippedTestCount}개"
+        }
+    }
+}
+
 // 실제 JavaFX 창을 사용하는 검증은 데스크톱 환경에서 별도로 실행한다.
 tasks.register('uiTest', Test) {
     description = 'Runs JavaFX scene and game-flow smoke tests (desktop required).'
@@ -112,6 +130,28 @@ tasks.named('jacocoTestReport') {
     reports {
         xml.required = true
         html.required = true
+    }
+    // 보고서를 만든 뒤 전체 Line Coverage와 합친 실행 기록(단위/UI)을 콘솔에 출력한다.
+    def coverageXml = reports.xml.outputLocation
+    def coverageHtml = reports.html.outputLocation
+    def jacocoDir = layout.buildDirectory.dir('jacoco')
+    doLast {
+        def xml = coverageXml.get().asFile
+        def line = (xml.getText('UTF-8') =~ /<counter type="LINE" missed="(\d+)" covered="(\d+)"\/>/).collect { it }
+        if (line.isEmpty()) return
+        int missed = line.last()[1] as int
+        int covered = line.last()[2] as int
+        def included = ['test.exec': '단위 테스트(test)', 'uiTest.exec': 'UI 테스트(uiTest)'].findAll { file, label ->
+            jacocoDir.get().file(file).asFile.exists()
+        }.collect { file, label ->
+            "${label} ${new Date(jacocoDir.get().file(file).asFile.lastModified()).format('MM-dd HH:mm')}"
+        }
+        println ''
+        println '================ Line Coverage (JaCoCo) ================'
+        println String.format('전체 라인: %d / %d = %.1f%%', covered, covered + missed, covered * 100.0 / (covered + missed))
+        println "합친 실행 기록: ${included.join(', ')}"
+        println "보고서: ${coverageHtml.get().asFile}/index.html"
+        println '======================================================='
     }
 }
 

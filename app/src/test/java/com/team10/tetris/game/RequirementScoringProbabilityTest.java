@@ -35,6 +35,8 @@ class RequirementScoringProbabilityTest {
             var generator = new WeightedPieceGenerator(difficulty, new Random(20261128));
             int count = 0;
             for (int i = 0; i < 100_000; i++) if (generator.next().getType() == TetrominoType.I) count++;
+            System.out.printf("[I형 확률] %-6s 가중치 I=%d / 다른 블록=10 | 기대 %.2f%% | 10만 개 중 %d개 = %.2f%%%n",
+                    difficulty, difficulty.weight(TetrominoType.I), expected * 100, count, count / 1_000.0);
             assertTrue(Math.abs(count / 100_000.0 - expected) <= expected * 0.05);
         }
     }
