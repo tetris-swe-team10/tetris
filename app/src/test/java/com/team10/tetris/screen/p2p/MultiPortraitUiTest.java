@@ -54,6 +54,14 @@ import javafx.stage.Stage;
 /** 다인 대전 세로 시안(I-P21 접속 · I-P22 대기실, 640×900). 캡처는 build/ui-smoke/multi-portrait-*.png */
 @Tag("ui")
 class MultiPortraitUiTest {
+
+    /** 장면 좌표를 640×900 시안 좌표로 바꾼다. Stage가 화면 높이에 맞춰 시안을 줄이고 가운데 놓아도 같은 값이 나온다. */
+    static javafx.geometry.Bounds d(Node view, javafx.geometry.Bounds b) {
+        var root = (javafx.scene.layout.Region) view.getScene().getRoot();
+        double s = Math.min(root.getWidth() / 640, root.getHeight() / 900);
+        double ox = (root.getWidth() - 640 * s) / 2, oy = (root.getHeight() - 900 * s) / 2;
+        return new javafx.geometry.BoundingBox((b.getMinX() - ox) / s, (b.getMinY() - oy) / s, b.getWidth() / s, b.getHeight() / s);
+    }
     private interface Body { void run() throws Exception; }
 
     private static void onFx(Body body) throws Exception {
@@ -99,7 +107,7 @@ class MultiPortraitUiTest {
 
     private static void check(Scene scene, Node node, String what) {
         for (Node x = node; x != null; x = x.getParent()) if (!x.isVisible()) return;
-        var b = node.localToScene(node.getBoundsInLocal());
+        var b = d(node, node.localToScene(node.getBoundsInLocal()));
         assertTrue(b.getMinX() >= -1 && b.getMaxX() <= 641 && b.getMinY() >= -1 && b.getMaxY() <= 901,
                 what + ": 화면 밖 " + node + " " + b);
     }
@@ -118,8 +126,8 @@ class MultiPortraitUiTest {
                 var buttons = view.lookupAll(".button").stream().filter(n -> n instanceof javafx.scene.control.Button b
                         && ("방 만들기".equals(b.getText()) || "방 들어가기".equals(b.getText()))).toList();
                 assertEquals(2, buttons.size());
-                var host = buttons.get(0).localToScene(buttons.get(0).getBoundsInLocal());
-                var guest = buttons.get(1).localToScene(buttons.get(1).getBoundsInLocal());
+                var host = d(view, buttons.get(0).localToScene(buttons.get(0).getBoundsInLocal()));
+                var guest = d(view, buttons.get(1).localToScene(buttons.get(1).getBoundsInLocal()));
                 assertTrue(guest.getMinY() >= host.getMaxY(), "방 만들기 카드 아래에 방 들어가기 카드: " + host + " / " + guest);
                 assertTrue(host.getWidth() > 500, "카드가 화면 너비를 쓴다: " + host);
                 assertInside(scene, view, "connect");
@@ -153,15 +161,15 @@ class MultiPortraitUiTest {
                 settle(scene);
                 Node chat = view.lookup(".chat-panel");
                 assertNotNull(chat, "세로 대기실에도 채팅이 있다");
-                var chatBounds = chat.localToScene(chat.getLayoutBounds());
+                var chatBounds = d(view, chat.localToScene(chat.getLayoutBounds()));
                 assertEquals(24, chatBounds.getMinX(), 2);
                 assertTrue(chatBounds.getMaxY() <= 900 && chatBounds.getWidth() > 560, "채팅 띠: " + chatBounds);
                 var rows = view.lookupAll(".p2p-player-row").stream().toList();
                 assertEquals(4, rows.size(), "참가자 칸 4개(빈 자리 포함)");
-                var first = rows.get(0).localToScene(rows.get(0).getBoundsInLocal());
+                var first = d(view, rows.get(0).localToScene(rows.get(0).getBoundsInLocal()));
                 assertTrue(first.getWidth() > 500, "참가자 줄은 화면 너비: " + first);
                 Region settings = (Region) view.lookupAll(".p2p-card").stream().reduce((a, b) -> b).orElseThrow();
-                var settingsBounds = settings.localToScene(settings.getLayoutBounds());
+                var settingsBounds = d(view, settings.localToScene(settings.getLayoutBounds()));
                 assertTrue(settingsBounds.getMaxY() <= chatBounds.getMinY(), "설정 판은 채팅 위: " + settingsBounds);
                 assertInside(scene, view, "lobby");
                 capture(scene, "lobby");
@@ -192,7 +200,7 @@ class MultiPortraitUiTest {
                 settle(scene);
                 var canvases = view.lookupAll("Canvas").stream().map(n -> (javafx.scene.canvas.Canvas) n).toList();
                 var mine = canvases.stream().filter(c -> c.getHeight() == 480).findFirst().orElseThrow();
-                var m = mine.localToScene(mine.getBoundsInLocal());
+                var m = d(view, mine.localToScene(mine.getBoundsInLocal()));
                 assertEquals(28, m.getMinX(), 2, "I-P23 내 보드 x: " + m);
                 assertEquals(156, m.getMinY(), 2);
                 assertEquals(284, m.getWidth(), 3);
@@ -200,12 +208,12 @@ class MultiPortraitUiTest {
                 assertEquals(3, small.size(), "상대 보드 3개");
                 double previousMax = 340;
                 for (var c : small) {
-                    var b = c.localToScene(c.getBoundsInLocal());
+                    var b = d(view, c.localToScene(c.getBoundsInLocal()));
                     assertTrue(b.getMinX() >= previousMax - 1 && b.getMaxX() <= 640 && b.getMinY() >= 360 && b.getMaxY() <= 560,
                             "상대 보드가 오른쪽 열에 겹치지 않고 있다: " + b);
                     previousMax = b.getMaxX();
                 }
-                var chatBounds = view.lookup(".chat-panel").localToScene(view.lookup(".chat-panel").getLayoutBounds());
+                var chatBounds = d(view, view.lookup(".chat-panel").localToScene(view.lookup(".chat-panel").getLayoutBounds()));
                 assertTrue(chatBounds.getMaxX() <= 640 && chatBounds.getMaxY() <= 900, "채팅이 화면 안: " + chatBounds);
                 assertTrue(view.lookupAll(".scroll-pane").isEmpty());
                 capture(scene, "game");
@@ -253,10 +261,65 @@ class MultiPortraitUiTest {
                         new Standing(1, "SEOUL", 2, 700), new Standing(3, "HAN", 3, 300), new Standing(4, "DOHA", 4, 100))));
                 settle(scene);
                 Node title = view.lookupAll(".p2p-result-title").stream().findFirst().orElseThrow();
-                var panel = title.getParent().localToScene(title.getParent().getLayoutBounds());
+                var panel = d(view, title.getParent().localToScene(title.getParent().getLayoutBounds()));
                 assertEquals(60, panel.getMinX(), 2, "결과 창은 세로 화면 가운데: " + panel);
                 assertTrue(panel.getMinY() >= 20 && panel.getMaxY() <= 880, "결과 창이 화면 안: " + panel);
                 capture(scene, "result");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void unsentHostIpAndRoomCodeSurviveRotatingTheWindow() throws Exception {
+        onFx(() -> {
+            MultiConnectFlow flow = new MultiConnectFlow(NO_NETWORK, null);
+            MultiConnectScreen view = new MultiConnectScreen(flow, () -> { });
+            Stage stage = new Stage();
+            Scene scene = new Scene(view, 640, 900);
+            stage.setScene(scene);
+            stage.show();
+            try {
+                flow.chooseJoin("손님");
+                settle(scene);
+                var fields = view.lookupAll(".p2p-input").stream().map(n -> (javafx.scene.control.TextField) n).toList();
+                assertEquals(2, fields.size(), "방장 IP와 방 코드 입력칸");
+                fields.get(0).setText("192.168.0.77");
+                fields.get(1).setText("123456");
+                stage.setWidth(960 + (stage.getWidth() - scene.getWidth()));
+                stage.setHeight(640 + (stage.getHeight() - scene.getHeight()));
+                settle(scene);
+                settle(scene);
+                var again = view.lookupAll(".p2p-input").stream().map(n -> (javafx.scene.control.TextField) n).toList();
+                assertEquals("192.168.0.77", again.get(0).getText(), "가로로 돌려도 방장 IP가 남는다");
+                assertEquals("123456", again.get(1).getText(), "가로로 돌려도 방 코드가 남는다");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void layoutHoldsWhenTheWindowIsShrunkBelowTheDesignSize() throws Exception {
+        onFx(() -> {
+            FakeConnectionChannel channel = new FakeConnectionChannel();
+            MultiLobbyFlow flow = new MultiLobbyFlow(channel, 1, null, (c, id, start, exit) -> { });
+            MultiLobbyScreen view = new MultiLobbyScreen(flow);
+            flow.start();
+            channel.receiveFromPeer(new Roster(List.of(new PlayerInfo(1, "SEOUL", true, false, true),
+                    new PlayerInfo(2, "MINJI", false, true, true), new PlayerInfo(3, "HAN", false, false, true)),
+                    VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL), false));
+            Stage stage = new Stage();
+            Scene scene = new Scene(view, 512, 720); // 화면 높이가 낮아 시안이 0.8배로 줄어든 창
+            stage.setScene(scene);
+            stage.show();
+            try {
+                settle(scene);
+                Node chat = view.lookup(".chat-panel");
+                var chatBounds = d(view, chat.localToScene(chat.getLayoutBounds()));
+                assertEquals(24, chatBounds.getMinX(), 2, "줄어든 창에서도 시안 좌표 x=24: " + chatBounds);
+                assertEquals(742, chatBounds.getMinY(), 2);
             } finally {
                 stage.close();
             }

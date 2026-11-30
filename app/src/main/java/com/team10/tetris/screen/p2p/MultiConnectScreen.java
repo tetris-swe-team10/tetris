@@ -153,6 +153,7 @@ public final class MultiConnectScreen extends P2pScreen {
         field.setPromptText("192.168.0.12");
         field.getStyleClass().add("p2p-input");
         field.setDisable(connecting);
+        field.textProperty().addListener((observable, before, draft) -> flow.updateHostDraft(draft));
         field.setOnAction(event -> flow.join(field.getText()));
         place(field, 26, 42, fieldWidth, 40);
         input.getChildren().add(field);
