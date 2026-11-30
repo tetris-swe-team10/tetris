@@ -80,16 +80,6 @@ public final class CharacterCutIn extends ImageView {
         if (before >= 0 && total - before >= 4) play();
     }
 
-    /** 대전에서는 내 보드 왼쪽의 여백, 세로 다인 화면에서는 보드 아래에 둔다. */
-    public void layoutForBattle(boolean portraitLayout) {
-        portrait = false;
-        setScaleX(1);
-        setFitWidth(portraitLayout ? 140 : 100);
-        setFitHeight(getFitWidth());
-        relocate(12, portraitLayout ? 744 : 430);
-        if (isVisible()) advance(0);
-    }
-
     public void dismiss() { setVisible(false); stopVoice(); }
 
     int holdDurationMs() { return voice == null ? 2000 : voice.durationMs() + 1000; }
@@ -133,7 +123,8 @@ public final class CharacterCutIn extends ImageView {
         }
     }
 
-    void layoutFor(boolean portrait) {
+    /** 1인·대전·다인 모두 같은 시안 크기(가로 960×640, 세로 640×900)라 같은 크기·위치를 쓴다. */
+    public void layoutFor(boolean portrait) {
         this.portrait = portrait;
         setFitWidth(portrait ? PORTRAIT_SIZE : SIZE);
         setFitHeight(portrait ? PORTRAIT_SIZE : SIZE);

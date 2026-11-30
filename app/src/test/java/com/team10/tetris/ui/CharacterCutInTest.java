@@ -268,7 +268,10 @@ class CharacterCutInTest {
             assertEquals(0, effect.getTranslateX(), 1e-9);
             var bounds = effect.localToScene(effect.getBoundsInLocal());
             assertTrue(bounds.getMaxY() <= 900);
-            assertTrue(bounds.getMinY() >= 730, "내 보드 아래에 표시한다");
+            CharacterCutIn solo = new CharacterCutIn(null);
+            solo.layoutFor(true);
+            assertEquals(solo.getFitWidth(), effect.getFitWidth(), "1인 세로 화면과 같은 크기");
+            assertEquals(solo.getLayoutY(), effect.getLayoutY(), "1인 세로 화면과 같은 자리");
             view.resize(960, 640); view.layout();
             assertEquals(960, clip.getWidth(), "가로 전환 시 클립도 갱신한다");
             assertEquals(640, clip.getHeight());

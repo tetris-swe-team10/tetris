@@ -266,7 +266,7 @@ public final class MultiGameView extends BorderPane {
         stage.fullBleed(dim);
         stage.layer(nodes.toArray(new Node[0]));
         character.setVolumeSupplier(() -> effectVolume.getAsInt());
-        character.layoutForBattle(false);
+        character.layoutFor(false);
         stage.clippedLayer(attackFx, clearBanner).setMouseTransparent(true);
         stage.clippedLayer(character).setMouseTransparent(true);
         stage.fullBleed(overlayDim);
@@ -345,7 +345,7 @@ public final class MultiGameView extends BorderPane {
         }
         orientationApplied = true;
         portrait = wantPortrait;
-        character.layoutForBattle(portrait);
+        character.layoutFor(portrait);
         double width = portrait ? 640 : 960, height = portrait ? 900 : 640;
         designStage.setDesignSize(width, height);
         overlay.setPrefSize(width, height);

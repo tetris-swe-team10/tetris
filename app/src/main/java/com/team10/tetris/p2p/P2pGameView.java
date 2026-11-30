@@ -466,12 +466,19 @@ public final class P2pGameView extends BorderPane {
 
     // ---- 그리기 ----
 
-    /** 시연용: 4줄 이상 지우는 블록이 내려앉으면 크게 흔들고, 4줄 이상 사라지면 오래 빛낸다. 일반 줄 삭제에는 연출이 없다. */
-    private void detectTetrisEffects(GameSnapshot mine) {
+    /** 1인 게임과 같은 연출: 내려앉으면 약하게, 줄을 지우면 크게(4줄은 더 크게) 흔들고, 줄이 사라지면 빛낸다. */
+    private void detectMyEffects(GameSnapshot mine) {
         int landings = match.myLandingCount(), cleared = match.myTotalClearedLines();
-        if (seenLandings >= 0 && landings != seenLandings && mine.clearingRows().size() >= 4)
-            shake.start(com.team10.tetris.ui.ScreenShake.TETRIS_PX, com.team10.tetris.ui.ScreenShake.TETRIS_MS);
-        if (seenCleared >= 0 && cleared - seenCleared >= 4) glow.startTetris();
+        if (seenLandings >= 0 && landings != seenLandings) {
+            if (mine.clearingRows().isEmpty())
+                shake.start(com.team10.tetris.ui.ScreenShake.LAND_PX, com.team10.tetris.ui.ScreenShake.LAND_MS);
+            else if (mine.clearingRows().size() >= 4)
+                shake.start(com.team10.tetris.ui.ScreenShake.TETRIS_PX, com.team10.tetris.ui.ScreenShake.TETRIS_MS);
+            else shake.start(com.team10.tetris.ui.ScreenShake.CLEAR_PX, com.team10.tetris.ui.ScreenShake.CLEAR_MS);
+        }
+        if (seenCleared >= 0 && cleared > seenCleared) {
+            if (cleared - seenCleared >= 4) glow.startTetris(); else glow.start();
+        }
         seenLandings = landings;
         seenCleared = cleared;
         boards[0].setTranslateY(screenShake.getAsBoolean() ? shake.offsetY() : 0);
@@ -551,7 +558,7 @@ public final class P2pGameView extends BorderPane {
         showNewAttacks();
         landingSound.observe(match.myLandingCount());
         clearBanner.update(match.myClearBannerSeq(), match.myClearBanner());
-        detectTetrisEffects(mine);
+        detectMyEffects(mine);
         renderer.drawBoard(boards[0], mine);
         renderer.drawOverflow(overflows[0], mine);
         preview.draw(renderer, mine);
@@ -741,7 +748,7 @@ public final class P2pGameView extends BorderPane {
         layout = selected;
         battleDesign.fit(designStage, layout);
         boolean portrait = layout.portrait();
-        character.layoutForBattle(portrait);
+        character.layoutFor(portrait);
         double offset = layout.offset();
         double sideX = portrait ? 400 : 600 + offset;
         double myBoardX = portrait ? 24 : 260 + offset;
