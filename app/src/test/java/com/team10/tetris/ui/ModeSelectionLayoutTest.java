@@ -96,15 +96,17 @@ class ModeSelectionLayoutTest {
             for(GameMode mode:GameMode.values())for(Difficulty difficulty:Difficulty.values()) {
                 GameEngine engine=new GameEngine(new GameConfig(mode,difficulty));GameView root=new GameView(engine);
                 Scene scene=new Scene(root,960,720);root.applyCss();root.layout();
-                Label modeLabel=(Label)root.lookup("#current-mode"), level=(Label)root.lookup("#current-difficulty");
-                assertEquals(mode+" 모드",modeLabel.getText());assertEquals("보통 속도",((Label)root.lookup("#current-speed")).getText());assertEquals(difficulty.toString().toUpperCase(),level.getText());
-                for(Label label:List.of(modeLabel,level,(Label)root.lookup("#current-speed"))) {
-                    var bounds=label.localToScene(label.getBoundsInLocal());
-                    assertTrue(bounds.getMinX()>=0 && bounds.getMaxX()<=960);
-                    assertTrue(bounds.getMinY()>=0 && bounds.getMaxY()<=720);
-                }
+                // Final v2 1인 화면(SoloHud)은 모드·난이도·속도를 한 줄 라벨로 보여 준다:
+                // 일반 모드 「NORMAL · 보통 속도」, 아이템 모드 「아이템 모드 · NORMAL」.
+                String level=difficulty.name();
+                String expected=mode==GameMode.ITEM?"아이템 모드 · "+level:level+" · 보통 속도";
+                Label info=root.lookupAll(".label").stream().map(n->(Label)n).filter(l->expected.equals(l.getText())).findFirst()
+                        .orElseThrow(()->new AssertionError(mode+" "+difficulty+": '"+expected+"' 라벨이 없다"));
+                var bounds=info.localToScene(info.getBoundsInLocal());
+                assertTrue(bounds.getMinX()>=0 && bounds.getMaxX()<=960);
+                assertTrue(bounds.getMinY()>=0 && bounds.getMaxY()<=720);
                 capture(scene,"session-"+mode.name()+"-"+difficulty.name());
-                root.getEngine().pause();root.redraw();assertEquals(difficulty.toString().toUpperCase(),level.getText());
+                root.getEngine().pause();root.redraw();assertEquals(expected,info.getText(),"일시정지해도 같은 문구");
                 scene.setRoot(new StackPane());
             }
         });
