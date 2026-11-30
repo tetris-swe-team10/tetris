@@ -96,4 +96,18 @@ class AchievementManagerTest {
         m.recordScore(1_000);
         assertTrue(new AchievementManager(file).isUnlocked(Achievement.SCORE_1000));
     }
+
+    /** 깨진 파일은 원본을 백업한 뒤 새로 센다. 예전에는 다음 저장 때 업적·승수가 빈 값으로 덮어써졌다. */
+    @Test
+    void brokenFileIsBackedUpBeforeItIsReplaced(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Path file = dir.resolve("achievements.properties");
+        String original = "unlocked=FIRST_WIN\nwins=4\nbroken=\\uZZZZ\n";
+        java.nio.file.Files.writeString(file, original);
+        new AchievementManager(file).recordP2pResult(com.team10.tetris.p2p.P2pMatch.Outcome.WIN);
+        try (var files = java.nio.file.Files.list(dir)) {
+            var backups = files.filter(p -> p.getFileName().toString().startsWith("achievements.properties.broken-")).toList();
+            assertEquals(1, backups.size(), "깨진 원본을 백업한다");
+            assertEquals(original, java.nio.file.Files.readString(backups.get(0)));
+        }
+    }
 }

@@ -26,6 +26,8 @@ public final class AchievementManager {
     private final Set<Achievement> unlocked = EnumSet.noneOf(Achievement.class);
     private int wins;
     private int streak;
+    /** 파일을 읽지 못했으면 이번 실행에서는 저장하지 않는다(빈 값으로 원래 파일을 덮어쓰지 않도록). */
+    private boolean readOnly;
 
     public AchievementManager() {
         this(Path.of(System.getProperty("user.home"), ".team10-tetris", "achievements.properties"));
@@ -79,8 +81,14 @@ public final class AchievementManager {
         Properties properties = new Properties();
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             properties.load(reader);
-        } catch (IOException | IllegalArgumentException exception) {
-            return; // 읽을 수 없으면 처음부터 다시 센다. 다음 저장 때 새 파일로 바뀐다.
+        } catch (IllegalArgumentException broken) {
+            // 내용이 깨졌으면(잘못된 유니코드 이스케이프 등) 원본을 백업하고 처음부터 센다. 백업도 못 하면 저장하지 않는다.
+            try { com.team10.tetris.io.AtomicFile.backupBroken(file); }
+            catch (IOException backupFailure) { readOnly = true; }
+            return;
+        } catch (IOException unreadable) {
+            readOnly = true; // 잠겨 있는 등 읽지 못했으면 이번 실행에서는 덮어쓰지 않는다.
+            return;
         }
         for (String name : properties.getProperty("unlocked", "").split(",")) {
             try { unlocked.add(Achievement.valueOf(name.trim())); } catch (IllegalArgumentException ignored) { }
@@ -95,6 +103,7 @@ public final class AchievementManager {
     }
 
     private void save() {
+        if (readOnly) return;
         Properties properties = new Properties();
         properties.setProperty("unlocked", String.join(",", unlocked.stream().map(Enum::name).toList()));
         properties.setProperty("wins", String.valueOf(wins));
