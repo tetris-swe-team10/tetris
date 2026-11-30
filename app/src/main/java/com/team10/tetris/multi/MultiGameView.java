@@ -9,6 +9,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import com.team10.tetris.chat.ChatFeed;
+import com.team10.tetris.chat.ChatPanel;
 import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.versus.AttackLines;
@@ -75,6 +77,8 @@ public final class MultiGameView extends BorderPane {
     private final Set<KeyCode> held = new HashSet<>();
     private final Map<KeyCode, Integer> repeatAfterMs = new HashMap<>();
     private final AnimationTimer timer;
+    /** 있으면 오른쪽 아래에 채팅을 둔다. Enter(또는 안내 글 클릭)로 입력을 열고 F1~F6으로 이모티콘을 보낸다. */
+    private final ChatPanel chat;
     private boolean overlayShown;
 
     /** 상대 한 명의 작은 보드. */
@@ -91,6 +95,12 @@ public final class MultiGameView extends BorderPane {
 
     public MultiGameView(MultiMatch match, BoardRenderer renderer, GameKeyBindings keys,
             Runnable onBackToLobby, Runnable onLeave) {
+        this(match, renderer, keys, onBackToLobby, onLeave, null);
+    }
+
+    public MultiGameView(MultiMatch match, BoardRenderer renderer, GameKeyBindings keys,
+            Runnable onBackToLobby, Runnable onLeave, ChatFeed chatFeed) {
+        this.chat = chatFeed == null ? null : ChatPanel.compact(chatFeed, this::requestFocus);
         this.match = Objects.requireNonNull(match);
         this.renderer = Objects.requireNonNull(renderer);
         this.keys = Objects.requireNonNull(keys);
@@ -145,10 +155,21 @@ public final class MultiGameView extends BorderPane {
         nodes.add(logPanel());
         Label controls = new Label(controlsText());
         controls.getStyleClass().add("p2p-controls");
-        nodes.add(at(controls, 640, 530));
         Label note = new Label("공격 줄은 받을 줄이 가장 적은 상대에게 자동으로 갑니다.");
         note.getStyleClass().add("p2p-note");
-        nodes.add(at(note, 640, 556));
+        if (chat == null) {
+            nodes.add(at(controls, 640, 530));
+            nodes.add(at(note, 640, 556));
+        } else {
+            // 오른쪽 아래를 채팅이 쓰므로 조작 안내와 공격 규칙 안내는 가운데 아래 빈 칸으로 옮긴다.
+            controls.setWrapText(true);
+            controls.setPrefWidth(206);
+            note.setWrapText(true);
+            note.setPrefWidth(206);
+            nodes.add(at(controls, 418, 494));
+            nodes.add(at(note, 418, 580));
+            nodes.add(at(chat, 640, 512));
+        }
 
         Region sky = new Region();
         sky.getStyleClass().add("p2p-sky");
@@ -170,7 +191,8 @@ public final class MultiGameView extends BorderPane {
         stage.fullBleed(dim);
         stage.layer(nodes.toArray(new Node[0]));
         stage.fullBleed(overlayDim);
-        stage.layer(overlay);
+        // 맨 위 층이 빈 곳에서 마우스를 가로채면 아래 채팅 버튼(끄기·이모티콘·보내기)을 누를 수 없다.
+        stage.layer(overlay).setPickOnBounds(false);
         setCenter(stage);
 
         setFocusTraversable(true);
@@ -328,7 +350,34 @@ public final class MultiGameView extends BorderPane {
         else onLeave.run();
     }
 
+    /** 채팅 키 처리. 입력 중이면 글자는 입력칸에 맡기고 게임 조작은 막는다. 이 화면이 처리했으면 true. */
+    private boolean handleChatKey(KeyEvent event) {
+        KeyCode code = event.getCode();
+        if (chat.isTyping()) {
+            if (code == KeyCode.ESCAPE) {
+                chat.close();
+                event.consume();
+            }
+            return true; // Enter는 입력칸이 보내고, 나머지 키는 입력칸이 받는다
+        }
+        int emoji = ChatPanel.emojiIndexOf(code);
+        if (emoji >= 0) {
+            chat.sendEmoji(emoji);
+            event.consume();
+            return true;
+        }
+        if (code == KeyCode.ENTER) {
+            held.clear();
+            repeatAfterMs.clear();
+            chat.open();
+            event.consume();
+            return true;
+        }
+        return false;
+    }
+
     private void onKeyPressed(KeyEvent event) {
+        if (chat != null && !match.finished() && handleChatKey(event)) return;
         if (match.finished()) {
             if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
                 leave(true);

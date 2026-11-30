@@ -9,6 +9,9 @@ public final class RoomChatSession implements ConnectionChannel {
     private final ConnectionChannel channel;
     private final Deque<NetMessage> pending = new ArrayDeque<>();
     private final List<RoomChat.Event> entries = new ArrayList<>();
+    /** entries와 같은 순서로, 받은 시각(ms). 게임 화면에서 오래된 글을 치우는 데 쓴다. */
+    private final List<Long> receivedAt = new ArrayList<>();
+    private final List<Runnable> listeners = new ArrayList<>();
     private Consumer<NetMessage> handler;
     private Runnable updated = () -> {};
     private int myId = -1;
@@ -25,12 +28,19 @@ public final class RoomChatSession implements ConnectionChannel {
         if (!Objects.equals(roomKey, key)) { clear(); roomKey = key; }
         this.myId = myId;
     }
-    public void clear() { roomKey = null; myId = -1; lastSequence = 0; entries.clear(); failure = null; updated.run(); }
+    public void clear() { roomKey = null; myId = -1; lastSequence = 0; entries.clear(); receivedAt.clear(); failure = null; fire(); }
     public List<RoomChat.Event> entries() { return List.copyOf(entries); }
     public Optional<RoomChat.Failure> failure() { return Optional.ofNullable(failure); }
-    public void setMuted(boolean value) { muted = value; updated.run(); }
+    public void setMuted(boolean value) { muted = value; fire(); }
     public boolean isMuted() { return muted; }
     public void setOnUpdate(Runnable callback) { updated = callback == null ? () -> {} : callback; }
+    /** 화면이 붙어 있는 동안만 알림을 받으려고 여러 곳이 등록·해제할 수 있다. */
+    public void addOnUpdate(Runnable listener) { if (!listeners.contains(listener)) listeners.add(listener); }
+    public void removeOnUpdate(Runnable listener) { listeners.remove(listener); }
+    private void fire() { updated.run(); List.copyOf(listeners).forEach(Runnable::run); }
+    /** entries()의 index번째 글을 받은 시각(ms). */
+    public long receivedAtMs(int index) { return receivedAt.get(index); }
+    public int myId() { return myId; }
     public void sendText(String text) { send(new RoomChat.Send(text, null)); }
     public void sendEmoji(String id) { send(new RoomChat.Send(null, id)); }
     private void receive(NetMessage message) {
@@ -45,10 +55,11 @@ public final class RoomChatSession implements ConnectionChannel {
             } catch (RoomChat.Rejected invalid) { return; }
             lastSequence = event.sequence();
             if (muted && event.senderId() != myId) return;
-            entries.add(event); if (entries.size() > 100) entries.remove(0);
-            failure = null; updated.run();
+            entries.add(event); receivedAt.add(System.currentTimeMillis());
+            if (entries.size() > 100) { entries.remove(0); receivedAt.remove(0); }
+            failure = null; fire();
         } else if (message instanceof RoomChat.Failure rejected) {
-            failure = rejected; updated.run();
+            failure = rejected; fire();
         } else if (handler == null) {
             if (pending.size() >= 32) { channel.close(); return; }
             pending.add(message);

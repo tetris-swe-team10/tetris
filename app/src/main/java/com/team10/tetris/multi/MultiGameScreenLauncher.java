@@ -21,6 +21,7 @@ public final class MultiGameScreenLauncher implements MultiGameLauncher {
     private final GameKeyBindings keys;
     private final boolean colorBlind;
     private java.util.function.IntSupplier effectVolume = () -> 100;
+    private com.team10.tetris.chat.ChatFeed chat;
 
     public MultiGameScreenLauncher(Consumer<Parent> showScreen, GameKeyBindings keys, boolean colorBlind) {
         this.showScreen = Objects.requireNonNull(showScreen);
@@ -34,13 +35,19 @@ public final class MultiGameScreenLauncher implements MultiGameLauncher {
         return this;
     }
 
+    /** 있으면 게임 화면에도 대기실과 같은 채팅을 붙인다. */
+    public MultiGameScreenLauncher withChat(com.team10.tetris.chat.ChatFeed chat) {
+        this.chat = chat;
+        return this;
+    }
+
     @Override
     public void start(ConnectionChannel channel, int myId, MatchStart start, Exit exit) {
         MultiMatch match = new MultiMatch(channel, myId, start);
         match.install();
         CanvasBoardRenderer renderer = new CanvasBoardRenderer();
         renderer.setPalette(BlockPalette.of(colorBlind));
-        MultiGameView view = new MultiGameView(match, renderer, keys, exit::returnToLobby, exit::leave);
+        MultiGameView view = new MultiGameView(match, renderer, keys, exit::returnToLobby, exit::leave, chat);
         view.setEffectVolume(effectVolume);
         showScreen.accept(view);
         view.requestFocus();

@@ -235,6 +235,7 @@ public final class AppController {
         MultiGameScreenLauncher launcher = new MultiGameScreenLauncher(this::showScreen, settings.getKeyBindings(),
                 settings.isColorBlindMode()).withEffectVolume(settings::getEffectVolume);
         MultiLobbyFlow lobby = new MultiLobbyFlow(channel, myId, server, launcher);
+        launcher.withChat(new com.team10.tetris.multi.RoomChatFeed(lobby.chat()));
         MultiLobbyScreen view = new MultiLobbyScreen(lobby);
         lobby.setOnReturnToLobby(() -> {
             showScreen(view);
