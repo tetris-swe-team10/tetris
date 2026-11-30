@@ -20,7 +20,12 @@ public final class GameController {
             case RIGHT -> moved = engine.moveRight();
             case DOWN -> engine.moveDown();
             case ROTATE -> moved = engine.rotateClockwise();
-            case HARD_DROP -> { engine.hardDrop(); fallElapsedMs = 0; }
+            case HARD_DROP -> {
+                boolean drilling = engine.isWeightDrilling();
+                engine.hardDrop();
+                // 이미 파괴 중인 무게추에는 하드 드롭이 아무것도 하지 않으므로 파괴 타이머(60ms)도 그대로 둔다.
+                if (!drilling) fallElapsedMs = 0;
+            }
             case HOLD -> engine.hold();
         }
         if (engine.getState() != GameState.PLAYING || previous != engine.getCurrentBlock()) {
@@ -51,11 +56,12 @@ public final class GameController {
                 fallElapsedMs = 0;
                 remaining -= step;
             } else if (engine.getState() == GameState.PLAYING) {
-                int step = (int) Math.min(remaining, Math.max(0, engine.getDropIntervalMs() - fallElapsedMs));
+                int interval = engine.isWeightDrilling() ? GameEngine.WEIGHT_DRILL_INTERVAL_MS : engine.getDropIntervalMs();
+                int step = (int) Math.min(remaining, Math.max(0, interval - fallElapsedMs));
                 fallElapsedMs += step;
                 remaining -= step;
                 if (engine.isModernRules() && engine.isGrounded()) groundedMs += step;
-                if (fallElapsedMs >= engine.getDropIntervalMs()) {
+                if (fallElapsedMs >= interval) {
                     fallElapsedMs = 0;
                     Tetromino before = engine.getCurrentBlock();
                     engine.tick();
