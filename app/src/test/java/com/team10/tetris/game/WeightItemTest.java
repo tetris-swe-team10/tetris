@@ -277,10 +277,14 @@ class WeightItemTest {
         clear(game, 4); clear(game, 4); clear(game, 1);
         assertFalse(game.getNextBlock() instanceof WeightPiece);
         Tetromino oldNext = game.getNextBlock();
+        System.out.printf("[5-1] 누적 %d줄 삭제 → NEXT 무게추 여부: %s%n", game.getTotalClearedLines(),
+                game.getNextBlock() instanceof WeightPiece ? "무게추(W)" : "일반 블록");
         clear(game, 1);
         assertEquals(10, game.getTotalClearedLines());
         assertSame(oldNext, game.getCurrentBlock(), "이미 보인 NEXT는 바꾸지 않음");
         Tetromino awarded = game.getNextBlock();
+        System.out.printf("[5-1] 누적 %d줄 삭제 → NEXT 무게추 여부: %s%n", game.getTotalClearedLines(),
+                awarded instanceof WeightPiece ? "무게추(W)" : "일반 블록");
         assertInstanceOf(WeightPiece.class, awarded);
         assertEquals("W", PieceSnapshot.of(awarded).item().symbol());
         game.hardDrop();

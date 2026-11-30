@@ -24,9 +24,12 @@ class ScoringDifficultyTest {
         GameEngine automatic = engine(new Board(), new Tetromino(TetrominoType.T, 0, 3), Difficulty.NORMAL);
         GameEngine manual = engine(new Board(), new Tetromino(TetrominoType.T, 0, 3), Difficulty.NORMAL);
         automatic.tick(); manual.moveDown();
+        System.out.printf("[2-26] 1칸 자동 낙하 %d점 | 1칸 조작(아래 키) 낙하 %d점 → %s%n",
+                automatic.getScore(), manual.getScore(), automatic.getScore() == manual.getScore() ? "같음" : "다름");
         assertEquals(1, automatic.getScore());
         assertEquals(automatic.getScore(), manual.getScore());
         manual.moveLeft(); manual.rotateClockwise();
+        System.out.printf("[2-26] 이어서 왼쪽 이동·회전 후 점수 %d점 (낙하가 아니면 점수 없음)%n", manual.getScore());
         assertEquals(1, manual.getScore());
     }
 
@@ -42,6 +45,8 @@ class ScoringDifficultyTest {
         GameEngine game = engine(new Board(), new Tetromino(TetrominoType.O, 0, 3), Difficulty.EASY);
         game.increaseSpeed();
         game.tick();
+        System.out.printf("[2-28] 가속 상태(낙하 간격 %dms < 기본 %dms) 1칸 낙하 → %d점 (기본 1점의 2배)%n",
+                game.getDropIntervalMs(), GameEngine.INITIAL_DROP_INTERVAL_MS, game.getScore());
         assertEquals(2, game.getScore());
     }
 
@@ -155,6 +160,12 @@ class ScoringDifficultyTest {
             int[] counts = new int[TetrominoType.values().length];
             for (int i = 0; i < samples; i++) counts[game.createRandomTetromino().getType().ordinal()]++;
             int totalWeight = java.util.Arrays.stream(TetrominoType.values()).mapToInt(difficulty::weight).sum();
+            StringBuilder table = new StringBuilder("[블록 생성 확률] " + difficulty + " (10만 개, 관측/기대)");
+            for (TetrominoType type : TetrominoType.values()) {
+                table.append(String.format(" | %s %.2f%%/%.2f%%", type,
+                        counts[type.ordinal()] * 100.0 / samples, difficulty.weight(type) * 100.0 / totalWeight));
+            }
+            System.out.println(table);
             for (TetrominoType type : TetrominoType.values()) {
                 double expected = (double) difficulty.weight(type) / totalWeight;
                 double observed = (double) counts[type.ordinal()] / samples;
