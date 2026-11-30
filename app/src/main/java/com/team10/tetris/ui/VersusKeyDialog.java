@@ -31,6 +31,7 @@ import javafx.stage.Window;
 /**
  * 2인 키 설정 창. V12 Wall Siege C4 시안: 뒤 화면을 흐리고 어둡게 가린 채 가운데에 설정 판을 띄운다.
  * 「저장」을 누르면 파일에 저장하고 새 키를 돌려준다.
+ * 뒤 화면이 세로 창(너비 &lt; 높이)이면 Final v2 세로 시안(I-P14, 640×900)대로 592×580 판을 (24,160)에 놓는다.
  */
 public final class VersusKeyDialog {
     private static final String DISPLAY_FONT = "-fx-font-family: 'Black Han Sans';";
@@ -55,64 +56,66 @@ public final class VersusKeyDialog {
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setX(owner.getX()); stage.setY(owner.getY());
         stage.setWidth(owner.getWidth()); stage.setHeight(owner.getHeight());
+        boolean portrait = owner.getWidth() < owner.getHeight();
 
-        Pane panel = panel(720, 580);
+        Pane panel = panel(portrait ? 592 : 720, 580);
         panel.getStyleClass().add("keys-panel");
-        Label title = at(new Label("2인 키 설정"), 30, 22);
+        Label title = at(new Label("2인 키 설정"), portrait ? 32 : 30, portrait ? 24 : 22);
         title.getStyleClass().add("keys-title");
         title.setStyle(DISPLAY_FONT);
         message.getStyleClass().add("keys-help");
-        message.setPrefWidth(656);
-        at(message, 30, 68);
-        Label p1 = at(new Label("PLAYER 1"), 198, 106);
-        Label p2 = at(new Label("PLAYER 2"), 458, 106);
+        message.setPrefWidth(portrait ? 528 : 656);
+        at(message, portrait ? 32 : 30, portrait ? 70 : 68);
+        double[] columns = portrait ? new double[] {150, 350} : new double[] {198, 458};
+        Label p1 = at(new Label("PLAYER 1"), columns[0], portrait ? 108 : 106);
+        Label p2 = at(new Label("PLAYER 2"), columns[1], portrait ? 108 : 106);
         for (Label heading : new Label[] {p1, p2}) { heading.getStyleClass().add("keys-heading"); heading.setStyle(DISPLAY_FONT); }
         panel.getChildren().addAll(title, message, p1, p2);
         for (PlayerSide side : PlayerSide.values()) caps.put(side, new EnumMap<>(GameCommand.class));
         for (int row = 0; row < ROWS.length; row++) {
             GameCommand command = ROWS[row];
-            double top = 134 + 52 * row;
-            Region band = at(new Region(), 22, top);
+            double top = portrait ? 136 + 62 * row : 134 + 52 * row;
+            Region band = at(new Region(), portrait ? 16 : 22, top);
             band.getStyleClass().add(row % 2 == 0 ? "keys-band-odd" : "keys-band-even");
-            size(band, 672, 46);
-            Label name = at(new Label(rowName(command)), 38, top + 13);
+            size(band, portrait ? 560 : 672, portrait ? 52 : 46);
+            Label name = at(new Label(rowName(command)), portrait ? 32 : 38, top + (portrait ? 14 : 13));
             name.getStyleClass().add("keys-name");
             panel.getChildren().addAll(band, name);
             for (PlayerSide side : PlayerSide.values()) {
-                double x = side == PlayerSide.PLAYER1 ? 198 : 458;
-                Label cap = at(new Label(), x, top + 9);
+                double x = columns[side.ordinal()];
+                Label cap = at(new Label(), x, top + (portrait ? 11 : 9));
                 cap.setAlignment(Pos.CENTER);
                 caps.get(side).put(command, cap);
                 Button change = button("변경", 64, 32, 15);
-                at(change, x + 130, top + 7);
+                at(change, x + (portrait ? 118 : 130), top + (portrait ? 9 : 7));
                 VersusKeyBindings.Input input = new VersusKeyBindings.Input(side, command);
                 change.setOnAction(event -> { waiting = input; message.setText("새 키를 누르세요…"); clearError(); draw(); });
                 panel.getChildren().addAll(cap, change);
             }
         }
         errorBox.getStyleClass().add("keys-error-box");
-        size(errorBox, 672, 40);
-        at(errorBox, 22, 460);
+        size(errorBox, portrait ? 560 : 672, 40);
+        at(errorBox, portrait ? 16 : 22, portrait ? 462 : 460);
         errorText.getStyleClass().add("keys-error-text");
-        at(errorText, 38, 470);
+        at(errorText, portrait ? 32 : 38, portrait ? 472 : 470);
         errorBox.setVisible(false);
         errorText.setVisible(false);
         panel.getChildren().addAll(errorBox, errorText);
-        Button save = button("▶ 저장", 320, 48, 22);
+        Button save = button("▶ 저장", portrait ? 264 : 320, 48, 22);
         save.getStyleClass().add("keys-primary");
-        at(save, 30, 514);
+        at(save, portrait ? 24 : 30, portrait ? 516 : 514);
         save.setOnAction(event -> {
             try { draft.save(file); saved = draft; stage.close(); }
             catch (IOException ex) { error("저장 실패: " + ex.getMessage()); }
         });
-        Button close = button("닫기", 320, 48, 22);
-        at(close, 366, 514);
+        Button close = button("닫기", portrait ? 264 : 320, 48, 22);
+        at(close, portrait ? 304 : 366, portrait ? 516 : 514);
         close.setOnAction(event -> stage.close());
         panel.getChildren().addAll(save, close);
         draw();
 
-        Pane layer = new Pane(at(panel, 120, 30));
-        DesignStage design = new DesignStage();
+        Pane layer = new Pane(portrait ? at(panel, 24, 160) : at(panel, 120, 30));
+        DesignStage design = portrait ? new DesignStage(640, 900) : new DesignStage();
         Region dim = new Region();
         dim.setStyle("-fx-background-color: rgba(18, 12, 10, 0.78);");
         design.fullBleed(dim);
@@ -151,6 +154,17 @@ public final class VersusKeyDialog {
         finally { if (ownerRoot != null) ownerRoot.setEffect(null); }
         return Optional.ofNullable(dialog.saved);
     }
+
+    /** 테스트용: 기다리지 않고 창만 만들어 보여 준다. */
+    static VersusKeyDialog open(Window owner, VersusKeyBindings current, Path file) {
+        VersusKeyDialog dialog = new VersusKeyDialog(owner, current, file);
+        dialog.stage.show();
+        return dialog;
+    }
+
+    Scene scene() { return stage.getScene(); }
+
+    void close() { stage.close(); }
 
     private void error(String text) {
         errorText.setText(text);
