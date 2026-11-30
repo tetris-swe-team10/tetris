@@ -457,10 +457,18 @@ public class GameView extends BorderPane {
         onMainMenuRequested = callback;
     }
 
+    /** 설정 화면에서 게임을 떠날 때도 일시정지한 음성을 해제한다. */
+    public void exitToMainMenu() {
+        settingsOpen = false;
+        gameLoop.stop();
+        if (characterCutIn != null) characterCutIn.dismiss();
+        if (onMainMenuRequested != null) onMainMenuRequested.run();
+    }
+
     private void openPauseMenu() {
         if (engine.isGameOver() || settingsOpen || modal != null) return;
         showModal(V13Modal.pause(() -> closeModal(true), () -> { closeModal(false); requestSettings(); },
-                () -> { closeModal(false); onMainMenuRequested.run(); }), true);
+                () -> { closeModal(false); exitToMainMenu(); }), true);
     }
 
     private void showModal(V13Modal created, boolean resume) {

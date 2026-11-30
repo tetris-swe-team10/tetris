@@ -96,7 +96,11 @@ public final class CharacterCutIn extends ImageView {
         if (playbackPaused == paused) return;
         playbackPaused = paused;
         if (player != null) {
-            if (paused) player.pause(); else player.play();
+            if (paused) player.pause();
+            else {
+                player.setVolume(Math.clamp(volume.getAsInt(), 0, 100) / 100.0);
+                player.play();
+            }
         }
     }
 

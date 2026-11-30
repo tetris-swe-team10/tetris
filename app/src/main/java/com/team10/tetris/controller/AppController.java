@@ -328,7 +328,7 @@ public final class AppController {
                     gameView.setDisable(false);
                     showScreen(gameView);
                     gameView.returnFromSettings();
-                }, this::showStartMenu);
+                }, gameView::exitToMainMenu);
         layeredGame.getChildren().addAll(gameView, settingsPane);
         showScreen(layeredGame);
         settingsPane.requestFocus();

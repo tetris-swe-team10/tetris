@@ -10,6 +10,76 @@ import com.team10.tetris.game.*;
 
 @Tag("ui")
 class CharacterCutInTest {
+    private static javafx.scene.media.MediaPlayer playerOf(CharacterCutIn effect) {
+        try {
+            var field = CharacterCutIn.class.getDeclaredField("player");
+            field.setAccessible(true);
+            return (javafx.scene.media.MediaPlayer)field.get(effect);
+        } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
+    }
+
+    @Test void resumingVoiceUsesTheCurrentVolumeIncludingMute() throws Exception {
+        fx(() -> {
+            CharacterCutIn effect = new CharacterCutIn();
+            var percent = new java.util.concurrent.atomic.AtomicInteger(100);
+            effect.setVolumeSupplier(percent::get);
+            try {
+                effect.play();
+                var player = playerOf(effect);
+                assertNotNull(player, "음량이 양수면 실제 MediaPlayer를 생성한다");
+                player.setMute(true);
+                assertEquals(1, player.getVolume(), 1e-9);
+                effect.setPlaybackPaused(true);
+                percent.set(0);
+                effect.setPlaybackPaused(false);
+                assertEquals(0, player.getVolume(), 1e-9, "설정에서 음소거 후 재개");
+                effect.setPlaybackPaused(true);
+                percent.set(70);
+                effect.setPlaybackPaused(false);
+                assertEquals(.7, player.getVolume(), 1e-9, "새 음량으로 재개");
+            } finally { effect.dismiss(); }
+        });
+    }
+
+    @Test void leavingThroughSettingsDisposesThePausedVoice() throws Exception {
+        fx(() -> {
+            GameView view = new GameView(new GameEngine(GameConfig.DEFAULT));
+            view.setSkin(com.team10.tetris.shop.SkinCatalog.find("hange").orElseThrow());
+            var scene = new javafx.scene.Scene(view, 960, 640);
+            var homes = new java.util.concurrent.atomic.AtomicInteger();
+            view.setOnMainMenuRequested(() -> {
+                homes.incrementAndGet();
+                scene.setRoot(new javafx.scene.layout.Pane());
+            });
+            view.setOnSettingsRequested(() -> {});
+            var effect = (CharacterCutIn)view.lookup("#four-line-character");
+            try {
+                clear(view.getEngine(), view, 4);
+                var player = playerOf(effect);
+                assertNotNull(player);
+                player.setMute(true);
+                for (var key : new javafx.scene.input.KeyCode[] {
+                        javafx.scene.input.KeyCode.ESCAPE, javafx.scene.input.KeyCode.DOWN,
+                        javafx.scene.input.KeyCode.ENTER}) {
+                    view.fireEvent(new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED,
+                            "", "", key, false, false, false, false));
+                }
+                assertTrue(view.getEngine().isPaused());
+                scene.setRoot(new javafx.scene.layout.Pane());
+                assertSame(player, playerOf(effect), "설정으로 잠시 이동할 때는 해제하지 않는다");
+                scene.setRoot(view);
+                view.exitToMainMenu();
+                assertEquals(1, homes.get());
+                assertNull(playerOf(effect));
+                assertEquals(javafx.scene.media.MediaPlayer.Status.DISPOSED, player.getStatus());
+                assertFalse(effect.isVisible());
+            } finally {
+                effect.dismiss();
+                scene.setRoot(new javafx.scene.layout.Pane());
+            }
+        });
+    }
+
     private static void clear(GameEngine engine, GameView view, int rows) {
         Board board = engine.getBoard();
         for (int r = 0; r < Board.HEIGHT; r++)
