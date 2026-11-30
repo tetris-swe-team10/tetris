@@ -271,7 +271,7 @@ public final class AppController {
         var view = new LocalVersusView(
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
                 () -> showAiVersus(level), this::showStartMenu);
-        view.setAi(new VersusAi(PlayerSide.PLAYER2, level, new java.util.Random()));
+        view.setAi(new VersusAi(PlayerSide.PLAYER2, level, new java.util.Random()), settings.getKeyBindings());
         view.setOnFinished(result -> menuMusic.pause());
         view.setAttackVolume(settings::getAttackVolume);
         view.setEffectVolume(settings::getEffectVolume);

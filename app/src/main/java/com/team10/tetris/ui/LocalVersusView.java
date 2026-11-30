@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 
 import com.team10.tetris.game.*;
 import com.team10.tetris.game.versus.*;
+import com.team10.tetris.input.GameKeyBindings;
 import com.team10.tetris.input.VersusKeyBindings;
 
 import javafx.animation.AnimationTimer;
@@ -72,6 +73,7 @@ public final class LocalVersusView extends BorderPane {
     private java.util.function.Supplier<com.team10.tetris.settings.DisplayMode> displayMode = () -> null;
     private Pane pausePanel, resultPanel;
     private VersusAi ai;
+    private GameKeyBindings soloKeys;
     private final List<Button> pauseButtons = new ArrayList<>(), resultButtons = new ArrayList<>();
 
     public LocalVersusView(VersusMatch match, BoardRenderer renderer, Runnable restart, Runnable menu) {
@@ -95,7 +97,7 @@ public final class LocalVersusView extends BorderPane {
             seenAttack[i] = match.attackSeq(side);
             nodes.addAll(List.of(frames[i], boards[i], overflows[i], names[i], scores[i], lines[i], previews[i], queues[i], items[i], banners[i]));
             BattleDesign.mouseControls(boards[i], command -> {
-                if (!paused && match.result().isEmpty()) {
+                if (!paused && match.result().isEmpty() && (ai == null || side != ai.side())) {
                     match.handle(side, command);
                     requestFocus();
                     redraw();
@@ -145,10 +147,9 @@ public final class LocalVersusView extends BorderPane {
             int demo = com.team10.tetris.input.GameKeyInput.demoShortcut(e.getCode(),
                     e.isAltDown() || e.isControlDown() || e.isMetaDown() || e.isShiftDown());
             if (demo != 0 && match.requestDemo(demo)) { redraw(); e.consume(); return; }
-            var input=this.keys.inputFor(e.getCode());
+            var input=inputFor(e.getCode());
             if(input.isPresent()) {
                 var action=input.get();
-                if(ai!=null && action.player()==ai.side()) { e.consume(); return; }
                 boolean first=held.add(e.getCode());
                 if(first) {
                     match.handle(action.player(),action.command());
@@ -176,8 +177,19 @@ public final class LocalVersusView extends BorderPane {
         redraw();
     }
 
-    /** 한 쪽을 AI가 조작한다. 그 쪽 플레이어의 키보드 입력은 무시한다. */
-    public void setAi(VersusAi ai) { this.ai=ai; }
+    /** AI 대전의 사람 쪽은 설정에 저장된 1인 키를 쓴다. */
+    public void setAi(VersusAi ai, GameKeyBindings soloKeys) {
+        this.ai = Objects.requireNonNull(ai);
+        this.soloKeys = Objects.requireNonNull(soloKeys);
+        held.clear();
+        repeatAfterMs.clear();
+    }
+
+    private Optional<VersusKeyBindings.Input> inputFor(KeyCode key) {
+        if (ai == null) return keys.inputFor(key);
+        return soloKeys.commandFor(key).map(command -> new VersusKeyBindings.Input(ai.side().opponent(), command));
+    }
+
     /** 대전이 끝난 순간 한 번만 결과를 전달한다. 호출하지 않으면 아무 일도 하지 않는다. */
     public void setOnFinished(Consumer<VersusResult> onFinished) { this.onFinished=onFinished; }
 
@@ -189,7 +201,7 @@ public final class LocalVersusView extends BorderPane {
             if(!repeatAfterMs.containsKey(code)) continue;
             int until=repeatAfterMs.get(code)-elapsedMs;
             while(until<=0) {
-                keys.inputFor(code).ifPresent(input->match.handle(input.player(),input.command()));
+                inputFor(code).ifPresent(input->match.handle(input.player(),input.command()));
                 until+=100;
             }
             repeatAfterMs.put(code,until);
