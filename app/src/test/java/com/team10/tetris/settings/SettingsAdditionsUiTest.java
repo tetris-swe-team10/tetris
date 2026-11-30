@@ -229,6 +229,7 @@ class SettingsAdditionsUiTest {
         pane.lookupAll(".toggle-button").stream()
                 .filter(node -> node instanceof ToggleButton button && button.getText().equals(speedLabel))
                 .map(node -> (ToggleButton)node).findFirst().orElseThrow().fire();
+        ((Button)pane.lookup("#save-settings")).fire();
         pane.lookupAll(".button").stream()
                 .filter(node -> node instanceof Button button && button.getText().equals("게임 계속"))
                 .map(node -> (Button)node).findFirst().orElseThrow().fire();

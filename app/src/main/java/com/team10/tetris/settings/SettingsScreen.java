@@ -166,6 +166,7 @@ public final class SettingsScreen extends BorderPane {
         setFocusTraversable(true);
         setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ESCAPE) {
+                panel.discardChanges();
                 onBack.run();
                 event.consume();
             }

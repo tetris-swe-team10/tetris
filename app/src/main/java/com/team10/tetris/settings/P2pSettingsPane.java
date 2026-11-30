@@ -20,6 +20,7 @@ import javafx.scene.layout.VBox;
  */
 public final class P2pSettingsPane extends StackPane {
     static final double DIALOG_WIDTH = 520;
+    private final SettingsPanel panel;
 
     public P2pSettingsPane(
             GameSettings settings,
@@ -48,7 +49,7 @@ public final class P2pSettingsPane extends StackPane {
         description.getStyleClass().add("settings-description");
         description.setWrapText(true);
 
-        SettingsPanel panel = SettingsPanel.forP2pGame(settings, onDisplayModeChanged);
+        panel = SettingsPanel.forP2pGame(settings, onDisplayModeChanged);
 
         Button resumeButton = new Button("게임 계속");
         resumeButton.setId("p2p-resume");
@@ -84,9 +85,12 @@ public final class P2pSettingsPane extends StackPane {
         setFocusTraversable(true);
         setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ESCAPE) {
+                discardChanges();
                 onResume.run();
                 event.consume();
             }
         });
     }
+
+    public void discardChanges() { panel.discardChanges(); }
 }
