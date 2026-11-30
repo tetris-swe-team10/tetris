@@ -246,16 +246,7 @@ public class GameView extends BorderPane {
                 () -> {
                     closeModal(onMainMenuRequested == null);
                     if (onMainMenuRequested != null) exitToMainMenu();
-                }, controlsGuide()), true);
-    }
-
-    private String controlsGuide() {
-        var bindings = gameSettings == null ? GameKeyBindings.defaults() : gameSettings.getKeyBindings();
-        var guide = new java.util.StringJoiner("  ·  ");
-        for (var action : GameKeyBindings.ACTIONS) {
-            guide.add(KeyText.of(bindings.keyFor(action)) + " " + GameKeyBindings.label(action));
-        }
-        return guide.toString();
+                }), true);
     }
 
     private void showModal(V13Modal created, boolean resume) {

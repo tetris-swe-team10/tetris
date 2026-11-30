@@ -154,12 +154,14 @@ class GameFlowTest {
             pause.fire();
             view.applyCss();
             assertEquals(AppFonts.DISPLAY_FAMILY, ((Label) view.lookup(".solo-pause-title")).getFont().getFamily());
-            assertTrue(((Label) view.lookup("#solo-key-guide")).getText().contains("보관"));
+            assertTrue(view.lookup(".v13-modal-card").lookupAll(".v13-modal-hint").isEmpty());
             assertTrue(engine.isPaused());
             view.updateGame(1000);
             assertEquals("00:01", clock.getText());
             assertNotNull(view.lookup(".v13-modal-card"));
             view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
+
+            assertFalse(engine.isPaused());
 
             settings.setDisplayMode(DisplayMode.WINDOWED);
             view.returnFromSettings();
