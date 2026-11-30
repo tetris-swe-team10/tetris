@@ -258,11 +258,12 @@ public final class AppController {
     }
 
     private void showVersus(VersusConfig config) {
-        var renderer = new CanvasBoardRenderer();
+        var renderer = new CanvasBoardRenderer(true);
         renderer.setPalette(BlockPalette.of(settings.isColorBlindMode()));
         LocalVersusView view = new LocalVersusView(
                 new LocalVersusMatch(config, createVersusEngine(config), createVersusEngine(config)), renderer,
                 () -> showVersus(config), this::showStartMenu);
+        view.setDisplayMode(settings::getDisplayMode);
         view.setOnFinished(result -> menuMusic.pause());
         view.setAttackVolume(settings::getAttackVolume);
         view.setEffectVolume(settings::getEffectVolume);

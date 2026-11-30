@@ -49,6 +49,7 @@ public final class ChatPanel extends Pane {
     private String status = "";
     private long statusUntilMs;
     private boolean open;
+    private boolean showKeyHints = true;
 
     private ChatPanel(ChatFeed session, boolean gameMode, Runnable returnFocus, double width, double height,
             double messageWidth, double messageHeight) {
@@ -87,7 +88,7 @@ public final class ChatPanel extends Pane {
         if (gameMode) {
             // 게임 중에는 안내 글을 눌러도 입력칸이 열린다(Enter를 몰라도 보낼 수 있게).
             hint.setCursor(javafx.scene.Cursor.HAND);
-            hint.setOnMouseClicked(event -> { if (!open) open(); });
+            hint.setOnMouseClicked(event -> { if (!open) open(); else if (!showKeyHints) close(); });
         }
         getChildren().addAll(messages, input, send, hint, mute);
         for (ChatEmoji emoji : ChatEmoji.values()) {
@@ -205,6 +206,8 @@ public final class ChatPanel extends Pane {
         else open();
     }
 
+    public boolean isOpen() { return open; }
+
     /** 글자를 입력 중인가. 그동안 게임·대기실 단축키는 동작하지 않아야 한다. */
     public boolean isTyping() {
         // 창이 비활성이어도(예: macOS 테스트) 입력칸이 포커스 대상이면 입력 중으로 본다.
@@ -254,6 +257,11 @@ public final class ChatPanel extends Pane {
         render();
     }
 
+    public void hideKeyHints() {
+        showKeyHints = false;
+        render();
+    }
+
     // ---- 그리기 ----
 
     /** 현재 기록·상태로 다시 그린다. */
@@ -266,7 +274,10 @@ public final class ChatPanel extends Pane {
         boolean statusShown = !status.isEmpty() && session.nowMs() < statusUntilMs;
         hint.getStyleClass().remove("chat-hint-error");
         if (statusShown) hint.getStyleClass().add("chat-hint-error");
-        hint.setText(statusShown ? status : session.isMuted() ? "채팅 끄는 중 · 상대 글이 안 보여요" : gameMode ? (open ? "Enter 보내기 · Esc 닫기" : "Enter 채팅 · F1~F6 이모티콘")
+        if (statusShown) hint.setText(status);
+        else if (session.isMuted()) hint.setText("채팅 끄는 중 · 상대 글이 안 보여요");
+        else if (!showKeyHints) hint.setText(gameMode ? (open ? "채팅 닫기" : "채팅 열기") : "");
+        else hint.setText(gameMode ? (open ? "Enter 보내기 · Esc 닫기" : "Enter 채팅 · F1~F6 이모티콘")
                 : "이모티콘 (F1~F6) · T 입력");
         messages.getChildren().setAll(visibleLines());
     }
