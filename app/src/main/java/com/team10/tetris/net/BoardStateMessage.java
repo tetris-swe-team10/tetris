@@ -1,7 +1,9 @@
 package com.team10.tetris.net;
 
+import java.util.List;
 import java.util.Objects;
 
+import com.team10.tetris.game.Board;
 import com.team10.tetris.game.GameSnapshot;
 
 /**
@@ -17,5 +19,16 @@ import com.team10.tetris.game.GameSnapshot;
 public record BoardStateMessage(long sequence, GameSnapshot snapshot) implements NetMessage {
     public BoardStateMessage {
         Objects.requireNonNull(snapshot);
+        validateDimensions("cells", snapshot.cells());
+        validateDimensions("cellTypes", snapshot.cellTypes());
+        if (!snapshot.garbageCells().isEmpty()) {
+            validateDimensions("garbageCells", snapshot.garbageCells());
+        }
+    }
+
+    private static void validateDimensions(String field, List<? extends List<?>> rows) {
+        if (rows.size() != Board.HEIGHT || rows.stream().anyMatch(row -> row.size() != Board.WIDTH)) {
+            throw new IllegalArgumentException(field + " must be " + Board.HEIGHT + " × " + Board.WIDTH);
+        }
     }
 }

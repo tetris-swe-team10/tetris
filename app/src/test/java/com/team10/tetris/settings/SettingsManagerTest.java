@@ -35,10 +35,11 @@ class SettingsManagerTest {
     }
 
     @Test
-    void oldDropSpeedInAnExistingFileIsMigratedToTheDefault() throws IOException {
+    void legacyDropSpeedIsRemovedWhenSaving() throws IOException {
         Files.writeString(settingsFile(), "dropSpeed=FAST" + System.lineSeparator(), StandardCharsets.UTF_8);
-        assertEquals(DropSpeed.NORMAL, new SettingsManager(settingsFile()).loadSettings().dropSpeed());
-        assertEquals(DropSpeed.NORMAL, new GameSettings(new SettingsManager(settingsFile())).getDropSpeed());
+        var settings = new GameSettings(new SettingsManager(settingsFile()));
+        settings.save();
+        assertFalse(Files.readString(settingsFile()).contains("dropSpeed"));
     }
 
     @Test

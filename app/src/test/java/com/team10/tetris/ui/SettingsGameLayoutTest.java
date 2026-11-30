@@ -64,8 +64,8 @@ class SettingsGameLayoutTest {
                 screen.applyCss(); screen.layout(); screen.applyCss(); screen.layout();
                 java.util.function.Function<String,javafx.scene.control.Label> label=text->screen.lookupAll(".label").stream()
                         .map(n->(javafx.scene.control.Label)n).filter(l->text.equals(l.getText())).findFirst().orElseThrow();
-                var speedHelp=label.apply("시작 간격을 선택합니다. 이후 줄 삭제에 따른 가속량은 난이도에 따릅니다.");
-                assertTrue(speedHelp.isVisible()&&speedHelp.isManaged(),"세로 화면은 행마다 설명이 보인다");
+                var difficultyHelp=label.apply("게임 시작 때 고르는 난이도와 같은 값입니다. 줄 삭제에 따른 가속량이 난이도에 따릅니다.");
+                assertTrue(difficultyHelp.isVisible()&&difficultyHelp.isManaged(),"세로 화면은 행마다 설명이 보인다");
                 var preview=label.apply("PREVIEW").localToScene(label.apply("PREVIEW").getBoundsInLocal());
                 var keys=label.apply("KEYS").localToScene(label.apply("KEYS").getBoundsInLocal());
                 assertTrue(keys.getMinX()>preview.getMaxX(),"미리보기와 KEYS가 왼쪽·오른쪽 두 칸이다: "+preview+" / "+keys);
@@ -84,7 +84,7 @@ class SettingsGameLayoutTest {
                 new Scene(wide,960,720);
                 wide.applyCss(); wide.layout(); wide.applyCss(); wide.layout();
                 var help=wide.lookupAll(".label").stream().map(n->(javafx.scene.control.Label)n)
-                        .filter(l->l.getText().startsWith("시작 간격을 선택합니다")).findFirst().orElseThrow();
+                        .filter(l->l.getText().startsWith("게임 시작 때 고르는 난이도")).findFirst().orElseThrow();
                 assertFalse(help.isVisible()||help.isManaged(),"가로 화면에는 행 설명이 없다");
             }catch(Throwable t){failure.set(t);}finally{done.countDown();}
         });

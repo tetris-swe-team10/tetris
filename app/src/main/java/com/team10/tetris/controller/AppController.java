@@ -133,7 +133,6 @@ public final class AppController {
     private GameEngine createVersusEngine(VersusConfig config) {
         GameEngine engine = new GameEngine(new GameConfig(config.rule() == VersusRule.ITEM
                 ? GameMode.ITEM : GameMode.NORMAL, config.difficulty()));
-        engine.setBaseDropIntervalMs(settings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
         engine.configureDemoItems(settings.isDemoMode(), settings.getDemoItemLines());
         return engine;
     }

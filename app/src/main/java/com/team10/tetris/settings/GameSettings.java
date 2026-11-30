@@ -14,7 +14,6 @@ public final class GameSettings {
     private final BooleanProperty colorBlindMode =
             new SimpleBooleanProperty(this, "colorBlindMode", false);
 
-    private DropSpeed dropSpeed = DropSpeed.NORMAL;
     private DisplayMode displayMode = DisplayMode.WINDOWED;
     private boolean demoMode;
     private boolean screenShake = true;
@@ -26,7 +25,7 @@ public final class GameSettings {
     public GameKeyBindings getKeyBindings() { return keyBindings; }
     public void setKeyBindings(GameKeyBindings keys) { keyBindings = Objects.requireNonNull(keys); }
     public SettingsData snapshot() {
-        return new SettingsData(isColorBlindMode(), dropSpeed, displayMode, demoMode, demoItemLines, keyBindings, screenShake);
+        return new SettingsData(isColorBlindMode(), displayMode, demoMode, demoItemLines, keyBindings, screenShake);
     }
     public void save() throws IOException { settingsManager.saveSettings(snapshot()); }
     public void resetDefaults() throws IOException {
@@ -52,7 +51,7 @@ public final class GameSettings {
         loading = true;
         try {
             colorBlindMode.set(data.colorBlindMode());
-            dropSpeed = data.dropSpeed(); displayMode = data.displayMode();
+            displayMode = data.displayMode();
             demoMode = data.demoMode(); demoItemLines = data.demoItemLines(); keyBindings = data.keyBindings();
             screenShake = data.screenShake();
         } finally { loading = false; }
@@ -85,14 +84,6 @@ public final class GameSettings {
                 (observable, oldValue, newValue) -> saveColorBlindMode(newValue));
     }
 
-    public DropSpeed getDropSpeed() {
-        return dropSpeed;
-    }
-
-    public void setDropSpeed(DropSpeed dropSpeed) {
-        this.dropSpeed = Objects.requireNonNull(dropSpeed);
-    }
-
     public DisplayMode getDisplayMode() {
         return displayMode;
     }
@@ -123,10 +114,6 @@ public final class GameSettings {
 
     public void setDemoMode(boolean demoMode) {
         this.demoMode = demoMode;
-    }
-
-    public int adjustDropInterval(int baseIntervalMs) {
-        return dropSpeed.adjustInterval(baseIntervalMs);
     }
 
     private void saveColorBlindMode(boolean value) {
