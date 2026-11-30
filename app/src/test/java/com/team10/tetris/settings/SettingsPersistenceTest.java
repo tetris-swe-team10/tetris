@@ -26,7 +26,8 @@ class SettingsPersistenceTest {
         settings.save();
         GameSettings reloaded=new GameSettings(new SettingsManager(file));
         assertTrue(reloaded.isColorBlindMode()); assertTrue(reloaded.isDemoMode());
-        assertEquals(DropSpeed.FAST,reloaded.getDropSpeed());assertEquals(DisplayMode.PORTRAIT,reloaded.getDisplayMode());
+        // #238부터 이전 낙하 속도 설정은 재실행 때 Normal로 이행한다.
+        assertEquals(DropSpeed.NORMAL,reloaded.getDropSpeed());assertEquals(DisplayMode.PORTRAIT,reloaded.getDisplayMode());
         assertEquals(7,reloaded.getDemoItemLines());assertEquals(wasd().asMap(),reloaded.getKeyBindings().asMap());
         assertTrue(Files.readString(file).contains("futureOption=keep"));
     }
