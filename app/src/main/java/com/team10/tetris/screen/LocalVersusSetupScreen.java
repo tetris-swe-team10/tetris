@@ -249,7 +249,7 @@ public final class LocalVersusSetupScreen extends BorderPane {
                 caption.getStyleClass().add("setup-key-caption");
                 at(caption, x, y + 32);
                 keyPanel.getChildren().addAll(cap, caption);
-                x = portrait ? 130 + 92 * (index + 1) : x + capWidth + 18;
+                x = portrait ? 130 + 76 * (index + 1) : x + capWidth + 18;
             }
         }
         Label hint = at(new Label("ESC 양쪽 일시정지 · 1인 키 설정과 별도로 저장"), left, portrait ? 176 : 174);

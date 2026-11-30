@@ -121,7 +121,7 @@ class LocalVersusSetupScreenTest {
                     "세로 창에서는 모드 카드가 위아래로 쌓인다");
             assertTrue(first.getWidth() > 500, "카드가 화면 너비를 쓴다: " + first);
             var keys = root.lookupAll(".setup-key");
-            assertEquals(10, keys.size(), "2인 키 10개가 모두 보인다");
+            assertEquals(12, keys.size(), "2인 키 12개(HOLD 포함)가 모두 보인다");
             for (Node key : keys) {
                 var bounds = key.localToScene(key.getBoundsInLocal());
                 assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= 641, "키가 화면 안에 있다: " + bounds);
