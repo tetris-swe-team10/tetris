@@ -55,9 +55,9 @@ class SettingsInteractionTest {
         fx(()->show(new SettingsScreen(settings,m->{},reset::incrementAndGet,back::incrementAndGet)));
         fx(()->{
             Parent root=stage.getScene().getRoot();
-            assertEquals("느리게",((ButtonBase)stage.getScene().getFocusOwner()).getText());
+            assertEquals("Easy",((ButtonBase)stage.getScene().getFocusOwner()).getText());
             key(root,KeyCode.RIGHT);key(root,KeyCode.RIGHT);key(root,KeyCode.ENTER);
-            assertEquals(DropSpeed.FAST,settings.getDropSpeed());
+            assertEquals(com.team10.tetris.game.Difficulty.HARD,settings.getDifficulty());
             key(root,KeyCode.DOWN);
             assertInstanceOf(ComboBox.class,stage.getScene().getFocusOwner());
             key(root,KeyCode.LEFT);
@@ -122,8 +122,7 @@ class SettingsInteractionTest {
             ScrollPane scroll=(ScrollPane)root.lookup(".pause-settings-scroll");
             assertTrue(scroll.getWidth()<=root.getLayoutBounds().getWidth());
             assertTrue(scroll.getHeight()<=root.getLayoutBounds().getHeight());
-            button(root,"느리게").fire();assertEquals(DropSpeed.SLOW,settings.getDropSpeed());
-            button(root,"보통").fire();assertEquals(DropSpeed.NORMAL,settings.getDropSpeed());
+            assertTrue(root.lookupAll(".toggle-button").stream().noneMatch(n->n instanceof ButtonBase b&&b.getText().equals("Easy")),"게임 중 일시정지 창에는 난이도 선택이 없다");
         });
     }
     @Test void optionalKeyEditorCallbackIsInvoked() throws Exception {
