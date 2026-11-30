@@ -292,7 +292,7 @@ public final class AppController {
         GameView view = new GameView(engine, settings);
         view.setOnSettingsRequested(() -> showPauseSettings(view));
         view.setOnMainMenuRequested(this::showStartMenu);
-        view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config, engine.snapshot()));
+        view.setOnGameOver(() -> showGameOver(view.getScore(), engine.getTotalClearedLines(), config, engine.snapshot(), view.getPlayTimeMs()));
         return view;
     }
 
@@ -394,13 +394,14 @@ public final class AppController {
         };
     }
 
-    private void showGameOver(int score, int clearedLines, GameConfig config, GameSnapshot finalBoard) {
-        GameOverView view = new GameOverView(scoreboardManager);
+    private void showGameOver(int score, int clearedLines, GameConfig config, GameSnapshot finalBoard, long playTimeMs) {
+        GameOverView view = new GameOverView(scoreboardManager, settings.getDisplayMode(),
+                com.team10.tetris.shop.SkinCatalog.of(settings.getProfile()));
         view.setOnRestart(() -> showScreen(createGameView(config)));
         view.setOnMainMenu(this::showStartMenu);
         view.setOnQuit(Platform::exit);
         showScreen(view);
-        view.showResult(score, clearedLines, config, finalBoard);
+        view.showResult(score, clearedLines, config, finalBoard, playTimeMs);
         AchievementToast.showAll(stage, achievements.recordScore(score));
         rewardPoints(com.team10.tetris.shop.ShopRules.pointsForScore(score));
     }

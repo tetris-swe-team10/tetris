@@ -206,3 +206,7 @@
 .solo-item-meter { -fx-pref-height: 8; -fx-max-height: 8; }
 .solo-item-meter > .track { -fx-background-color: #453128; }
 .solo-item-meter > .bar { -fx-background-color: #e0b060; -fx-background-insets: 0; }
+.solo-result .solo-result-title { -fx-font-size: 56px; }
+.solo-result .v13-dim { -fx-font-size: 12px; -fx-text-fill: #e1ccb0; }
+.solo-result .v13-sub { -fx-font-size: 12px; }
+.solo-result .v13-board-frame { -fx-background-radius: 0; -fx-border-radius: 0; }
