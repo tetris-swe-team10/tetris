@@ -405,6 +405,39 @@ class P2pGameViewTest {
     }
 
     @Test
+    void portraitResultSitsWhereTheFigmaI_P19PutsIt() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                server.install();
+                client.install();
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                        () -> { }, () -> { });
+                view.setFinishClip(null);
+                Scene scene = new Scene(view, 640, 900);
+                stage.setScene(scene);
+                stage.show();
+                topOut(client);
+                server.advance(P2pMatch.TOP_OUT_GRACE_MS);
+                view.redraw();
+                view.applyCss(); view.layout(); view.applyCss(); view.layout();
+                Node title = view.lookupAll(".p2p-result-title").stream().findFirst().orElseThrow();
+                var panel = title.getParent().localToScene(title.getParent().getLayoutBounds());
+                assertEquals(70, panel.getMinX(), 2, "I-P19 결과 창 x: " + panel);
+                assertEquals(220, panel.getMinY(), 2, "I-P19 결과 창 y: " + panel);
+                assertTrue(view.lookupAll(".p2p-name").stream().noneMatch(n -> { for (Node x = n; x != null; x = x.getParent()) if (!x.isVisible()) return false; return true; }), "세로 결과 뒤에는 게임 판이 숨는다");
+                capture(scene, "result-portrait");
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
     void disconnectDuringGameShowsMessage() throws Exception {
         onFx(() -> {
             Stage stage = new Stage();
