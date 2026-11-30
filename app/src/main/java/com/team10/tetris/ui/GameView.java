@@ -473,6 +473,7 @@ public class GameView extends BorderPane {
         var effectItem = item == null ? null : new com.team10.tetris.game.PieceSnapshot.ItemMarker(
                 item.item().symbol(), item.item().description(), piece.getRow() + item.row(), piece.getCol() + item.col());
         renderer.drawBoard(boardCanvas, snapshot, effectItem);
+        renderer.drawOverflow(hud.overflowCanvas, snapshot);
         renderer.drawNext(nextCanvas, snapshot);
         renderer.drawHold(holdCanvas, snapshot);
         String speedName = gameSettings == null ? "보통" : gameSettings.getDropSpeed().label();

@@ -176,6 +176,47 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         }
     }
 
+    /**
+     * 보드 캔버스 바로 위에 붙는 숨은 줄 높이의 투명 캔버스를 만든다. 보드의 위치·크기·배율·흔들림을 따라간다.
+     * 만든 캔버스는 보드와 같은 부모에, 보드 뒤에 넣는다.
+     */
+    public static Canvas overflowAbove(Canvas board) {
+        Canvas overflow = new Canvas();
+        overflow.setMouseTransparent(true);
+        overflow.widthProperty().bind(board.widthProperty());
+        overflow.heightProperty().bind(board.widthProperty().divide(Board.WIDTH).multiply(Board.HIDDEN_ROWS));
+        overflow.scaleXProperty().bind(board.scaleXProperty());
+        overflow.scaleYProperty().bind(board.scaleYProperty());
+        overflow.translateXProperty().bind(board.translateXProperty());
+        overflow.translateYProperty().bind(board.translateYProperty());
+        overflow.layoutXProperty().bind(board.layoutXProperty());
+        // 배율은 가운데 기준이라, 보드가 보이는 윗변에 넘침 칸의 보이는 아랫변을 맞춘다.
+        overflow.layoutYProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(() -> {
+            double scale = board.getScaleY();
+            double boardTop = board.getLayoutY() + board.getHeight() * (1 - scale) / 2;
+            return boardTop - overflow.getHeight() * (1 + scale) / 2;
+        }, board.layoutYProperty(), board.heightProperty(), board.scaleYProperty(), overflow.heightProperty()));
+        return overflow;
+    }
+
+    /** 보드 바로 위 캔버스(숨은 줄 높이)에 조작 블록 중 보드 위로 튀어나온 칸만 그린다. 없으면 투명하다. */
+    @Override
+    public void drawOverflow(Canvas canvas, GameSnapshot snapshot) {
+        GraphicsContext gc = canvas.getGraphicsContext2D();
+        gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        PieceSnapshot block = snapshot.currentBlock();
+        if (block == null || snapshot.blackoutActive()) return;
+        double cell = canvas.getWidth() / Board.WIDTH;
+        for (int r = 0; r < block.shape().size(); r++) {
+            for (int c = 0; c < block.shape().get(r).size(); c++) {
+                int row = block.row() + r;
+                if (block.shape().get(r).get(c) != 1 || row >= 0 || row < -Board.HIDDEN_ROWS) continue;
+                drawSwatch(gc, (block.col() + c) * cell + 1, (Board.HIDDEN_ROWS + row) * cell + 1,
+                        cell - 2, palette, block.type());
+            }
+        }
+    }
+
     @Override
     public void drawNext(Canvas canvas, GameSnapshot snapshot) {
         drawPreview(canvas, snapshot.nextBlock(), false);

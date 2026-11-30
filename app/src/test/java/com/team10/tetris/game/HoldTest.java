@@ -98,8 +98,9 @@ class HoldTest {
 
     @Test void noRoomForTheNextBlockEndsTheGameOnFirstHold() {
         Board board = new Board();
-        board.setCell(1, 3, 1);               // O의 생성 칸(1행 3열)을 막는다. T는 이 칸을 쓰지 않는다.
-        GameEngine game = engine(board, new Tetromino(TetrominoType.T, 0, 3), GameMode.NORMAL, TetrominoType.O);
+        board.setCell(0, 3, 1);               // O의 생성 칸(0·1행 3열)을 막아 한 줄 올려도 들어갈 수 없다.
+        board.setCell(1, 3, 1);               // 현재 T는 오른쪽(6열)에 있어 이 칸을 쓰지 않는다.
+        GameEngine game = engine(board, new Tetromino(TetrominoType.T, 0, 6), GameMode.NORMAL, TetrominoType.O);
         assertTrue(game.hold());
         assertEquals(GameState.GAME_OVER, game.getState());
     }
@@ -110,7 +111,8 @@ class HoldTest {
                 TetrominoType.O, TetrominoType.I);
         game.hold();                           // T 보관, O 현재
         game.hardDrop();                       // O 고정 → I 등장
-        board.setCell(1, 4, 1);                // T의 생성 칸(1행 4열)을 막는다. I(0행)와는 겹치지 않는다.
+        board.setCell(0, 4, 1);                // T의 생성 칸(0·1행 4열)을 막아 한 줄 올려도 들어갈 수 없다.
+        board.setCell(1, 4, 1);                // 꺼낼 T만 검사하므로 지금 I와 겹치는 칸은 상관없다.
         assertTrue(game.hold());
         assertEquals(GameState.GAME_OVER, game.getState());
     }
