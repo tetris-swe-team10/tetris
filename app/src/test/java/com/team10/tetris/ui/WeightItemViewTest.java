@@ -54,8 +54,10 @@ class WeightItemViewTest {
                 assertEquals(before, game.snapshot().currentBlock(), "회전 키 무시");
                 view.fireEvent(key(KeyCode.LEFT));
                 assertEquals(2, weight.getCol());
-                view.fireEvent(key(KeyCode.SPACE)); // 닿음 → 바닥까지 파괴 → 사라짐
-                assertNotSame(weight, game.getCurrentBlock());
+                view.fireEvent(key(KeyCode.SPACE)); // 누른 높이에서 파괴 시작
+                assertSame(weight, game.getCurrentBlock());
+                assertTrue(weight.isAnchored());
+                while (game.getCurrentBlock() == weight) game.tick(); // 바닥까지 파괴 → 사라짐
                 view.setColorBlindMode(true); view.redraw();
             } catch (Throwable t) { failure.set(t); }
             finally { if (scene != null) scene.setRoot(new StackPane()); done.countDown(); }
