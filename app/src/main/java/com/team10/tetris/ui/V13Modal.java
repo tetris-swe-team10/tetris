@@ -30,16 +30,22 @@ final class V13Modal extends Pane {
     }
 
     /** 일시정지 메뉴: 게임 계속 · 설정 · 시작 화면. 첫 항목이 처음 선택돼 있다. */
-    static V13Modal pause(Runnable resume, Runnable settings, Runnable home) {
+    static V13Modal pause(Runnable resume, Runnable settings, Runnable home, String controls) {
         V13Modal modal = new V13Modal();
         Pane card = modal.card();
-        card.getChildren().addAll(centered("PAUSE / SETTINGS", "v13-modal-eyebrow", 30, 16),
-                centered("일시정지", "v13-modal-title", 52, 73));
+        Label title = centered("일시정지", "v13-modal-title", 52, 73);
+        title.getStyleClass().add("solo-pause-title");
+        card.getChildren().addAll(centered("PAUSE / SETTINGS", "v13-modal-eyebrow", 30, 16), title);
         String[] names = {"게임 계속", "설정", "시작 화면"};
         Runnable[] run = {resume, settings, home};
-        for (int i = 0; i < names.length; i++) modal.button(card, names[i], 146 + 68 * i, run[i]);
-        Label hint = centered("↑ ↓ 항목 이동 · Enter 선택/확정 · ESC 복귀", "v13-modal-hint", 364, 31);
-        card.getChildren().add(hint);
+        for (int i = 0; i < names.length; i++) modal.button(card, names[i], 134 + 61 * i, run[i]);
+        Label keys = centered(controls, "v13-modal-hint", 316, 65);
+        keys.setPrefWidth(324);
+        keys.relocate(38, 316);
+        keys.setWrapText(true);
+        keys.setId("solo-key-guide");
+        Label hint = centered("↑ ↓ 항목 이동 · Enter 선택/확정 · ESC 복귀", "v13-modal-hint", 388, 31);
+        card.getChildren().addAll(keys, hint);
         modal.select(0);
         return modal;
     }

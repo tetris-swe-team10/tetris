@@ -34,6 +34,18 @@ public final class CanvasBoardRenderer implements BoardRenderer {
     static final Color BLACKOUT_BACKGROUND = Color.web("#010205");
     static final Color PANEL_BACKGROUND = Color.web("#1A1411");
 
+    private static final Color CHECKER_DARK = Color.web("#1A1511");
+    private static final Color CHECKER_LIGHT = Color.web("#211A15");
+    private final boolean checkerboard;
+
+    public CanvasBoardRenderer() {
+        this(false);
+    }
+
+    CanvasBoardRenderer(boolean checkerboard) {
+        this.checkerboard = checkerboard;
+    }
+
     private BlockPalette palette = BlockPalette.NORMAL;
 
     @Override
@@ -49,10 +61,28 @@ public final class CanvasBoardRenderer implements BoardRenderer {
 
         gc.setFill(snapshot.blackoutActive() ? BLACKOUT_BACKGROUND : BOARD_BACKGROUND);
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        if (checkerboard && !snapshot.blackoutActive()) {
+            for (int row = 0; row < Board.HEIGHT; row++) {
+                for (int col = 0; col < Board.WIDTH; col++) {
+                    gc.setFill((row + col) % 2 == 0 ? CHECKER_DARK : CHECKER_LIGHT);
+                    gc.fillRect(col * cell, row * cell, cell, cell);
+                }
+            }
+        }
 
         // 안내선은 고정 블록 뒤에 그려 쌓인 블록을 가리지 않는다.
         PieceSnapshot ghost = snapshot.ghostBlock();
-        if (ghost != null) drawDropGuides(gc, snapshot.currentBlock(), ghost, cell);
+        if (ghost != null) {
+            drawDropGuides(gc, snapshot.currentBlock(), ghost, cell);
+            var current = snapshot.currentBlock();
+            if (checkerboard && current.item() != null && "W".equals(current.item().symbol())) {
+                double x = (current.col() + current.item().col()) * cell;
+                double y = (current.row() + current.item().row() + 1) * cell;
+                gc.setFill(Color.rgb(200, 66, 43, .18));
+                double width = Math.min(4 * cell, canvas.getWidth() - x);
+                gc.fillRect(x, y, width, canvas.getHeight() - y);
+            }
+        }
 
         // 고정 블록은 조작 블록의 실제 점유 영역 중심에서 지름 4칸만 보인다.
         gc.save();
@@ -111,17 +141,27 @@ public final class CanvasBoardRenderer implements BoardRenderer {
             drawItemMarkers(gc, block, block.col() * cell, block.row() * cell, cell);
         }
 
-        // 삭제 예정 행은 압축 전 위치에 밝은 색으로 표시한다.
-        gc.setFill(Color.rgb(255, 255, 255, 0.75));
+        // 삭제 예정 행과 아이템 효과는 압축 전 좌표에 표시한다.
+        var active = snapshot.currentBlock();
+        var marker = active == null ? null : active.item();
+        boolean lineItem = checkerboard && marker != null && "L".equals(marker.symbol());
         for (int row : snapshot.clearingRows()) {
+            gc.setFill(lineItem && row == active.row() + marker.row()
+                    ? Color.web("#FFD174", .8) : Color.rgb(255, 255, 255, .75));
             gc.fillRect(0, row * cell, canvas.getWidth(), cell);
         }
-        // 줄 삭제와 같은 흰색 강조를 실제 폭발로 없어질 칸에만 두 번 깜빡인다.
         if (snapshot.effectFlashVisible()) {
+            boolean bomb = checkerboard && marker != null && "E".equals(marker.symbol());
+            gc.setFill(bomb ? Color.web("#FB9159", .65) : Color.rgb(255, 255, 255, .75));
+            if (bomb) gc.setStroke(Color.web("#FFAD66"));
             for (var target : snapshot.effectCells()) {
-                gc.fillRect(target.col() * cell, target.row() * cell, cell, cell);
+                double x = target.col() * cell, y = target.row() * cell;
+                gc.fillRect(x, y, cell, cell);
+                if (bomb) gc.strokeRect(x + 1, y + 1, cell - 2, cell - 2);
             }
         }
+
+        if (checkerboard && !snapshot.blackoutActive()) return;
 
         // 어두운 화면에서도 셀 경계를 구분할 수 있도록 밝기를 확보한다.
         gc.setStroke(Color.web("#3A2E26"));
@@ -138,14 +178,13 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.setImageSmoothing(false);
 
-        gc.setFill(PANEL_BACKGROUND);
-        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        clearPreview(canvas, gc);
 
         PieceSnapshot nextBlock = snapshot.nextBlock();
         if (nextBlock == null) return;
         var shape = nextBlock.shape();
 
-        int previewCellSize = (int) (Math.min(canvas.getWidth(), canvas.getHeight()) / PREVIEW_CELLS);
+        int previewCellSize = previewCellSize(canvas);
 
         int startX = ((int) canvas.getWidth() - shape.get(0).size() * previewCellSize) / 2;
         int startY = ((int) canvas.getHeight() - shape.size() * previewCellSize) / 2;
@@ -166,13 +205,12 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.setImageSmoothing(false);
 
-        gc.setFill(PANEL_BACKGROUND);
-        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        clearPreview(canvas, gc);
 
         PieceSnapshot hold = snapshot.holdBlock();
         if (hold == null) return;
         var shape = hold.shape();
-        int cellSize = (int) (Math.min(canvas.getWidth(), canvas.getHeight()) / PREVIEW_CELLS);
+        int cellSize = previewCellSize(canvas);
         int startX = ((int) canvas.getWidth() - shape.get(0).size() * cellSize) / 2;
         int startY = ((int) canvas.getHeight() - shape.size() * cellSize) / 2;
 
@@ -188,6 +226,19 @@ public final class CanvasBoardRenderer implements BoardRenderer {
         }
         drawItemMarkers(gc, hold, startX, startY, cellSize);
         gc.restore();
+    }
+
+    private void clearPreview(Canvas canvas, GraphicsContext gc) {
+        if (checkerboard) {
+            gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        } else {
+            gc.setFill(PANEL_BACKGROUND);
+            gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        }
+    }
+
+    private int previewCellSize(Canvas canvas) {
+        return checkerboard ? 22 : (int) (Math.min(canvas.getWidth(), canvas.getHeight()) / PREVIEW_CELLS);
     }
 
     /** 대기 줄을 캔버스 아래쪽에 붙여 그린다. 마지막 줄(가장 아래에 들어갈 줄)이 맨 아래에 온다. */
