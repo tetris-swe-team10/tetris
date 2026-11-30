@@ -75,21 +75,28 @@ public final class P2pConnectScreen extends P2pScreen {
                 "같은 와이파이의 두 PC를 연결합니다. 한 사람이 먼저 서버를 열어 주세요."));
         Button openServer = primary("서버 열기", flow::openServer);
         Button joinServer = secondary("접속하기", flow::chooseClient);
-        nodes.add(at(choiceCard("● SERVER", true, "서버로 열기", "내 IP를 화면에 보여 주고 상대의 접속을 기다립니다.", "▣", openServer), 56, 124));
-        nodes.add(at(choiceCard("CLIENT", false, "클라이언트로 접속", "서버 화면에 보이는 IP를 입력해 접속합니다.", "⇄", joinServer), 492, 124));
+        if (portrait()) {
+            nodes.add(at(choiceCard("● SERVER", true, "서버로 열기", "내 IP를 화면에 보여 주고 상대의 접속을 기다립니다.", "▣", openServer), 24, 116));
+            nodes.add(at(choiceCard("CLIENT", false, "클라이언트로 접속", "서버 화면에 보이는 IP를 입력해 접속합니다.", "⇄", joinServer), 24, 456));
+        } else {
+            nodes.add(at(choiceCard("● SERVER", true, "서버로 열기", "내 IP를 화면에 보여 주고 상대의 접속을 기다립니다.", "▣", openServer), 56, 124));
+            nodes.add(at(choiceCard("CLIENT", false, "클라이언트로 접속", "서버 화면에 보이는 IP를 입력해 접속합니다.", "⇄", joinServer), 492, 124));
+        }
         if (!flow.notice().isEmpty()) {
             Label notice = label(flow.notice(), flow.noticeIsError() ? "p2p-notice" : "p2p-description");
             if (flow.noticeIsError()) notice.getStyleClass().add("error");
             notice.setWrapText(true);
-            notice.setPrefWidth(600);
-            nodes.add(at(notice, 56, 536));
+            notice.setPrefWidth(portrait() ? 592 : 600);
+            nodes.add(at(notice, portrait() ? 24 : 56, portrait() ? 796 : 536));
         }
         nodes.add(guide(GUIDE));
-        nodes.add(place(secondary("시작 화면으로", this::goBack), 724, 548, 180, 44));
+        nodes.add(portrait() ? place(secondary("시작 화면으로", this::goBack), 436, 838, 180, 44)
+                : place(secondary("시작 화면으로", this::goBack), 724, 548, 180, 44));
         return nodes;
     }
 
     private Pane choiceCard(String tag, boolean primaryTag, String title, String description, String icon, Button action) {
+        if (portrait()) return portraitChoiceCard(tag, primaryTag, title, description, icon, action);
         Pane card = panel(412, 400);
         Label chip = label(tag, "p2p-tag");
         if (primaryTag) chip.getStyleClass().add("selected");
@@ -107,39 +114,69 @@ public final class P2pConnectScreen extends P2pScreen {
         return card;
     }
 
+    /** 세로 시안(I-P9): 592×328 카드 두 장을 위아래로 쌓는다. */
+    private Pane portraitChoiceCard(String tag, boolean primaryTag, String title, String description, String icon, Button action) {
+        Pane card = panel(592, 328);
+        Label chip = label(tag, "p2p-tag");
+        if (primaryTag) chip.getStyleClass().add("selected");
+        place(chip, 24, 22, 96, 28);
+        chip.setAlignment(Pos.CENTER);
+        Label name = at(label(title, "p2p-card-title"), 24, 70);
+        Label text = at(wrap(label(description, "p2p-card-description"), 544), 24, 116);
+        Label slot = place(label(icon, "p2p-slot"), 24, 150, 544, 90);
+        slot.setAlignment(Pos.CENTER);
+        action.getStyleClass().add("p2p-wide");
+        place(action, 24, 256, 544, 48);
+        card.getChildren().addAll(chip, name, text, slot, action);
+        return card;
+    }
+
     // ---- D2 서버 대기 ----
 
     private List<Node> hostingView() {
         List<Node> nodes = new ArrayList<>(heading("SERVER · 내 역할: 서버", "서버 열기",
                 "아래 주소를 상대에게 알려 주세요. 상대가 접속하면 자동으로 넘어갑니다."));
         List<LocalAddress> addresses = LocalAddresses.ipv4();
-        Pane info = at(panel(560, 300), 56, 124);
-        info.getChildren().add(at(label("내 IP 주소", "p2p-card-overline"), 26, 22));
-        info.getChildren().add(at(label(addresses.isEmpty() ? "주소 확인 실패" : addresses.get(0).address(), "p2p-ip"), 26, 46));
-        double y = 136;
+        boolean tall = portrait();
+        double left = tall ? 28 : 26;
+        Pane info = tall ? at(panel(592, 300), 24, 116) : at(panel(560, 300), 56, 124);
+        info.getChildren().add(at(label("내 IP 주소", "p2p-card-overline"), left, tall ? 24 : 22));
+        info.getChildren().add(at(label(addresses.isEmpty() ? "주소 확인 실패" : addresses.get(0).address(), "p2p-ip"), left, tall ? 48 : 46));
+        double y = tall ? 138 : 136;
         if (addresses.isEmpty()) {
-            info.getChildren().add(at(label("명령 프롬프트에서 ipconfig로 IPv4 주소를 확인하세요.", "p2p-ip-extra"), 26, y));
+            info.getChildren().add(at(label("명령 프롬프트에서 ipconfig로 IPv4 주소를 확인하세요.", "p2p-ip-extra"), left, y));
         } else {
-            info.getChildren().add(at(label(addresses.get(0).deviceName() + " · 포트 " + flow.hostingPort(), "p2p-ip-extra"), 26, y));
+            info.getChildren().add(at(label(addresses.get(0).deviceName() + " · 포트 " + flow.hostingPort(), "p2p-ip-extra"), left, y));
             for (LocalAddress other : addresses.subList(1, Math.min(addresses.size(), 3))) {
                 y += 20;
-                info.getChildren().add(at(label("다른 주소: " + other.address() + " (" + other.deviceName() + ")", "p2p-ip-extra"), 26, y));
+                info.getChildren().add(at(label("다른 주소: " + other.address() + " (" + other.deviceName() + ")", "p2p-ip-extra"), left, y));
             }
         }
-        info.getChildren().add(place(new Region(), 26, 178, 504, 1));
+        info.getChildren().add(place(new Region(), left, tall ? 180 : 178, tall ? 536 : 504, 1));
         info.getChildren().get(info.getChildren().size() - 1).getStyleClass().add("p2p-divider");
-        info.getChildren().add(at(label("명령 프롬프트에서 ipconfig로 IPv4 주소를 확인하세요.", "p2p-notice"), 26, 196));
-        info.getChildren().add(at(pill("● 접속 대기 중…", "waiting"), 26, 238));
+        info.getChildren().add(at(label("명령 프롬프트에서 ipconfig로 IPv4 주소를 확인하세요.", "p2p-notice"), left, tall ? 198 : 196));
+        info.getChildren().add(at(pill("● 접속 대기 중…", "waiting"), left, tall ? 240 : 238));
         nodes.add(info);
 
-        Pane steps = at(panel(268, 300), 636, 124);
-        steps.getChildren().add(at(label("진행 상태", "p2p-card-overline"), 18, 18));
-        step(steps, 58, "서버 열기", "완료", 2);
-        step(steps, 130, "상대 접속", "대기 중", 1);
-        step(steps, 202, "대기실 이동", "—", 0);
-        nodes.add(steps);
+        if (tall) {
+            // I-P10: 진행 상태 세 단계를 가로 한 줄로
+            Pane steps = at(panel(592, 116), 24, 428);
+            steps.getChildren().add(at(label("진행 상태", "p2p-card-overline"), 20, 20));
+            stepAcross(steps, 20, "서버 열기", "완료", 2);
+            stepAcross(steps, 210, "상대 접속", "대기 중", 1);
+            stepAcross(steps, 400, "대기실 이동", "—", 0);
+            nodes.add(steps);
+            nodes.add(place(secondary("취소", this::goBack), 24, 560, 592, 48));
+        } else {
+            Pane steps = at(panel(268, 300), 636, 124);
+            steps.getChildren().add(at(label("진행 상태", "p2p-card-overline"), 18, 18));
+            step(steps, 58, "서버 열기", "완료", 2);
+            step(steps, 130, "상대 접속", "대기 중", 1);
+            step(steps, 202, "대기실 이동", "—", 0);
+            nodes.add(steps);
 
-        nodes.add(place(secondary("취소", this::goBack), 56, 448, 260, 48));
+            nodes.add(place(secondary("취소", this::goBack), 56, 448, 260, 48));
+        }
         nodes.add(guide("Esc 취소  ·  상대가 접속하면 대기실로 자동 이동"));
         return nodes;
     }
@@ -155,63 +192,79 @@ public final class P2pConnectScreen extends P2pScreen {
         parent.getChildren().addAll(circle, name, text);
     }
 
+    /** 세로 시안의 진행 단계: 원(22×22)이 왼쪽 x에, 제목과 상태가 그 오른쪽에 놓인다. */
+    private static void stepAcross(Pane parent, double x, String title, String state, int status) {
+        Circle circle = new Circle(x + 11, 67, 11);
+        circle.setFill(status == 2 ? Color.web("#8e2418") : Color.web("#0e0a08"));
+        circle.setStroke(status == 0 ? Color.web("#6a5240") : Color.web("#e0b060"));
+        circle.setStrokeWidth(2);
+        Label name = at(label(title, "p2p-step-title"), x + 34, 56);
+        Label text = at(label(state, status == 1 ? "p2p-step-active" : "p2p-step-state"), x + 34, 78);
+        parent.getChildren().addAll(circle, name, text);
+    }
+
     // ---- D3 클라이언트 접속 ----
 
     private List<Node> clientView() {
         boolean connecting = flow.step() == Step.CONNECTING;
         List<Node> nodes = new ArrayList<>(heading("CLIENT · 내 역할: 클라이언트", "서버에 접속",
                 "서버 화면에 보이는 IP를 입력하세요. 두 PC가 같은 와이파이에 있어야 합니다."));
-        Pane input = at(panel(560, 400), 56, 124);
-        input.getChildren().add(at(label("서버 IP", "p2p-eyebrow"), 26, 22));
+        boolean tall = portrait();
+        double left = tall ? 28 : 26, fieldWidth = tall ? 536 : 504;
+        Pane input = tall ? at(panel(592, 400), 24, 116) : at(panel(560, 400), 56, 124);
+        input.getChildren().add(at(label("서버 IP", "p2p-eyebrow"), left, tall ? 24 : 22));
         TextField field = new TextField(flow.host());
+        field.textProperty().addListener((observable, before, draft) -> flow.updateHostDraft(draft));
         field.setPromptText("192.168.0.12");
         field.getStyleClass().add("p2p-input");
         field.setDisable(connecting);
         field.setOnAction(event -> flow.connect(field.getText()));
-        place(field, 26, 42, 504, 40);
+        place(field, left, tall ? 44 : 42, fieldWidth, 40);
         input.getChildren().add(field);
-        input.getChildren().add(at(label("IP 주소 형식이 올바르지 않으면 예: 192.168.0.12 처럼 안내합니다.", "p2p-help"), 26, 94));
+        input.getChildren().add(at(label("IP 주소 형식이 올바르지 않으면 예: 192.168.0.12 처럼 안내합니다.", "p2p-help"), left, tall ? 96 : 94));
+        double recentTop = tall ? 136 : 134, rowTop = tall ? 162 : 160, rowPitch = tall ? 52 : 52;
         if (!connecting && !flow.recentHosts().isEmpty()) {
             // 최근 접속 주소 (P-8). 누르면 바로 그 주소로 접속한다.
-            input.getChildren().add(at(label("최근 접속", "p2p-card-overline"), 26, 134));
+            input.getChildren().add(at(label("최근 접속", "p2p-card-overline"), left, recentTop));
             List<String> hosts = flow.recentHosts();
             for (int i = 0; i < Math.min(RECENT_SHOWN, hosts.size()); i++) {
                 String recentHost = hosts.get(i);
                 Button row = chip(recentHost, i == 0, () -> flow.connect(recentHost));
                 row.getStyleClass().add("recent");
-                place(row, 26, 160 + 52 * i, 504, 44);
+                place(row, left, rowTop + rowPitch * i, fieldWidth, 44);
                 input.getChildren().add(row);
                 if (i == 0) {
                     Label last = label("마지막 접속", "p2p-help");
                     last.setMouseTransparent(true);
                     last.setPrefWidth(120);
                     last.setAlignment(Pos.CENTER_RIGHT);
-                    input.getChildren().add(at(last, 26 + 504 - 14 - 120, 160 + 13));
+                    input.getChildren().add(at(last, left + fieldWidth - 14 - 120, rowTop + 13));
                 }
             }
         }
-        Button connect = primary(connecting ? "접속 중…" : "접속", () -> flow.connect(field.getText()));
+        Button connect = primary(connecting ? "접속 중…" : tall ? "접속하기" : "접속", () -> flow.connect(field.getText()));
         connect.setDisable(connecting);
         connect.getStyleClass().add("p2p-wide");
-        input.getChildren().add(place(connect, 26, 328, 504, 48));
+        input.getChildren().add(place(connect, left, 328 + (tall ? 2 : 0), fieldWidth, 48));
         nodes.add(input);
 
-        Pane status = at(panel(268, 400), 636, 124);
-        status.getChildren().add(at(label("연결 상태", "p2p-card-overline"), 18, 18));
+        Pane status = tall ? at(panel(592, 284), 24, 528) : at(panel(268, 400), 636, 124);
+        double statusLeft = tall ? 20 : 18, statusWidth = tall ? 552 : 228;
+        status.getChildren().add(at(label("연결 상태", "p2p-card-overline"), statusLeft, tall ? 20 : 18));
         if (connecting) {
-            status.getChildren().add(at(pill("● " + flow.notice(), "waiting"), 18, 50));
+            status.getChildren().add(at(pill("● " + flow.notice(), "waiting"), statusLeft, tall ? 52 : 50));
         } else if (!flow.notice().isEmpty()) {
-            Region box = place(new Region(), 18, 102, 228, 96);
+            Region box = place(new Region(), statusLeft, tall ? 96 : 102, statusWidth, tall ? 60 : 96);
             box.getStyleClass().add("p2p-error-box");
             Label text = label(flow.notice(), "p2p-notice");
             text.getStyleClass().add("error");
             text.setWrapText(true);
-            place(text, 30, 112, 204, 80);
+            place(text, statusLeft + 12, tall ? 106 : 112, statusWidth - 24, tall ? 44 : 80);
             status.getChildren().addAll(box, text);
         }
-        status.getChildren().add(at(wrap(label("최근 IP는 접속에 성공한 서버만 최대 5개 저장합니다.", "p2p-help"), 228), 18, 222));
+        status.getChildren().add(at(wrap(label("최근 IP는 접속에 성공한 서버만 최대 5개 저장합니다.", "p2p-help"), statusWidth), statusLeft, tall ? 172 : 222));
         Button back = secondary(connecting ? "취소" : "뒤로", this::goBack);
-        status.getChildren().add(place(back, 18, 328, 228, 48));
+        status.getChildren().add(place(back, statusLeft, tall ? 216 : 328, statusWidth, 48));
         nodes.add(status);
         addressField = field;
         return nodes;
