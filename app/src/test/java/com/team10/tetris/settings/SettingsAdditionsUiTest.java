@@ -219,21 +219,29 @@ class SettingsAdditionsUiTest {
             assertEquals(javafx.scene.input.KeyCombination.NO_MATCH, stage.getFullScreenExitKeyCombination());
         });
     }
-    @Test void portraitWindowFitsTheScreenAndMaximizingIsUndone() throws Exception {
+    @Test void portraitWindowFitsTheScreenAndStaysPortraitWhenStretchedWide() throws Exception {
         fx(() -> {
             settings.setDisplayMode(DisplayMode.PORTRAIT);
             new com.team10.tetris.controller.AppController(stage, settings,
                     new com.team10.tetris.score.ScoreboardManager(temp.resolve("scores-p.tsv"))).start();
             var area = javafx.stage.Screen.getPrimary().getVisualBounds();
             assertTrue(stage.getHeight() <= area.getHeight() + 1, "세로 창은 화면 작업 영역보다 낮다: " + stage.getHeight() + " / " + area.getHeight());
-            stage.setMaximized(true); // 세로 모드에서 최대화하면 되돌려야 한다
+            stage.setWidth(1400); stage.setHeight(800); // 최대화처럼 가로로 넓은 창
         });
         Thread.sleep(800);
         fx(() -> {
-            assertFalse(stage.isMaximized(), "세로 모드에서는 최대화가 풀린다");
-            double sceneHeight = stage.getScene().getHeight(), sceneWidth = stage.getScene().getWidth();
-            assertEquals(640.0 / 900, sceneWidth / sceneHeight, 0.02, "장면은 시안 비율(640:900): " + sceneWidth + "×" + sceneHeight);
-            assertTrue(stage.getHeight() > stage.getWidth(), "다시 세로 창이다: " + stage.getWidth() + "×" + stage.getHeight());
+            try {
+                var root = stage.getScene().getRoot();
+                assertInstanceOf(com.team10.tetris.ui.PortraitFrame.class, root, "세로 모드 화면은 세로 틀 안에 있다");
+                root.applyCss(); root.layout();
+                var content = ((com.team10.tetris.ui.PortraitFrame) root).content();
+                assertTrue(stage.getScene().getWidth() > stage.getScene().getHeight(), "최대화한 창은 가로로 넓다: " + stage.getScene().getWidth() + "x" + stage.getScene().getHeight() + " stage " + stage.getWidth() + "x" + stage.getHeight());
+                assertTrue(content.getWidth() < content.getHeight(), "그래도 화면은 세로 모양이다: " + content.getWidth() + "×" + content.getHeight());
+                assertEquals(com.team10.tetris.ui.PortraitFrame.RATIO, content.getWidth() / content.getHeight(), 0.01);
+                assertTrue(content.getLayoutX() > 0, "가운데에 놓인다");
+            } finally {
+                stage.setMaximized(false);
+            }
         });
     }
     private static void capture(Scene scene, String name) {

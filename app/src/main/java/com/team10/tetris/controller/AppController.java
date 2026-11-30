@@ -35,6 +35,7 @@ import com.team10.tetris.ui.GameOverView;
 import com.team10.tetris.ui.GameView;
 import com.team10.tetris.ui.BlockPalette;
 import com.team10.tetris.ui.LocalVersusView;
+import com.team10.tetris.ui.PortraitFrame;
 import com.team10.tetris.ui.ScoreboardView;
 import com.team10.tetris.ui.CanvasBoardRenderer;
 
@@ -47,6 +48,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.DialogPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
@@ -61,6 +63,7 @@ public final class AppController {
     private static final double PORTRAIT_MIN_HEIGHT = 560, PORTRAIT_MAX_HEIGHT = 1200;
     private final ScoreboardManager scoreboardManager;
     private Scene scene;
+    private Parent currentScreen;
 
     public AppController(Stage stage, GameSettings settings, ScoreboardManager scoreboardManager) {
         this.stage = Objects.requireNonNull(stage);
@@ -70,6 +73,7 @@ public final class AppController {
 
     public void start() {
         StartScreen startScreen = createStartScreen();
+        currentScreen = startScreen;
         scene = new Scene(startScreen, WINDOW_WIDTH, WINDOW_HEIGHT);
         addStylesheet("start-screen.css");
         addStylesheet("settings.css");
@@ -79,12 +83,7 @@ public final class AppController {
         stage.setScene(scene);
         stage.show();
         applyDisplayMode(settings.getDisplayMode());
-        // 세로 모드에서 창을 최대화하면 가로로 넓어져 세로 화면이 깨지므로, 최대화를 풀고 세로 크기로 되돌린다.
-        stage.maximizedProperty().addListener((observable, was, maximized) -> {
-            if (maximized && settings.getDisplayMode() == DisplayMode.PORTRAIT) {
-                Platform.runLater(() -> applyDisplayMode(DisplayMode.PORTRAIT));
-            }
-        });
+        rewrapCurrentScreen();
         startScreen.requestMenuFocus();
     }
 
@@ -212,6 +211,8 @@ public final class AppController {
         stage.setFullScreenExitHint("");
         stage.setFullScreenExitKeyCombination(javafx.scene.input.KeyCombination.NO_MATCH);
         stage.setFullScreen(mode == DisplayMode.FULL_SCREEN);
+        // 모드가 바뀌면 지금 화면을 세로 틀에 넣거나 꺼낸다(설정 화면의 선택 처리가 끝난 뒤에).
+        if (scene != null) Platform.runLater(this::rewrapCurrentScreen);
         if (mode == DisplayMode.FULL_SCREEN) return;
         if (mode == DisplayMode.PORTRAIT) {
             fitPortraitWindow();
@@ -289,7 +290,27 @@ public final class AppController {
     }
 
     private void showScreen(Parent screen) {
-        scene.setRoot(screen);
+        currentScreen = screen;
+        scene.setRoot(rootFor(screen));
         screen.requestFocus();
+    }
+
+    /** 세로 모드면 화면을 {@link PortraitFrame}에 넣어, 창이 가로로 넓어져도(최대화) 세로 배치를 유지한다. */
+    private Parent rootFor(Parent screen) {
+        if (settings.getDisplayMode() == DisplayMode.PORTRAIT && screen instanceof Region region) {
+            return new PortraitFrame(region);
+        }
+        return screen;
+    }
+
+    private void rewrapCurrentScreen() {
+        if (scene == null || currentScreen == null) return;
+        Parent root = scene.getRoot();
+        boolean wrapped = root instanceof PortraitFrame;
+        boolean wantWrapped = settings.getDisplayMode() == DisplayMode.PORTRAIT && currentScreen instanceof Region;
+        if (wrapped == wantWrapped) return;
+        if (root instanceof PortraitFrame frame) frame.getChildren().clear();
+        scene.setRoot(rootFor(currentScreen));
+        currentScreen.requestFocus();
     }
 }
