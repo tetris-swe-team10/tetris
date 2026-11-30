@@ -57,7 +57,7 @@ public class GameView extends BorderPane {
     private boolean gameOverNotified = false;
 
     private BlockPalette palette = BlockPalette.NORMAL;
-    private final BoardRenderer renderer = new CanvasBoardRenderer(true);
+    private final CanvasBoardRenderer renderer = new CanvasBoardRenderer(true);
 
     // 설정이 바뀌면 즉시 다시 그림 (설정 쪽은 약한 참조로 들고 있어 끝난 게임 화면이 남지 않음)
     private final ChangeListener<Boolean> colorBlindModeListener =
@@ -454,7 +454,11 @@ public class GameView extends BorderPane {
         snapshot = controller.snapshot();
         detectEffects();
         hud.clearBanner.update(engine.getClearBannerSeq(), engine.getClearBanner());
-        renderer.drawBoard(boardCanvas, snapshot);
+        var piece = engine.getCurrentBlock();
+        var item = piece == null ? null : piece.getItem();
+        var effectItem = item == null ? null : new com.team10.tetris.game.PieceSnapshot.ItemMarker(
+                item.item().symbol(), item.item().description(), piece.getRow() + item.row(), piece.getCol() + item.col());
+        renderer.drawBoard(boardCanvas, snapshot, effectItem);
         renderer.drawNext(nextCanvas, snapshot);
         renderer.drawHold(holdCanvas, snapshot);
         String speedName = gameSettings == null ? "보통" : gameSettings.getDropSpeed().label();

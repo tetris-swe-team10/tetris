@@ -265,6 +265,23 @@ class GameFlowTest {
         });
     }
 
+    @Test void lineItemHighlightsTheClearingRowInGold() throws Exception {
+        onFx(() -> {
+            var config = new GameConfig(GameMode.ITEM, Difficulty.NORMAL);
+            var engine = new GameEngine(config);
+            var piece = new Tetromino(TetrominoType.I, 19, 3);
+            piece.attachItem(new com.team10.tetris.game.item.LineClearItem(), 0, 1);
+            engine.setCurrentBlock(piece);
+            var view = new GameView(engine);
+            engine.moveDown();
+            assertEquals(GameState.CLEARING, engine.getState());
+            assertNull(engine.snapshot().currentBlock());
+            view.redraw();
+            int color = boardPixel(view.getBoardCanvas(), 19, 0);
+            assertTrue(((color >> 8) & 255) > (color & 255) + 40, "줄 삭제 발동은 황금색");
+        });
+    }
+
     @Test void smallBombIsAnnouncedInNextAndWorksInBothPalettes() throws Exception {
         onFx(() -> {
             GameEngine engine = new GameEngine(new Board(), null,
@@ -317,7 +334,9 @@ class GameFlowTest {
                 assertTrue(view.lookupAll(".label").stream().anyMatch(n -> ((Label)n).getText().equals("BOOM!")));
                 capture(scene, "small-bomb-flash-on");
                 var canvas = view.getBoardCanvas();
+                assertNull(engine.snapshot().currentBlock());
                 int bright = boardPixel(canvas, 18, 4);
+                assertTrue(((bright >> 16) & 255) > ((bright >> 8) & 255) + 30, "폭탄 발동은 주황색");
                 int outside = boardPixel(canvas, 17, 4);
                 GameController animation = new GameController(engine);
                 animation.pause(); view.redraw();
