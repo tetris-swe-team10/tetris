@@ -71,6 +71,22 @@ public final class LocalVersusView extends BorderPane {
     private DesignStage designStage;
     private FinishClip finishClip;
 
+    // ---- 가로/세로(Final v2 I-P3·17·18) 배치 ----
+    private static final double PORTRAIT_WIDTH=640, PORTRAIT_HEIGHT=900;
+    private boolean portrait;
+    private final Label[] names={new Label(),new Label()};
+    private final Region[] frames={new Region(),new Region()};
+    private final Region[] gauges={new Region(),new Region()};
+    private final Pane[] gaugeBoxes={new Pane(),new Pane()};
+    private final List<List<Region>> gaugeTicks=List.of(new ArrayList<>(),new ArrayList<>());
+    private double gaugeInner=GAUGE_INNER, gaugeFillWidth=12;
+    private Pane pausePanel, resultPanel;
+    /** 가로 화면에서만 보이는 부품과 세로 화면에서만 보이는 부품. */
+    private final List<Node> landscapeOnly=new ArrayList<>(), portraitOnly=new ArrayList<>();
+    private final Label[] pScore={new Label(),new Label()}, pLines={new Label(),new Label()}, pRecv={new Label(),new Label()};
+    private final Label[] pKeys={new Label(),new Label()};
+    private final Label pChip=new Label(), pClockCaption=new Label(), pClock=new Label();
+
     public LocalVersusView(VersusMatch match, BoardRenderer renderer, Runnable restart, Runnable menu) {
         this(match,renderer,restart,menu,VersusKeyBindings.load(KEY_FILE));
     }
@@ -85,18 +101,20 @@ public final class LocalVersusView extends BorderPane {
         List<Node> nodes=new ArrayList<>();
         for(PlayerSide side:PlayerSide.values()) {
             int i=side.ordinal(); double x=i==0?120:620;
-            Label name=at(display(new Label("PLAYER "+(i+1)),"versus-player"),x,26);
+            Label name=names[i]; display(name,"versus-player"); name.setText("PLAYER "+(i+1)); at(name,x,26);
             scores[i].getStyleClass().add("versus-score");
             at(scores[i],x,56);
-            Region frame=at(new Region(),x,84);
+            Region frame=at(frames[i],x,84);
             frame.getStyleClass().add("versus-board-frame");
             size(frame,220,420); frame.setMouseTransparent(true);
             at(boards[i],x+6,90);
-            Pane nextPanel=sidePanel("NEXT",next[i],i==0?6:848,84);
-            Pane holdPanel=sidePanel("HOLD",hold[i],i==0?6:848,244);
-            Region gauge=at(new Region(),i==0?350:598,84);
+            Pane nextPanel=sidePanel("NEXT",i==0?6:848,84,150);
+            Pane holdPanel=sidePanel("HOLD",i==0?6:848,244,150);
+            at(next[i],(i==0?6:848)+10,84+28);
+            at(hold[i],(i==0?6:848)+10,244+28);
+            Region gauge=at(gauges[i],i==0?350:598,84);
             gauge.getStyleClass().add("versus-gauge"); size(gauge,16,420);
-            Pane gaugeBox=new Pane(); gaugeBox.setMouseTransparent(true); at(gaugeBox,gauge.getLayoutX(),gauge.getLayoutY());
+            Pane gaugeBox=gaugeBoxes[i]; gaugeBox.setMouseTransparent(true); at(gaugeBox,gauge.getLayoutX(),gauge.getLayoutY());
             size(gaugeBox,16,420);
             gaugeFill[i].getStyleClass().add("versus-gauge-fill");
             gaugeBox.getChildren().add(gaugeFill[i]);
@@ -104,23 +122,29 @@ public final class LocalVersusView extends BorderPane {
                 Region mark=at(new Region(),1.5,1.5+GAUGE_INNER*tick/10.0);
                 mark.getStyleClass().add("versus-gauge-tick"); size(mark,12,1);
                 gaugeBox.getChildren().add(mark);
+                gaugeTicks.get(i).add(mark);
             }
             gaugeText[i].getStyleClass().add("versus-gauge-text");
             gaugeText[i].setPrefWidth(60); gaugeText[i].setAlignment(Pos.TOP_CENTER);
             gaugeText[i].setWrapText(true);
             at(gaugeText[i],(i==0?358:606)-30,512);
-            nodes.addAll(List.of(name,scores[i],frame,boards[i],nextPanel,holdPanel,gauge,gaugeBox,gaugeText[i]));
+            nodes.addAll(List.of(name,scores[i],frame,boards[i],nextPanel,next[i],holdPanel,hold[i],gauge,gaugeBox,gaugeText[i]));
+            landscapeOnly.addAll(List.of(name,scores[i],nextPanel,holdPanel,gaugeText[i]));
         }
         nodes.addAll(List.of(banners));
         for(PlayerSide side:PlayerSide.values()) seenAttack[side.ordinal()]=match.attackSeq(side);
-        nodes.addAll(centerPanel());
-        nodes.addAll(rulesPanel());
+        List<Node> center=centerPanel(), rules=rulesPanel();
+        nodes.addAll(center); nodes.addAll(rules);
+        landscapeOnly.addAll(center); landscapeOnly.addAll(rules);
         Label escHint=new Label("ESC 양쪽 일시정지");
         escHint.getStyleClass().add("versus-hint");
         escHint.setPrefWidth(200); escHint.setAlignment(Pos.TOP_CENTER);
         at(escHint,382,596);
         nodes.add(escHint);
         nodes.add(keyRow);
+        landscapeOnly.addAll(List.of(escHint,keyRow));
+        List<Node> portraitParts=portraitParts();
+        nodes.addAll(portraitParts); portraitOnly.addAll(portraitParts);
         nodes.add(attackFx); // 가운데 판 위로 날아가도록 맨 위에
         drawKeyRow();
 
@@ -137,6 +161,10 @@ public final class LocalVersusView extends BorderPane {
         designStage=stage;
         setFinishClip(MediaFinishClip.loadIfPresent());
         setCenter(stage);
+        // 창이 세로 모양이면 Final v2 세로 시안(640×900) 배치로 바꾼다.
+        widthProperty().addListener((o,old,width)->updateOrientation());
+        heightProperty().addListener((o,old,height)->updateOrientation());
+        applyLayout(false);
 
         setFocusTraversable(true);
         addEventFilter(KeyEvent.KEY_PRESSED,e->{
@@ -206,11 +234,10 @@ public final class LocalVersusView extends BorderPane {
 
     // ---- 화면 조각 ----
 
-    private Pane sidePanel(String title,Canvas canvas,double x,double y) {
-        Pane panel=panel(104,150);
+    private Pane sidePanel(String title,double x,double y,double height) {
+        Pane panel=panel(104,height);
         Label caption=at(new Label(title),10,8); caption.getStyleClass().add("versus-caption-small");
-        at(canvas,10,28);
-        panel.getChildren().addAll(caption,canvas);
+        panel.getChildren().add(caption);
         return at(panel,x,y);
     }
 
@@ -238,7 +265,112 @@ public final class LocalVersusView extends BorderPane {
         return List.of(at(panel,382,290));
     }
 
+    /** 세로 시안(I-P3)에만 있는 글자. 좌표는 640×900 시안 기준. HOLD는 시안에 없어 NEXT 옆 빈 자리에 둔다. */
+    private List<Node> portraitParts() {
+        List<Node> parts=new ArrayList<>();
+        for(PlayerSide side:PlayerSide.values()) {
+            int i=side.ordinal();
+            boolean left=i==0;
+            double x=left?20:502;
+            Pos align=left?Pos.TOP_LEFT:Pos.TOP_RIGHT;
+            parts.add(portraitText("PLAYER "+(i+1),"versus-p-cap",x,24,118,17,align,false));
+            parts.add(portraitText("SCORE","versus-p-cap",x,44,118,17,align,false));
+            Label score=portraitText("","versus-p-score",x,58,118,42,align,true); pScore[i]=score; parts.add(score);
+            parts.add(portraitText("LINES","versus-p-cap",left?150:372,44,118,17,align,false));
+            Label lines=portraitText("","versus-p-score",left?150:372,58,118,42,align,true); pLines[i]=lines; parts.add(lines);
+            parts.add(portraitText("NEXT","versus-p-cap",x,156,118,17,align,false));
+            parts.add(portraitText("HOLD","versus-p-cap",left?212:356,156,42,17,align,false));
+            parts.add(portraitText("받은 공격","versus-p-cap",x,626,118,17,align,false));
+            Label recv=portraitText("","versus-p-recv",x,640,118,31,align,true); pRecv[i]=recv; parts.add(recv);
+            Label keys=portraitText("","versus-p-keys",left?20:320,820,300,15,align,false); pKeys[i]=keys; parts.add(keys);
+        }
+        pChip.getStyleClass().add("versus-p-chip");
+        parts.add(portraitLabel(pChip,254,218,132,17,Pos.TOP_CENTER));
+        pClockCaption.getStyleClass().add("versus-p-cap"); parts.add(portraitLabel(pClockCaption,254,240,132,15,Pos.TOP_CENTER));
+        pClock.getStyleClass().add("versus-p-clock"); pClock.setStyle(DISPLAY_FONT); parts.add(portraitLabel(pClock,254,256,132,53,Pos.TOP_CENTER));
+        parts.add(portraitText(match.config().difficulty().toString().toUpperCase()+" · 공통 난이도","versus-p-level",254,306,132,15,Pos.TOP_CENTER,false));
+        parts.add(portraitText("VS","versus-p-vs",254,400,132,67,Pos.TOP_CENTER,true));
+        parts.add(portraitText("2줄 이상 자연 완성 →\n그 줄 수만큼 상대에게\n\n받은 줄은 다음 블록\n생성 직전에 아래에 추가\n\n대기 최대 10줄 · 회색 칸","versus-p-rules",150,700,340,105,Pos.TOP_CENTER,false));
+        parts.add(portraitText("ESC 양쪽 일시정지","versus-p-level",150,860,340,15,Pos.TOP_CENTER,false));
+        return parts;
+    }
+
+    private Label portraitText(String text,String styleClass,double x,double y,double width,double height,Pos align,boolean display) {
+        Label label=new Label(text); label.getStyleClass().add(styleClass);
+        if(display) label.setStyle(DISPLAY_FONT);
+        return portraitLabel(label,x,y,width,height,align);
+    }
+
+    private static Label portraitLabel(Label label,double x,double y,double width,double height,Pos align) {
+        size(label,width,height); label.setAlignment(align); label.setMouseTransparent(true);
+        label.setTextAlignment(align==Pos.TOP_RIGHT?javafx.scene.text.TextAlignment.RIGHT:align==Pos.TOP_CENTER?javafx.scene.text.TextAlignment.CENTER:javafx.scene.text.TextAlignment.LEFT);
+        return at(label,x,y);
+    }
+
+    private void updateOrientation() {
+        double width=getWidth(), height=getHeight();
+        if(width<=0||height<=0) return;
+        boolean wantPortrait=width<height;
+        if(wantPortrait!=portrait) applyLayout(wantPortrait);
+    }
+
+    /** 가로(960×640)와 세로(640×900) 시안의 위치·크기를 바꿔 적용한다. 두 방향에서 같은 보드·게이지 부품을 쓴다. */
+    private void applyLayout(boolean wantPortrait) {
+        portrait=wantPortrait;
+        double w=wantPortrait?PORTRAIT_WIDTH:960, h=wantPortrait?PORTRAIT_HEIGHT:640;
+        designStage.setDesignSize(w,h);
+        for(Node node:landscapeOnly) node.setVisible(!wantPortrait);
+        for(Node node:portraitOnly) node.setVisible(wantPortrait);
+        // 세로 시안은 NEXT·HOLD 칸에 판 배경이 없다: 어두운 칸 바탕은 밝은 쪽만 남기는 LIGHTEN으로 지운다.
+        javafx.scene.effect.BlendMode blend=wantPortrait?javafx.scene.effect.BlendMode.LIGHTEN:null;
+        for(int k=0;k<2;k++) { next[k].setBlendMode(blend); hold[k].setBlendMode(blend); }
+        gaugeInner=wantPortrait?327:GAUGE_INNER;
+        double gaugeWidth=wantPortrait?14:16, gaugeHeight=wantPortrait?330:420;
+        gaugeFillWidth=gaugeWidth-4;
+        for(PlayerSide side:PlayerSide.values()) {
+            int i=side.ordinal();
+            double boardX=wantPortrait?(i==0?20:408):(i==0?120:620);
+            if(wantPortrait) {
+                size(frames[i],212,413.03); at(frames[i],boardX,210);
+                double scale=201.03/200;
+                boards[i].setScaleX(scale); boards[i].setScaleY(scale);
+                at(boards[i],boardX+5.48+(201.03-200)/2,210+5.48+(402.07-400)/2);
+                next[i].setScaleX(0.76); next[i].setScaleY(0.76);
+                at(next[i],(i==0?174:440)-42,166-42);
+                hold[i].setScaleX(0.6); hold[i].setScaleY(0.6);
+                at(hold[i],(i==0?282:338)-42,166-42);
+                banners[i].relocate(boardX+2,290);
+            } else {
+                size(frames[i],220,420); at(frames[i],boardX,84);
+                boards[i].setScaleX(1); boards[i].setScaleY(1);
+                at(boards[i],boardX+6,90);
+                next[i].setScaleX(1); next[i].setScaleY(1);
+                at(next[i],(i==0?6:848)+10,84+28);
+                hold[i].setScaleX(1); hold[i].setScaleY(1);
+                at(hold[i],(i==0?6:848)+10,244+28);
+                banners[i].relocate(i==0?126:626,170);
+            }
+            double gaugeX=wantPortrait?(i==0?238:388):(i==0?350:598), gaugeY=wantPortrait?292:84;
+            size(gauges[i],gaugeWidth,gaugeHeight); at(gauges[i],gaugeX,gaugeY);
+            size(gaugeBoxes[i],gaugeWidth,gaugeHeight); at(gaugeBoxes[i],gaugeX,gaugeY);
+            List<Region> ticks=gaugeTicks.get(i);
+            for(int tick=0;tick<ticks.size();tick++) {
+                size(ticks.get(tick),gaugeFillWidth,1); at(ticks.get(tick),1.5,1.5+gaugeInner*(tick+1)/10.0);
+            }
+        }
+        if(pausePanel!=null) at(pausePanel,wantPortrait?140:300,wantPortrait?290:150);
+        if(resultPanel!=null) at(resultPanel,wantPortrait?70:230,wantPortrait?260:110);
+        pauseOverlay.setPrefSize(w,h); resultOverlay.setPrefSize(w,h);
+        drawKeyRow();
+        redraw();
+    }
+
     private void drawKeyRow() {
+        for(PlayerSide side:PlayerSide.values()) {
+            java.util.function.Function<GameCommand,String> text=command->KeyText.of(keys.keyFor(new VersusKeyBindings.Input(side,command)));
+            pKeys[side.ordinal()].setText(text.apply(GameCommand.LEFT)+" "+text.apply(GameCommand.RIGHT)+" 이동 · "+text.apply(GameCommand.ROTATE)
+                    +" 회전 · "+text.apply(GameCommand.DOWN)+" 내리기 · "+text.apply(GameCommand.HARD_DROP)+" 바로 · "+text.apply(GameCommand.HOLD)+" 보관");
+        }
         keyRow.getChildren().clear();
         for(PlayerSide side:PlayerSide.values()) {
             double x=side==PlayerSide.PLAYER1?40:618;
@@ -264,6 +396,7 @@ public final class LocalVersusView extends BorderPane {
         Button again=button("재시작",280,44,restartAction); at(again,38,182);
         Button back=button("메인 메뉴",280,44,menuAction); at(back,38,236);
         panel.getChildren().addAll(title,sub,resume,again,back);
+        pausePanel=panel;
         at(panel,300,150);
         pauseOverlay.getChildren().add(panel);
         pauseOverlay.setPrefSize(960,640); pauseOverlay.setPickOnBounds(false); pauseOverlay.setVisible(false);
@@ -312,7 +445,8 @@ public final class LocalVersusView extends BorderPane {
         Button again=button("▶ 재시작",212,44,restartAction); again.getStyleClass().add("versus-primary"); at(again,28,320);
         Button back=button("메인 메뉴",212,44,menuAction); at(back,256,320);
         panel.getChildren().addAll(note,again,back);
-        at(panel,230,110);
+        resultPanel=panel;
+        at(panel,portrait?70:230,portrait?260:110);
         resultOverlay.getChildren().setAll(panel);
         pauseOverlay.setVisible(false);
         overlayDim.setVisible(true); resultOverlay.setVisible(true);
@@ -403,12 +537,15 @@ public final class LocalVersusView extends BorderPane {
             scores[i].setText("점수 "+String.format("%06d",s.score())+"  ·  삭제 "+s.totalClearedLines()+"줄");
             int pending=Math.min(AttackLines.MAX_PENDING_LINES,s.pendingAttack().size());
             double height=GAUGE_INNER*pending/AttackLines.MAX_PENDING_LINES;
-            size(gaugeFill[i],12,height); at(gaugeFill[i],1.5,1.5+GAUGE_INNER-height);
+            size(gaugeFill[i],gaugeFillWidth,height); at(gaugeFill[i],1.5,1.5+gaugeInner-height);
             gaugeText[i].setText("받은 공격\n"+pending+" / "+AttackLines.MAX_PENDING_LINES);
+            pScore[i].setText(String.format("%06d",s.score())); pLines[i].setText(String.valueOf(s.totalClearedLines()));
+            pRecv[i].setText(pending+" / "+AttackLines.MAX_PENDING_LINES);
         }
         long remaining=match.remainingTimeMs();
         if(remaining<0) { clockCaption.setText("시간 제한 없음"); clock.setText("--:--"); }
         else { long seconds=(remaining+999)/1000; clockCaption.setText("남은 시간"); clock.setText(String.format("%02d:%02d",seconds/60,seconds%60)); }
+        pChip.setText(match.config().rule().label()); pClockCaption.setText(clockCaption.getText()); pClock.setText(clock.getText());
         if(onFinished!=null && !finishedReported) match.result().ifPresent(r->{ finishedReported=true; onFinished.accept(r); });
         if(!resultShown) match.result().ifPresent(r->{ resultShown=true; showResult(r); });
     }
