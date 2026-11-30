@@ -14,6 +14,8 @@ class ConnectionHealthTest {
     @Test
     void defaultsFollowDecisionD013() {
         var settings = ConnectionHealth.Settings.DEFAULT;
+        System.out.printf("[8-25·8-26] 연결 점검 기준: 핑 %dms마다 · 왕복 %dms 초과면 \"연결 느림\" · %d번 연속 정상이면 해제 · %dms 동안 아무 메시지 없으면 끊김%n",
+                settings.pingIntervalMs(), settings.lagThresholdMs(), settings.recoveryCount(), settings.timeoutMs());
         assertEquals(1_000, settings.pingIntervalMs());
         assertEquals(200, settings.lagThresholdMs());
         assertEquals(2, settings.recoveryCount());
@@ -54,14 +56,17 @@ class ConnectionHealthTest {
         health.start(0);
         health.tick(0);
         health.pong(0, 250 * MS);
+        System.out.printf("[8-25] 1번째 응답 왕복 %dms → %s%n", health.latencyMs(), health.lagging() ? "연결 느림(경고 표시)" : "정상");
         assertTrue(health.lagging(), "200ms 초과");
 
         health.tick(1_250 * MS);
         health.pong(1_250 * MS, 1_260 * MS);
+        System.out.printf("[8-25] 2번째 응답 왕복 %dms → %s%n", health.latencyMs(), health.lagging() ? "연결 느림(경고 유지, 정상 1회)" : "정상");
         assertTrue(health.lagging(), "한 번 정상으로는 아직 랙");
 
         health.tick(2_260 * MS);
         health.pong(2_260 * MS, 2_270 * MS);
+        System.out.printf("[8-25] 3번째 응답 왕복 %dms → %s%n", health.latencyMs(), health.lagging() ? "연결 느림" : "정상(2번 연속 정상 → 경고 해제)");
         assertFalse(health.lagging(), "2번 연속 정상이면 해제");
     }
 
@@ -100,6 +105,8 @@ class ConnectionHealthTest {
     @Test
     void noMessageForFiveSecondsIsTimeout() {
         health.start(0);
+        System.out.printf("[8-26] 마지막 수신 후 5000ms → 끊김 %s | 5001ms → 끊김 %s%n",
+                health.timedOut(5_000 * MS) ? "예" : "아니오", health.timedOut(5_001 * MS) ? "예" : "아니오");
         assertFalse(health.timedOut(5_000 * MS));
         assertTrue(health.timedOut(5_001 * MS));
 

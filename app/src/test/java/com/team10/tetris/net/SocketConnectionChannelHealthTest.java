@@ -104,6 +104,8 @@ class SocketConnectionChannelHealthTest {
 
         await(() -> client.latencyMs() >= 0 && server.latencyMs() >= 0, "양쪽 지연 측정");
         Thread.sleep(500);
+        System.out.printf("[8-25] 실제 소켓(127.0.0.1) 왕복 지연: 클라이언트 %dms · 서버 %dms · 상태 %s / %s%n",
+                client.latencyMs(), server.latencyMs(), client.state(), server.state());
         assertEquals(ConnectionState.CONNECTED, client.state());
         assertEquals(ConnectionState.CONNECTED, server.state());
         assertTrue(client.latencyMs() < 150, "localhost 지연: " + client.latencyMs());
@@ -122,12 +124,18 @@ class SocketConnectionChannelHealthTest {
         SocketConnectionChannel client = SocketConnectionChannel.connect("127.0.0.1", peer.port(), 2_000, ui, FAST);
         toClose.add(client);
         client.setOnStateChanged(states::add);
+        long started = System.currentTimeMillis();
 
         await(() -> client.state() == ConnectionState.LAGGING, "느린 응답 → 랙");
+        System.out.printf("[8-25] 상대가 300ms 늦게 응답(테스트 기준 150ms 초과) → %dms 만에 상태 %s · 측정 지연 %s%n",
+                System.currentTimeMillis() - started, client.state(), client.latencyMs() < 0 ? "응답 대기 중" : client.latencyMs() + "ms");
         assertTrue(client.latencyMs() >= 150 || client.latencyMs() == -1);
 
         peer.delayMs = 0;
+        long recovering = System.currentTimeMillis();
         await(() -> client.state() == ConnectionState.CONNECTED, "빨라지면 정상으로 복귀");
+        System.out.printf("[8-25] 상대가 바로 응답 → %dms 만에 상태 %s · 지연 %dms · 상태 변화 %s%n",
+                System.currentTimeMillis() - recovering, client.state(), client.latencyMs(), states);
         await(() -> states.contains(ConnectionState.LAGGING) && states.get(states.size() - 1) == ConnectionState.CONNECTED,
                 "상태 콜백 LAGGING → CONNECTED");
         assertTrue(client.latencyMs() < 150);
@@ -145,6 +153,8 @@ class SocketConnectionChannelHealthTest {
         await(() -> client.state() == ConnectionState.CONNECTED || client.state() == ConnectionState.LAGGING, "연결");
         long connectedAt = System.currentTimeMillis();
         await(() -> client.state() == ConnectionState.DISCONNECTED, "무응답 → 끊김");
+        System.out.printf("[8-26] 상대가 아무 응답도 하지 않음 → 연결 후 %dms 만에 상태 %s (테스트 기준 1200ms 무응답) · 상태 변화 %s%n",
+                System.currentTimeMillis() - connectedAt, client.state(), states);
         assertTrue(System.currentTimeMillis() - connectedAt >= 1_000, "기준 시간 전에는 끊지 않음");
         await(() -> states.contains(ConnectionState.DISCONNECTED), "끊김 콜백");
     }

@@ -301,6 +301,8 @@ class P2pGameViewTest {
 
                 link.client().close();
                 view.redraw();
+                System.out.println("[8-26] 게임 중 상대 연결 끊김 → 게임 화면 메시지: " + labels(view).stream()
+                        .filter(text -> text.contains("연결이 끊겼")).findFirst().orElse("(메시지 없음)"));
                 assertTrue(labels(view).contains("상대와의 연결이 끊겼습니다."));
                 capture(scene, "disconnected");
             } finally {
