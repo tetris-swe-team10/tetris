@@ -1,10 +1,9 @@
 package com.team10.tetris.ui;
 
+import com.team10.tetris.controller.SoloGameSession;
 import com.team10.tetris.game.Board;
 import com.team10.tetris.game.GameEngine;
 import com.team10.tetris.game.GameConfig;
-import com.team10.tetris.game.GameController;
-import com.team10.tetris.game.GameCommand;
 import com.team10.tetris.game.GameSnapshot;
 import com.team10.tetris.game.GameState;
 import com.team10.tetris.input.GameKeyBindings;
@@ -53,10 +52,9 @@ public class GameView extends BorderPane {
     private final java.util.List<Node> portraitPlain = new java.util.ArrayList<>();
     private final Label speedLabel = new Label();
     private final Region statusDot = new Region();
-    private static final int TIMER_STEP_MS = 50;
 
     private final GameEngine engine;
-    private final GameController controller;
+    private final SoloGameSession session;
     private GameSnapshot snapshot;
     private final Canvas boardCanvas;
     private final Canvas nextCanvas;
@@ -76,14 +74,11 @@ public class GameView extends BorderPane {
     private final Region speedFill = new Region();
     private final Button settingsButton = new Button("설정");
 
-    private final GameLoop gameLoop;
     private final ScreenShake shake = new ScreenShake();
     private final GlowPulse glow = new GlowPulse();
     private int seenLandings = -1, seenCleared = -1;
 
-    private boolean settingsOpen = false;
     private GameSettings gameSettings;
-    private boolean gameOverNotified = false;
 
     private BlockPalette palette = BlockPalette.NORMAL;
     private final BoardRenderer renderer = new CanvasBoardRenderer(true);
@@ -106,8 +101,7 @@ public class GameView extends BorderPane {
 
         this.gameSettings = settings;
         applyOrientation();
-        engine.setBaseDropIntervalMs(settings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
-        engine.configureDemoItems(settings.isDemoMode(), settings.getDemoItemLines());
+        session.applySettings(settings);
         setColorBlindMode(settings.isColorBlindMode());
         settings.colorBlindModeProperty().addListener(
                 new WeakChangeListener<>(colorBlindModeListener));
@@ -116,7 +110,7 @@ public class GameView extends BorderPane {
     public GameView(GameEngine engine) {
         AppFonts.apply(this);
         this.engine = engine;
-        controller = new GameController(engine);
+        session = new SoloGameSession(engine, this::updateGame);
 
         boardCanvas = new Canvas(
                 Board.WIDTH * CELL_SIZE,
@@ -306,7 +300,7 @@ public class GameView extends BorderPane {
         setFocusTraversable(true);
 
         setOnKeyPressed(event -> {
-            if (settingsOpen) {
+            if (session.isSettingsOpen()) {
                 event.consume();
                 return;
             }
@@ -316,8 +310,8 @@ public class GameView extends BorderPane {
             if (action.isEmpty()) return;
             switch (action.get()) {
                 case GameKeyInput.Action.OpenSettings open -> requestSettings();
-                case GameKeyInput.Action.DemoItem demo -> engine.requestDemoItem(demo.number());
-                case GameKeyInput.Action.Command command -> controller.handle(command.command());
+                case GameKeyInput.Action.DemoItem demo -> session.handle(demo);
+                case GameKeyInput.Action.Command command -> session.handle(command);
             }
 
             redraw();
@@ -325,24 +319,10 @@ public class GameView extends BorderPane {
             event.consume();
         });
 
-        gameLoop = new GameLoop(TIMER_STEP_MS, this::updateGame);
-
-        sceneProperty().addListener(
-                (observable, oldScene, newScene) -> {
-                    if (newScene == null) {
-                        gameLoop.stop();
-                    } else {
-                        gameLoop.resetClock();
-
-                        if (!engine.isGameOver() && !settingsOpen) {
-                            gameLoop.start();
-                        }
-
-                        Platform.runLater(() -> {
-                            if (getScene() != null && !settingsOpen) requestFocus();
-                        });
-                    }
-                });
+        sceneProperty().addListener((observable, oldScene, newScene) -> {
+            session.sceneChanged(newScene != null);
+            if (newScene != null) Platform.runLater(this::requestGameFocus);
+        });
 
         setOnMouseClicked(event -> requestFocus());
 
@@ -386,22 +366,14 @@ public class GameView extends BorderPane {
     void updateGame(int elapsed) {
         shake.advance(elapsed);
         glow.advance(elapsed);
-        controller.advance(elapsed);
+        session.advance(elapsed);
         redraw();
         applyEffects();
         checkGameOver();
     }
 
     private void requestSettings() {
-        if (engine.isGameOver() || settingsOpen) {
-            return;
-        }
-
-        settingsOpen = true;
-        gameLoop.stop();
-        controller.pause();
-        gameLoop.resetClock();
-
+        if (!session.openSettings()) return;
         redraw();
         onSettingsRequested.run();
     }
@@ -409,32 +381,18 @@ public class GameView extends BorderPane {
     // 설정 화면 담당자가 돌아가기 버튼에서 호출
     public void returnFromSettings() {
         applyOrientation();
-        if (gameSettings != null) {
-            engine.setBaseDropIntervalMs(gameSettings.adjustDropInterval(GameEngine.INITIAL_DROP_INTERVAL_MS));
-            engine.configureDemoItems(gameSettings.isDemoMode(), gameSettings.getDemoItemLines());
-        }
-        settingsOpen = false;
-        if (!engine.isGameOver()) {
-            controller.resume();
-            if (getScene() != null) gameLoop.start();
-        }
-
-        gameLoop.resetClock();
+        if (gameSettings != null) session.applySettings(gameSettings);
+        session.returnFromSettings(getScene() != null);
         redraw();
+        Platform.runLater(this::requestGameFocus);
+    }
 
-        Platform.runLater(() -> {
-            if (getScene() != null && !settingsOpen) requestFocus();
-        });
+    private void requestGameFocus() {
+        if (getScene() != null && !session.isSettingsOpen()) requestFocus();
     }
 
     private void checkGameOver() {
-        if (!engine.isGameOver() || gameOverNotified) {
-            return;
-        }
-
-        gameOverNotified = true;
-        gameLoop.stop();
-
+        if (!session.reportGameOver()) return;
         redraw();
         onGameOver.run();
     }
@@ -584,8 +542,7 @@ public class GameView extends BorderPane {
     }
 
     private void showCurrentResult() {
-        boolean resume = !engine.isPaused() && !engine.isGameOver();
-        controller.pause();
+        boolean resume = session.pauseForResult();
         Alert result = new Alert(Alert.AlertType.INFORMATION,
                 "SCORE  " + engine.getScore() + "\nLINES  " + engine.getTotalClearedLines(), ButtonType.OK);
         AppFonts.apply(result.getDialogPane());
@@ -593,8 +550,7 @@ public class GameView extends BorderPane {
         result.setHeaderText("현재 게임 기록");
         if (getScene() != null && getScene().getWindow() != null) result.initOwner(getScene().getWindow());
         result.showAndWait();
-        if (resume) controller.resume();
-        gameLoop.resetClock();
+        session.returnFromResult(resume);
         redraw(); requestFocus();
     }
 
@@ -619,7 +575,7 @@ public class GameView extends BorderPane {
     }
 
     public void redraw() {
-        snapshot = controller.snapshot();
+        snapshot = session.snapshot();
         detectEffects();
         renderer.drawBoard(boardCanvas, snapshot);
         renderer.drawNext(nextCanvas, snapshot);
