@@ -1,5 +1,13 @@
 # 팀 작업 현황과 인수인계
 
+## 2026-12-01 · A/Codex 빠른 시연 단축키 (로컬)
+
+- 사용자 요청으로 A-codex에 데모 ON 단축키를 추가했다. 6=1줄, 7=4줄 완성 후 실제 삭제, 8=시간제한 종료 10초 전(120초 판의 경과 1분 50초). 명세: [demo-rules](../demo-rules.md).
+- 1인 일반/아이템, 같은 PC/AI, P2P, 다인 화면에 연결했다. 온라인 시간 이동은 방장만 요청하며 참가자와 다인 서버의 타이머에 반영한다. 기존 최종 점수 확정 경로를 사용한다. 새 메시지를 지원하는 빌드를 모든 PC에서 사용해야 한다.
+- 직접 관련 테스트 90개를 선별 확인했다(단위 66, 화면 23, 새 시간 이동 메시지의 실제 소켓 전송 1). 기존 데모 테스트의 예약 안내 문구 기대값을 최신 HUD에 맞춘 뒤 재실행 통과했다. 초기 변수명 컴파일 오류도 수정했다.
+- 검증은 Gradle `--init-script app/build/voice-gain-check.init.gradle`로 출력 경로만 분리했다. 대상은 DemoControlsTest, GameKeyInputTest, MultiRoomTest, MultiFinalScoreTest, P2pMatchTest, DemoShortcutsUiTest, LineClearDemoViewTest, P2pGameViewTest, MultiScreensUiTest, SocketConnectionChannelTest.finalScorePassesTheSocketFilter다. 선별 통과이며 전체 회귀·공식 커버리지·실제 여러 PC 플레이는 미실행이다.
+- 사용자 커밋·푸시·PR 요청에 따라 기존 A-codex 음성 PR #282에 단축키 변경도 함께 게시한다. PR 제목·본문에서 두 변경과 검증 범위를 구분한다. main/demo-main 병합은 아직 하지 않았다.
+
 ## 2026-12-01 · A/Codex demo-main P2P 최종 점수 동기화
 
 - 사용자 요청으로 main #128/#127의 P2P 시간제한 최종 점수 확정 처리를 A-codex에 이식했다. 기준 demo-main `680cd01`. 데모 채팅·공격 연출·추가 점수 규칙은 유지한다.

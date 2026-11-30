@@ -45,6 +45,13 @@ public final class LocalVersusMatch implements VersusMatch {
     @Override public int attackLines(PlayerSide attacker) { return attackLines[attacker.ordinal()]; }
     @Override public int landingCount(PlayerSide player) { return engines[player.ordinal()].getLandingCount(); }
     public VersusConfig config() { return config; }
+    @Override public boolean requestDemo(int number) {
+        if (result != null || paused || !engines[0].isDemoEnabled()) return false;
+        if (number == 6 || number == 7) return engines[0].requestDemoClear(number == 6 ? 1 : 4);
+        if (number != 8 || config.rule() != VersusRule.TIME_LIMIT || remaining <= 10_000) return false;
+        remaining = 10_000;
+        return true;
+    }
     public void handle(PlayerSide player, GameCommand command) {
         if (result != null || paused) return;
         controllers[player.ordinal()].handle(command);

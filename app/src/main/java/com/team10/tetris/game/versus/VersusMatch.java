@@ -18,6 +18,8 @@ public interface VersusMatch {
     /** 해당 플레이어의 조작. 게임이 끝났으면 무시한다. */
     void handle(PlayerSide player, GameCommand command);
 
+    default boolean requestDemo(int number) { return false; }
+
     /** 경과 시간을 두 엔진과 시간제한 타이머에 전달한다. */
     void advance(int elapsedMs);
 

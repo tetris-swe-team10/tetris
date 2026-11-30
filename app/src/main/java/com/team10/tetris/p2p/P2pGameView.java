@@ -325,6 +325,11 @@ public final class P2pGameView extends BorderPane {
             event.consume();
             return;
         }
+        if (settings != null) {
+            match.configureDemo(settings.isDemoMode());
+            int demo = GameKeyInput.demoShortcut(event.getCode(), event.isAltDown() || event.isControlDown() || event.isMetaDown() || event.isShiftDown());
+            if (demo != 0 && match.requestDemo(demo)) { redraw(); event.consume(); return; }
+        }
         Optional<GameCommand> command = commandFor(event);
         if (command.isEmpty()) return;
         if (held.add(event.getCode())) {

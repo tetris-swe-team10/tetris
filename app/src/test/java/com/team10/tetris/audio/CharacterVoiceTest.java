@@ -10,23 +10,29 @@ class CharacterVoiceTest {
             assertEquals(CharacterVoice.values()[i], CharacterVoice.forImage("/images/" + images[i] + ".png"));
         assertNull(CharacterVoice.forImage(null));
         assertNull(CharacterVoice.forImage("/images/unknown.png"));
-        assertTrue(CharacterVoice.ERWIN.resource().endsWith("voice-erwin.mp3"));
+        assertTrue(CharacterVoice.ERWIN.resource().endsWith("voice-erwin.wav"));
     }
 
-    @Test void declaredDurationsMatchEveryPackagedMp3Frame() throws Exception {
+    @Test void declaredDurationsMatchEveryPackagedWav() throws Exception {
         for (CharacterVoice voice : CharacterVoice.values()) {
             try (var input = CharacterVoice.class.getResourceAsStream(voice.resource())) {
                 assertNotNull(input, voice.resource());
-                byte[] bytes = input.readAllBytes();
-                // 제공된 파일: MPEG-1 Layer III, 320kbps, 48kHz, 프레임당 960바이트·24ms.
-                assertTrue(bytes.length > 0);
-                assertEquals(0, bytes.length % 960);
-                for (int offset = 0; offset < bytes.length; offset += 960) {
-                    assertEquals(0xff, bytes[offset] & 0xff);
-                    assertEquals(0xfb, bytes[offset + 1] & 0xff);
-                    assertEquals(0xe4, bytes[offset + 2] & 0xfc);
+                try (var audio = javax.sound.sampled.AudioSystem.getAudioInputStream(
+                        new java.io.BufferedInputStream(input))) {
+                    var format = audio.getFormat();
+                    assertEquals(javax.sound.sampled.AudioFormat.Encoding.PCM_SIGNED, format.getEncoding());
+                    assertEquals(16, format.getSampleSizeInBits());
+                    assertEquals(48000, format.getSampleRate());
+                    assertEquals(voice.durationMs(), Math.round(audio.getFrameLength() * 1000 / format.getFrameRate()), voice.name());
+                    byte[] samples = audio.readAllBytes();
+                    assertEquals(audio.getFrameLength() * format.getFrameSize(), samples.length);
+                    int peak = 0;
+                    for (int offset = 0; offset < samples.length; offset += 2) {
+                        int sample = (short) ((samples[offset] & 0xff) | (samples[offset + 1] << 8));
+                        peak = Math.max(peak, Math.abs(sample));
+                    }
+                    assertTrue(peak > 0 && peak < 32767, voice.name() + ": 무음이나 클리핑 없이 재생");
                 }
-                assertEquals(voice.durationMs(), bytes.length / 960 * 24, voice.name());
             }
         }
     }

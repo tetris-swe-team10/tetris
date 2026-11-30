@@ -120,6 +120,17 @@ public final class P2pMatch {
         afterLocalChange();
     }
 
+    public void configureDemo(boolean enabled) { engine.configureDemoItems(enabled, engine.getItemLineInterval()); }
+
+    public boolean requestDemo(int number) {
+        if (!engine.isDemoEnabled() || result != null || timeExpired) return false;
+        if (number == 6 || number == 7) return engine.requestDemoClear(number == 6 ? 1 : 4);
+        if (number != 8 || role != P2pRole.SERVER || config.rule() != VersusRule.TIME_LIMIT || remainingMs <= 10_000) return false;
+        remainingMs = 10_000;
+        channel.send(new com.team10.tetris.net.DemoTimeSkip());
+        return true;
+    }
+
     /**
      * 기권한다. 상대 승리({@link VersusResult.Reason#FORFEIT})로 바로 끝난다. 이미 결과가 나왔으면 무시한다.
      *
@@ -292,7 +303,10 @@ public final class P2pMatch {
     }
 
     private void onMessage(NetMessage message) {
-        if (message instanceof BoardStateMessage board) {
+        if (message instanceof com.team10.tetris.net.DemoTimeSkip) {
+            if (role == P2pRole.CLIENT && result == null && !timeExpired && config.rule() == VersusRule.TIME_LIMIT)
+                remainingMs = Math.min(remainingMs, 10_000);
+        } else if (message instanceof BoardStateMessage board) {
             if (board.sequence() > opponentSequence) {
                 opponentSequence = board.sequence();
                 opponent = board.snapshot();
