@@ -43,6 +43,14 @@ import javafx.stage.Stage;
 @Tag("ui")
 class P2pGameViewTest {
 
+    /** 장면 좌표를 640×900 시안 좌표로 바꾼다. Stage가 화면 높이에 맞춰 시안을 줄이고 가운데 놓아도 같은 값이 나온다. */
+    static javafx.geometry.Bounds d(Node view, javafx.geometry.Bounds b) {
+        var root = (javafx.scene.layout.Region) view.getScene().getRoot();
+        double s = Math.min(root.getWidth() / 640, root.getHeight() / 900);
+        double ox = (root.getWidth() - 640 * s) / 2, oy = (root.getHeight() - 900 * s) / 2;
+        return new javafx.geometry.BoundingBox((b.getMinX() - ox) / s, (b.getMinY() - oy) / s, b.getWidth() / s, b.getHeight() / s);
+    }
+
     private interface Body {
         void run() throws Exception;
     }
@@ -398,6 +406,39 @@ class P2pGameViewTest {
                         .filter(node -> ((Button) node).getText().equals("처음 화면으로")).findFirst().orElseThrow();
                 startButton.fire();
                 assertEquals(1, start.get());
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void portraitResultSitsWhereTheFigmaI_P19PutsIt() throws Exception {
+        onFx(() -> {
+            Stage stage = new Stage();
+            try {
+                LinkedFakeChannels link = new LinkedFakeChannels();
+                VersusConfig config = VersusConfig.of(VersusRule.NORMAL, Difficulty.NORMAL);
+                P2pMatch server = new P2pMatch(link.server(), P2pRole.SERVER, config);
+                P2pMatch client = new P2pMatch(link.client(), P2pRole.CLIENT, config);
+                server.install();
+                client.install();
+                P2pGameView view = new P2pGameView(client, new CanvasBoardRenderer(), GameKeyBindings.defaults(),
+                        () -> { }, () -> { });
+                view.setFinishClip(null);
+                Scene scene = new Scene(view, 640, 900);
+                stage.setScene(scene);
+                stage.show();
+                topOut(client);
+                server.advance(P2pMatch.TOP_OUT_GRACE_MS);
+                view.redraw();
+                view.applyCss(); view.layout(); view.applyCss(); view.layout();
+                Node title = view.lookupAll(".p2p-result-title").stream().findFirst().orElseThrow();
+                var panel = d(view, title.getParent().localToScene(title.getParent().getLayoutBounds()));
+                assertEquals(70, panel.getMinX(), 2, "I-P19 결과 창 x: " + panel);
+                assertEquals(220, panel.getMinY(), 2, "I-P19 결과 창 y: " + panel);
+                assertTrue(view.lookupAll(".p2p-name").stream().noneMatch(n -> { for (Node x = n; x != null; x = x.getParent()) if (!x.isVisible()) return false; return true; }), "세로 결과 뒤에는 게임 판이 숨는다");
+                capture(scene, "result-portrait");
             } finally {
                 stage.close();
             }

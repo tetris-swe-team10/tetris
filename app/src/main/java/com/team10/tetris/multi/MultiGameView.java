@@ -80,9 +80,22 @@ public final class MultiGameView extends BorderPane {
     /** 있으면 오른쪽 아래에 채팅을 둔다. Enter(또는 안내 글 클릭)로 입력을 열고 F1~F6으로 이모티콘을 보낸다. */
     private final ChatPanel chat;
     private boolean overlayShown;
+    private DesignStage designStage;
+    private boolean portrait, orientationApplied;
+    /** 가로 배치의 위치 기록. 세로 배치를 걷어낼 때 돌려놓는다. */
+    private final Map<Node, double[]> landscapeSpots = new java.util.LinkedHashMap<>();
+    private Label nameLabel, controlsLabel, noteLabel;
+    private Region myFrame, gaugeTrack;
+    private Pane nextPanel, holdPanel, centerPanel, logPanel, overlayPanel;
+    private boolean overlayIsDisconnect;
+    private double gaugeInner = 497, gaugeFillX = 389.5, gaugeFillY = 81.5, gaugeFillWidth = 12;
+    // 세로 시안(I-P23)에서만 보이는 글자: SCORE·LINES 따로, 방식 줄, 남은 시간, 생존 인원
+    private final Label portraitScoreCap = new Label("SCORE"), portraitScore = new Label();
+    private final Label portraitLinesCap = new Label("LINES"), portraitLines = new Label();
+    private final Label portraitMode = new Label(), portraitClock = new Label(), portraitAlive = new Label();
 
     /** 상대 한 명의 작은 보드. */
-    private record Opponent(int id, Canvas board, Region frame, Label score, Label pending, Label out, Label attacked) {
+    private record Opponent(int id, Label name, Canvas board, Region frame, Label score, Label pending, Label out, Label attacked) {
     }
 
     private java.util.function.IntSupplier effectVolume = () -> 100;
@@ -114,10 +127,12 @@ public final class MultiGameView extends BorderPane {
                 getClass().getResource("/com/team10/tetris/multi-game.css")).toExternalForm());
 
         List<Node> nodes = new ArrayList<>();
-        nodes.add(at(display(new Label("나 · " + match.nameOf(match.myId())), "p2p-name"), 120, 24));
+        nameLabel = at(display(new Label("나 · " + match.nameOf(match.myId())), "p2p-name"), 120, 24);
+        nodes.add(nameLabel);
         myScore.getStyleClass().add("p2p-score");
         nodes.add(at(myScore, 120, 52));
-        nodes.add(frame(120, 80, 260, 500));
+        myFrame = frame(120, 80, 260, 500);
+        nodes.add(myFrame);
         nodes.add(at(myBoard, 130, 90));
         myOut.getStyleClass().add("multi-out-big");
         myOut.setStyle(DISPLAY_FONT);
@@ -126,14 +141,17 @@ public final class MultiGameView extends BorderPane {
         myOut.setAlignment(Pos.CENTER);
         myOut.setVisible(false);
         nodes.add(at(myOut, 130, 280));
-        nodes.add(sidePanel("NEXT", next, 10, 80));
-        nodes.add(sidePanel("HOLD", hold, 10, 240));
-        Region gauge = at(new Region(), 388, 80);
-        gauge.getStyleClass().add("p2p-gauge");
-        size(gauge, 16, 500);
+        nextPanel = sidePanel("NEXT", next, 10, 80);
+        holdPanel = sidePanel("HOLD", hold, 10, 240);
+        nodes.add(nextPanel);
+        nodes.add(holdPanel);
+        gaugeTrack = at(new Region(), 388, 80);
+        gaugeTrack.getStyleClass().add("p2p-gauge");
+        size(gaugeTrack, 16, 500);
         gaugeFill.getStyleClass().add("p2p-gauge-fill");
         gaugeFill.setMouseTransparent(true);
-        nodes.addAll(List.of(gauge, gaugeFill, centerPanel()));
+        centerPanel = centerPanel();
+        nodes.addAll(List.of(gaugeTrack, gaugeFill, centerPanel));
         latencyChip.getStyleClass().add("p2p-latency");
         size(latencyChip, 100, 30);
         latencyChip.setAlignment(Pos.CENTER);
@@ -152,10 +170,11 @@ public final class MultiGameView extends BorderPane {
         for (int i = 0; i < others.size() && i < OPPONENT_X.length; i++) {
             nodes.addAll(opponentNodes(others.get(i), OPPONENT_X[i]));
         }
-        nodes.add(logPanel());
-        Label controls = new Label(controlsText());
+        logPanel = logPanel();
+        nodes.add(logPanel);
+        Label controls = controlsLabel = new Label(controlsText());
         controls.getStyleClass().add("p2p-controls");
-        Label note = new Label("공격 줄은 받을 줄이 가장 적은 상대에게 자동으로 갑니다.");
+        Label note = noteLabel = new Label("공격 줄은 받을 줄이 가장 적은 상대에게 자동으로 갑니다.");
         note.getStyleClass().add("p2p-note");
         if (chat == null) {
             nodes.add(at(controls, 640, 530));
@@ -179,13 +198,30 @@ public final class MultiGameView extends BorderPane {
         wall.getStyleClass().add("p2p-wall");
         wall.setEffect(new GaussianBlur(4));
         wall.setCache(true);
+        for (Label label : new Label[] {portraitScoreCap, portraitLinesCap}) label.getStyleClass().add("multi-portrait-cap");
+        portraitScore.getStyleClass().add("multi-portrait-score");
+        portraitLines.getStyleClass().add("multi-portrait-lines");
+        portraitMode.getStyleClass().add("multi-portrait-dim");
+        portraitClock.getStyleClass().add("multi-portrait-dim");
+        portraitAlive.getStyleClass().add("p2p-chip");
+        size(portraitAlive, 100, 28);
+        portraitAlive.setAlignment(Pos.CENTER);
+        for (Label label : new Label[] {portraitScore, portraitLines}) {
+            label.setStyle("-fx-font-family: '" + AppFonts.NUMERIC_FAMILY + "';");
+        }
+        for (Label label : new Label[] {portraitScoreCap, portraitScore, portraitLinesCap, portraitLines, portraitMode,
+                portraitClock, portraitAlive}) {
+            label.setVisible(false);
+            label.setMouseTransparent(true);
+            nodes.add(label);
+        }
         Region dim = new Region();
         dim.getStyleClass().add("p2p-dim");
         overlayDim.getStyleClass().add("p2p-overlay-dim");
         overlayDim.setVisible(false);
         overlay.setPickOnBounds(false);
         overlay.setPrefSize(DesignStage.WIDTH, DesignStage.HEIGHT);
-        DesignStage stage = new DesignStage();
+        DesignStage stage = designStage = new DesignStage();
         stage.fullBleed(sky);
         stage.fullBleed(wall);
         stage.fullBleed(dim);
@@ -194,6 +230,10 @@ public final class MultiGameView extends BorderPane {
         // 맨 위 층이 빈 곳에서 마우스를 가로채면 아래 채팅 버튼(끄기·이모티콘·보내기)을 누를 수 없다.
         stage.layer(overlay).setPickOnBounds(false);
         setCenter(stage);
+        // 창이 세로(너비 < 높이)로 바뀌면 Final v2 세로 시안(I-P23~27, 640×900) 배치로 다시 놓는다.
+        javafx.beans.value.ChangeListener<Number> reshape = (observable, before, after) -> applyOrientation();
+        widthProperty().addListener(reshape);
+        heightProperty().addListener(reshape);
 
         setFocusTraversable(true);
         addEventFilter(KeyEvent.KEY_PRESSED, this::onKeyPressed);
@@ -230,6 +270,144 @@ public final class MultiGameView extends BorderPane {
         });
         match.setOnChange(this::redraw);
         redraw();
+    }
+
+    // ---- 가로(960×640)와 세로(Final v2 I-P23, 640×900) 배치 ----
+
+    /** 위쪽 왼쪽 모서리가 (x, y)에 오도록 배율을 주고 옮긴다(배율은 가운데 기준이라 보정). */
+    private static void spot(Node node, double x, double y, double scale, double width, double height) {
+        node.setScaleX(scale);
+        node.setScaleY(scale);
+        node.setLayoutX(x - width * (1 - scale) / 2);
+        node.setLayoutY(y - height * (1 - scale) / 2);
+    }
+
+    private List<Node> movable() {
+        List<Node> list = new ArrayList<>(List.of(nameLabel, myScore, myFrame, myBoard, myOut, nextPanel, holdPanel,
+                centerPanel, latencyChip, incoming, lagBox, lagWarning, logPanel, controlsLabel, noteLabel));
+        for (Opponent o : opponents) list.addAll(List.of(o.name(), o.frame(), o.board(), o.score(), o.pending(), o.out(), o.attacked()));
+        if (chat != null) list.add(chat);
+        return list;
+    }
+
+    private void applyOrientation() {
+        boolean wantPortrait = getWidth() > 0 && getWidth() < getHeight();
+        if (orientationApplied && wantPortrait == portrait) return;
+        if (landscapeSpots.isEmpty()) {
+            for (Node node : movable()) landscapeSpots.put(node, new double[] {node.getLayoutX(), node.getLayoutY()});
+        }
+        orientationApplied = true;
+        portrait = wantPortrait;
+        double width = portrait ? 640 : 960, height = portrait ? 900 : 640;
+        designStage.setDesignSize(width, height);
+        overlay.setPrefSize(width, height);
+        // 먼저 가로 배치로 돌려 놓고, 세로이면 시안 자리로 옮긴다.
+        landscapeSpots.forEach((node, spot) -> {
+            node.setScaleX(1);
+            node.setScaleY(1);
+            node.relocate(spot[0], spot[1]);
+        });
+        size(myFrame, 260, 500);
+        size(gaugeTrack, 16, 500);
+        at(gaugeTrack, 388, 80);
+        gaugeInner = 497;
+        gaugeFillX = 389.5;
+        gaugeFillY = 81.5;
+        gaugeFillWidth = 12;
+        myOut.setPrefWidth(240);
+        incoming.setPrefWidth(200);
+        incoming.setWrapText(true);
+        size(lagBox, 200, 60);
+        lagWarning.setWrapText(false);
+        lagWarning.setPrefWidth(Region.USE_COMPUTED_SIZE);
+        controlsLabel.setWrapText(chat != null);
+        controlsLabel.setPrefWidth(chat == null ? Region.USE_COMPUTED_SIZE : 206);
+        noteLabel.setWrapText(chat != null);
+        noteLabel.setPrefWidth(chat == null ? Region.USE_COMPUTED_SIZE : 206);
+        for (Opponent o : opponents) {
+            o.name().setPrefWidth(100);
+            o.out().setPrefWidth(92);
+            o.attacked().setPrefWidth(92);
+        }
+        centerPanel.setVisible(true);
+        myScore.setVisible(true);
+        for (Label label : new Label[] {portraitScoreCap, portraitScore, portraitLinesCap, portraitLines, portraitMode,
+                portraitClock, portraitAlive}) label.setVisible(false);
+        if (portrait) layoutPortrait();
+        positionOverlay();
+        redraw();
+    }
+
+    private void layoutPortrait() {
+        at(nameLabel, 20, 14);
+        centerPanel.setVisible(false);
+        myScore.setVisible(false);
+        at(portraitScoreCap, 20, 46);
+        at(portraitScore, 20, 60);
+        at(portraitLinesCap, 250, 46);
+        at(portraitLines, 250, 60);
+        at(portraitMode, 360, 50);
+        at(portraitClock, 360, 70);
+        at(portraitAlive, 520, 18);
+        for (Label label : new Label[] {portraitScoreCap, portraitScore, portraitLinesCap, portraitLines, portraitMode,
+                portraitClock, portraitAlive}) label.setVisible(true);
+        portraitMode.setText(match.config().rule().label() + " · " + match.config().difficulty().toString().toUpperCase()
+                + " · " + match.players().size() + "인");
+        // 내 보드: 300×580 틀 안에 288×568 칸
+        size(myFrame, 300, 580);
+        at(myFrame, 20, 150);
+        spot(myBoard, 28, 156, 568.0 / 480, 240, 480);
+        at(myOut, 50, 400);
+        at(nextPanel, 356, 150);
+        at(holdPanel, 470, 150);
+        // 받은 공격 막대: 보드 오른쪽 아래 14×330
+        size(gaugeTrack, 14, 330);
+        at(gaugeTrack, 326, 400);
+        gaugeInner = 327;
+        gaugeFillX = 326.5;
+        gaugeFillY = 401.5;
+        gaugeFillWidth = 13;
+        at(latencyChip, 356, 314);
+        size(lagBox, 150, 44);
+        at(lagBox, 466, 304);
+        lagWarning.setWrapText(true);
+        lagWarning.setPrefWidth(138);
+        at(lagWarning, 472, 308);
+        incoming.setWrapText(false);
+        incoming.setPrefWidth(280);
+        at(incoming, 250, 104);
+        // 상대 보드: 오른쪽 열에 최대 3개를 90 간격으로 (배율 0.9)
+        for (int i = 0; i < opponents.size(); i++) {
+            Opponent o = opponents.get(i);
+            double x = 356 + 90 * i;
+            o.name().setPrefWidth(88);
+            at(o.name(), x, 350);
+            spot(o.frame(), x, 372, 0.9, 100, 196);
+            spot(o.board(), x + 3.6, 375.6, 0.9, 92, 184);
+            at(o.score(), x, 552);
+            at(o.pending(), x, 572);
+            o.out().setPrefWidth(82);
+            at(o.out(), x + 3, 430);
+            o.attacked().setPrefWidth(82);
+            at(o.attacked(), x + 3, 378);
+        }
+        spot(logPanel, 356, 606, 0.87, 304, 150);
+        controlsLabel.setWrapText(true);
+        controlsLabel.setPrefWidth(280);
+        at(controlsLabel, 20, 744);
+        noteLabel.setWrapText(true);
+        noteLabel.setPrefWidth(280);
+        at(noteLabel, 20, 792);
+        if (chat != null) at(chat, 316, 744);
+    }
+
+    /** 결과·끊김 창을 시안 자리(가운데)에 놓는다. */
+    private void positionOverlay() {
+        if (overlayPanel == null) return;
+        double width = portrait ? 640 : 960, height = portrait ? 900 : 640;
+        double panelWidth = overlayPanel.getPrefWidth(), panelHeight = overlayPanel.getPrefHeight();
+        at(overlayPanel, (width - panelWidth) / 2,
+                overlayIsDisconnect ? (portrait ? 300 : 180) : Math.max(20, (height - panelHeight) / 2));
     }
 
     // ---- 화면 조각 ----
@@ -282,7 +460,7 @@ public final class MultiGameView extends BorderPane {
         attacked.setAlignment(Pos.CENTER);
         attacked.setVisible(false);
         at(attacked, x + 4, 112);
-        opponents.add(new Opponent(player.id(), board, frame, score, pending, out, attacked));
+        opponents.add(new Opponent(player.id(), name, board, frame, score, pending, out, attacked));
         return List.of(name, frame, board, score, pending, out, attacked);
     }
 
@@ -433,6 +611,8 @@ public final class MultiGameView extends BorderPane {
         renderer.drawNext(next, mine);
         renderer.drawHold(hold, mine);
         myScore.setText(scoreText(mine));
+        portraitScore.setText(String.format("%06d", mine.score()));
+        portraitLines.setText(String.valueOf(mine.totalClearedLines()));
         setGauge(mine);
         Optional<Integer> myPlace = match.place(match.myId());
         boolean out = match.iAmOut();
@@ -444,6 +624,8 @@ public final class MultiGameView extends BorderPane {
         drawLog(attacks);
         drawClock();
         drawLatency();
+        int alive = (int) match.players().stream().filter(player -> match.place(player.id()).isEmpty()).count();
+        portraitAlive.setText("생존 " + alive + " / " + match.players().size());
         if (match.finished() && !overlayShown) {
             overlayShown = true;
             if (match.disconnected()) showDisconnected();
@@ -458,13 +640,14 @@ public final class MultiGameView extends BorderPane {
                 renderer.drawBoard(opponent.board(), snapshot.get());
                 opponent.score().setText(String.format("%06d", snapshot.get().score()));
                 int pending = snapshot.get().pendingAttack().size();
-                opponent.pending().setText(pending == 0 ? "대기 공격 없음" : "대기 공격 " + pending + "줄");
+                opponent.pending().setText(portrait ? (pending == 0 ? "공격 없음" : "공격 " + pending + "줄")
+                        : pending == 0 ? "대기 공격 없음" : "대기 공격 " + pending + "줄");
             } else {
                 GraphicsContext g = opponent.board().getGraphicsContext2D();
                 g.setFill(Color.web("#120C0A"));
                 g.fillRect(0, 0, opponent.board().getWidth(), opponent.board().getHeight());
                 opponent.score().setText("------");
-                opponent.pending().setText("보드를 기다리는 중");
+                opponent.pending().setText(portrait ? "대기 중" : "보드를 기다리는 중");
             }
             Optional<Integer> place = match.place(opponent.id());
             opponent.out().setVisible(place.isPresent());
@@ -508,11 +691,10 @@ public final class MultiGameView extends BorderPane {
     }
 
     private void setGauge(GameSnapshot snapshot) {
-        double inner = 497;
         int pending = Math.min(AttackLines.MAX_PENDING_LINES, snapshot.pendingAttack().size());
-        double height = inner * pending / AttackLines.MAX_PENDING_LINES;
-        size(gaugeFill, 12, height);
-        at(gaugeFill, 389.5, 81.5 + inner - height);
+        double height = gaugeInner * pending / AttackLines.MAX_PENDING_LINES;
+        size(gaugeFill, gaugeFillWidth, height);
+        at(gaugeFill, gaugeFillX, gaugeFillY + gaugeInner - height);
     }
 
     private void drawClock() {
@@ -528,6 +710,7 @@ public final class MultiGameView extends BorderPane {
             clockCaption.setText("남은 시간");
             clock.setText(String.format("%02d:%02d", seconds / 60, seconds % 60));
         }
+        portraitClock.setText(clock.getText().equals("--:--") ? clockCaption.getText() : clockCaption.getText() + "  " + clock.getText());
     }
 
     private void drawLatency() {
@@ -590,7 +773,9 @@ public final class MultiGameView extends BorderPane {
         Button exit = button("방에서 나가기", 220, 48, () -> leave(false));
         at(exit, 270, buttonY);
         panel.getChildren().addAll(lobby, exit);
-        at(panel, 220, Math.max(20, (DesignStage.HEIGHT - height) / 2));
+        overlayPanel = panel;
+        overlayIsDisconnect = false;
+        positionOverlay();
         overlayButtons.add(lobby);
         overlayButtons.add(exit);
         overlay.getChildren().setAll(panel);
@@ -621,7 +806,9 @@ public final class MultiGameView extends BorderPane {
         leave.getStyleClass().add("p2p-primary");
         at(leave, 38, 190);
         panel.getChildren().addAll(title, line, sub, leave);
-        at(panel, 250, 180);
+        overlayPanel = panel;
+        overlayIsDisconnect = true;
+        positionOverlay();
         overlayButtons.add(leave);
         overlay.getChildren().setAll(panel);
         leave.requestFocus();

@@ -130,6 +130,18 @@ public final class ChatPanel extends Pane {
         return panel;
     }
 
+    /** 세로 화면 대기실용: 592×128 판. 글 3줄, 입력칸, 이모티콘 줄, 안내 글을 위아래로 쌓는다. */
+    public static ChatPanel lobbyPortrait(ChatFeed session, Runnable returnFocus) {
+        ChatPanel panel = new ChatPanel(session, false, returnFocus, 592, 128, 572, 56);
+        place(panel.input, 10, 62, 420, 24);
+        place(panel.send, 436, 62, 70, 24);
+        place(panel.mute, 512, 61, 70, 26);
+        panel.placeEmojis(10, 94, 40, 38, 28);
+        place(panel.hint, 262, 98, 320, 20);
+        panel.render();
+        return panel;
+    }
+
     /** 게임용: 520×126. 입력칸은 {@link #open}으로 열 때만 보인다. */
     public static ChatPanel game(ChatFeed session, Runnable returnFocus) {
         ChatPanel panel = new ChatPanel(session, true, returnFocus, 520, 126, 500, 51);
