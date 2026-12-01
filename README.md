@@ -1,5 +1,13 @@
 # tetris
 
+## [진격의 거인 테트리스](https://github.com/tetris-swe-team10/tetris/releases/tag/demo-main-20261201)
+
+시연용(demo-main) 빌드: `Tetris-Windows-x64.zip`을 내려받아 압축을 풀고 `Tetris.exe`를 실행합니다.
+
+## [평가용 테트리스](https://github.com/tetris-swe-team10/tetris/releases/tag/main-20261201)
+
+평가용(main) 빌드: 같은 방법으로 실행합니다.
+
 Java21 / JavaFX21 / Gradle 기반 소프트웨어공학 팀 프로젝트.
 
 `docs/`는 로컬 문서 폴더입니다. 새로 복제한 저장소에는 포함되지 않습니다.
