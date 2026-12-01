@@ -4,9 +4,13 @@
 
 시연용(demo-main) 빌드: `Tetris(진격의거인).zip`을 내려받아 압축을 풀고 `Tetris.exe`를 실행합니다.
 
+[macOS Apple Silicon용 ZIP](https://github.com/tetris-swe-team10/tetris/releases/download/demo-main-20261201/Tetris-AttackOnTitan-macOS-arm64.zip)을 내려받아 압축을 풀고 Finder에서 `Tetris.app`을 엽니다. Java 런타임이 포함되어 있습니다.
+
 ## [평가용 테트리스](https://github.com/tetris-swe-team10/tetris/releases/tag/main-20261201)
 
 평가용(main) 빌드: `Tetris(평가용).zip`을 내려받아 같은 방법으로 실행합니다.
+
+[macOS Apple Silicon용 ZIP](https://github.com/tetris-swe-team10/tetris/releases/download/main-20261201/Tetris-Evaluation-macOS-arm64.zip)을 내려받아 압축을 풀고 Finder에서 `Tetris.app`을 엽니다. Java 런타임이 포함되어 있습니다.
 
 Java21 / JavaFX21 / Gradle 기반 소프트웨어공학 팀 프로젝트.
 
