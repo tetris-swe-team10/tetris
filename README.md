@@ -2,11 +2,11 @@
 
 ## [진격의 거인 테트리스](https://github.com/tetris-swe-team10/tetris/releases/tag/demo-main-20261201)
 
-시연용(demo-main) 빌드: `Tetris-Windows-x64.zip`을 내려받아 압축을 풀고 `Tetris.exe`를 실행합니다.
+시연용(demo-main) 빌드: `Tetris(진격의거인).zip`을 내려받아 압축을 풀고 `Tetris.exe`를 실행합니다.
 
 ## [평가용 테트리스](https://github.com/tetris-swe-team10/tetris/releases/tag/main-20261201)
 
-평가용(main) 빌드: 같은 방법으로 실행합니다.
+평가용(main) 빌드: `Tetris(평가용).zip`을 내려받아 같은 방법으로 실행합니다.
 
 Java21 / JavaFX21 / Gradle 기반 소프트웨어공학 팀 프로젝트.
 
@@ -16,7 +16,7 @@ Java21 / JavaFX21 / Gradle 기반 소프트웨어공학 팀 프로젝트.
 
 빌드하지 않고 바로 실행할 수 있습니다. Java 설치는 필요 없습니다.
 
-1. [Releases의 최신 버전](https://github.com/tetris-swe-team10/tetris/releases/latest)에서 `Tetris-Windows-x64.zip`을 내려받습니다.
+1. 위 링크에서 `Tetris(진격의거인).zip` 또는 `Tetris(평가용).zip`을 내려받습니다.
 2. ZIP을 원하는 폴더에 **전부** 압축 해제합니다.
 3. `Tetris` 폴더의 `Tetris.exe`를 실행합니다. 옆의 `app`·`runtime` 폴더가 필요하므로 EXE만 따로 옮기지 않습니다.
 4. "Windows의 PC 보호" 창이 뜨면 `추가 정보` → `실행`을 누릅니다(서명하지 않은 실행 파일이라 표시될 수 있습니다).
@@ -26,7 +26,7 @@ Java21 / JavaFX21 / Gradle 기반 소프트웨어공학 팀 프로젝트.
 
 ## main과 demo-main의 차이
 
-두 버전 모두 [Releases](https://github.com/tetris-swe-team10/tetris/releases)에서 `Tetris-Windows-x64.zip`으로 내려받을 수 있습니다.
+두 버전 모두 [Releases](https://github.com/tetris-swe-team10/tetris/releases)에서 각각 `Tetris(진격의거인).zip`(시연용)·`Tetris(평가용).zip`(평가용)으로 내려받을 수 있습니다.
 
 **main (평가용, Releases의 Latest)**: 저작권 문제가 될 수 있는 그림·음악·영상 없이, 과제 요구사항을 충족하는 기술만 넣은 버전입니다.
 
