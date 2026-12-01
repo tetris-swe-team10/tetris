@@ -14,6 +14,23 @@ Java21 / JavaFX21 / Gradle 기반 소프트웨어공학 팀 프로젝트.
 설정과 점수 기록은 `%USERPROFILE%\.team10-tetris`에 저장됩니다. macOS용 실행 파일은 올려 두지 않았으므로 Mac에서 `bash gradlew :app:packageZip`으로 직접 만든 뒤 `Tetris.app`을 엽니다.
 추가 기능 시연용 빌드는 [Releases](https://github.com/tetris-swe-team10/tetris/releases)의 시험판(Pre-release)에 따로 있습니다.
 
+## main과 demo-main의 차이
+
+두 버전 모두 [Releases](https://github.com/tetris-swe-team10/tetris/releases)에서 `Tetris-Windows-x64.zip`으로 내려받을 수 있습니다.
+
+**main (평가용, Releases의 Latest)**: 저작권 문제가 될 수 있는 그림·음악·영상 없이, 과제 요구사항을 충족하는 기술만 넣은 버전입니다.
+
+**demo-main (시연용, Releases의 Pre-release)**: main에 시연을 위한 진격의 거인 테마를 적용하고, demo-main에만 있는 아래 기능을 더한 버전입니다.
+
+* 진격의 거인 테마: 화면·글꼴·블록 디자인, 시작 인트로 영상, 배경음·효과음·캐릭터 음성
+* 캐릭터 5종 상점·장착, 4줄 삭제 때 캐릭터 등장 연출, 대전 종료 영상
+* 다인 대전: 같은 와이파이에서 3~4명
+* AI 대전: 컴퓨터 상대(보관 기능 사용)
+* P2P·다인 대전 채팅과 이모티콘
+* 도전 과제(업적)와 로컬 프로필
+* 모던 규칙: Normal 7-bag, 벽 킥, T-스핀, 백투백, 콤보
+* 대전 공격 연출(빛줄기·화면 흔들림)과 시연용 단축키
+
 ## 실행 파일 만들기
 
 Windows 11 x64 배포 ZIP 생성: `./gradlew.bat :app:packageWindowsZip`
