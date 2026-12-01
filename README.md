@@ -2,6 +2,20 @@
 
 Java21 / JavaFX21 / Gradle 기반 소프트웨어공학 팀 프로젝트.
 
+## 플레이 방법 (Windows)
+
+빌드하지 않고 바로 실행할 수 있습니다. Java 설치는 필요 없습니다.
+
+1. [Releases의 최신 버전](https://github.com/tetris-swe-team10/tetris/releases/latest)에서 `Tetris-Windows-x64.zip`을 내려받습니다.
+2. ZIP을 원하는 폴더에 **전부** 압축 해제합니다.
+3. `Tetris` 폴더의 `Tetris.exe`를 실행합니다. 옆의 `app`·`runtime` 폴더가 필요하므로 EXE만 따로 옮기지 않습니다.
+4. "Windows의 PC 보호" 창이 뜨면 `추가 정보` → `실행`을 누릅니다(서명하지 않은 실행 파일이라 표시될 수 있습니다).
+
+설정과 점수 기록은 `%USERPROFILE%\.team10-tetris`에 저장됩니다. macOS용 실행 파일은 올려 두지 않았으므로 Mac에서 `bash gradlew :app:packageZip`으로 직접 만든 뒤 `Tetris.app`을 엽니다.
+추가 기능 시연용 빌드는 [Releases](https://github.com/tetris-swe-team10/tetris/releases)의 시험판(Pre-release)에 따로 있습니다.
+
+## 실행 파일 만들기
+
 Windows 11 x64 배포 ZIP 생성: `./gradlew.bat :app:packageWindowsZip`
 
 결과: `app/build/distributions/Tetris-Windows-x64.zip`. 전체를 압축 해제한 후 `Tetris/Tetris.exe`를 실행합니다.
