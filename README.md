@@ -63,6 +63,7 @@ AI 지침 (`docs/ai-guide.md`), 품질·평가 근거 (`docs/quality-and-evaluat
 
 진행 관리는 GitHub 이슈·마일스톤·PR로 하고, 계획·회의 기록은 노션에서 작성해 저장소에 보관 (`docs/notion/README.md`)합니다.
 
+- 노션 링크: [노션] https://app.notion.com/p/3ddd09ed490a80779115ffbaef2ce739?v=3ddd09ed490a8075925f000cdeb56ff9&source=copy_link
 - 진행 보드: [tetris 진행 관리](https://github.com/orgs/tetris-swe-team10/projects/1) — 전체 이슈의 상태(Backlog~Done)
 - 개발 주기별 할 일: [마일스톤](https://github.com/tetris-swe-team10/tetris/milestones?state=all) — 1차 기본 게임, 2차 아이템 모드, 3차 대전 모드
 - 팀원별 업무: 역할 라벨 [A·혜원](https://github.com/tetris-swe-team10/tetris/issues?q=label%3A%22%EC%97%AD%ED%95%A0+A%C2%B7%ED%98%9C%EC%9B%90%22), [B·수연](https://github.com/tetris-swe-team10/tetris/issues?q=label%3A%22%EC%97%AD%ED%95%A0+B%C2%B7%EC%88%98%EC%97%B0%22), [C·서현](https://github.com/tetris-swe-team10/tetris/issues?q=label%3A%22%EC%97%AD%ED%95%A0+C%C2%B7%EC%84%9C%ED%98%84%22)과 이슈 담당자
